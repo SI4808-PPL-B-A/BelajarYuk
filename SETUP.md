@@ -29,6 +29,9 @@ php artisan serve
 
 Buka <http://127.0.0.1:8000>, lalu masuk dari halaman **Masuk** (`/masuk`).
 
+Pastikan `APP_LOCALE=id` pada `.env`. Kalau masih `en`, pesan validasi formulir muncul dalam
+bahasa Inggris ("The NIDN field must be 12 digits.") dan uji `PanjangIdentitasTest` gagal.
+
 Kalau port 8000 sudah dipakai proses lain, jalankan di port berbeda:
 
 ```bash
