@@ -1,0 +1,9 @@
+PBI-03: Manajemen Bidang Keahlian Pengajar
+
+User Story:
+Sebagai admin, saya ingin mengelola bidang keahlian pengajar agar informasi kompetensi pengajar yang ditampilkan pada platform akurat.
+
+Acceptance Criteria:
+1. Admin dapat menambahkan daftar bidang keahlian ke profil pengajar.
+2. Admin dapat melihat daftar bidang keahlian yang terhubung dengan pengajar.
+3. Admin dapat menghapus bidang keahlian dari profil pengajar setelah konfirmasi.
