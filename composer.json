@@ -1,0 +1,15 @@
+{
+    "name": "mzackydhaffary/belajar-yuk",
+    "autoload": {
+        "psr-4": {
+            "Mzackydhaffary\\BelajarYuk\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "dhapaaaps",
+            "email": "manjirosano0511@gmail.com"
+        }
+    ],
+    "require": {}
+}
