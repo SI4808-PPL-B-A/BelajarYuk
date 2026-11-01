@@ -1,0 +1,14 @@
+# <type>(<scope>): BY-<nomor> <subjek, maks 72 karakter>
+#
+# type  : feat | fix | test | refactor | style | docs | chore | perf | revert
+# scope : siswa | pengajar | keahlian | jenjang | mapel | kelas | materi | bab-topik
+#         | bank-soal | tugas | pengumpulan | kuis | nilai | absensi | catatan
+#         | forum | pesan | bimbingan | pengumuman | beasiswa | testimoni
+#         | auth | roles | notifikasi | dashboard | layout | seeder | test | config
+#
+# Body (opsional) : jelaskan MENGAPA perubahan dibuat, bukan apa barisnya.
+# Pisahkan dari subjek dengan satu baris kosong, maks 72 karakter per baris.
+#
+# Footer (opsional):
+# BREAKING CHANGE: ...
+# Refs: BY-xx
