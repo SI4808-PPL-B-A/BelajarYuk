@@ -1,6 +1,6 @@
 ## Ringkasan
 
-<!-- Apa yang diubah? Sebutkan PBI dan key Jira, misalnya "PBI-07 / BY-7". -->
+<!-- Apa yang diubah? Sebutkan PBI dan key Jira, misalnya "PBI-07 / BA-7". -->
 
 ## Kriteria penerimaan
 

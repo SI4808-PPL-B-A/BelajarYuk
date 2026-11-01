@@ -1,4 +1,4 @@
-# <type>(<scope>): BY-<nomor> <subjek, maks 72 karakter>
+# <type>(<scope>): BA-<nomor> <subjek, maks 72 karakter>
 #
 # type  : feat | fix | test | refactor | style | docs | chore | perf | revert
 # scope : siswa | pengajar | keahlian | jenjang | mapel | kelas | materi | bab-topik
@@ -11,4 +11,4 @@
 #
 # Footer (opsional):
 # BREAKING CHANGE: ...
-# Refs: BY-xx
+# Refs: BA-xx

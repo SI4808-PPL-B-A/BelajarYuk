@@ -17,7 +17,7 @@ Satu berkas per anggota, nama berkas huruf besar: `TIARA.md`, `BAYU.md`, `HANS.m
 
 1. Satu baris untuk satu hari kerja. Tanggal memakai gaya Indonesia: `Senin, 3 Nov 2026`.
 2. **Selesai** = pekerjaan yang sudah jalan, bukan yang baru dimulai. Sebutkan kode PBI dan
-   key Jira-nya, misalnya `PBI-07 unggah berkas materi (BY-7)`.
+   key Jira-nya, misalnya `PBI-07 unggah berkas materi (BA-7)`.
 3. **Lanjut** = pekerjaan berikutnya, supaya dosen melihat arah kerja dan laporan tidak berupa
    daftar tanpa akhir.
 4. **Hambatan** diisi `Nihil` kalau memang tidak ada. Kalau ada, tulis penyebabnya dan siapa
