@@ -9,14 +9,3 @@ Acceptance Criteria:
 3. Admin dapat mengubah informasi profil pengajar.
 4. Admin dapat mengubah sebagian informasi, misalnya biografi, tanpa memperbarui kolom lainnya.
 5. Admin dapat menghapus data pengajar setelah konfirmasi, dan ditolak bila masih mengelola kelas aktif.
-```[cite: 133]
-
----
-
-### Langkah Ringkas Setelah Mengisi Teks:
-1. Tekan **`Ctrl + S`** di VS Code untuk menyimpan file `PBI-02.txt`[cite: 27].
-2. Buka **GitHub Desktop**[cite: 27].
-3. Pada kolom **Summary** di pojok kiri bawah, ketik:  
-   > `BA-11 PBI-02 Membuat fitur manajemen profil pengajar`[cite: 35, 37]
-4. Klik **`Commit to Tiara_Branch`** lalu **`Push origin`**[cite: 28, 35, 160].
-5. Kembali ke Jira dan ubah status `BA-11` dari `In Progress` menjadi **`Done`**[cite: 32].
