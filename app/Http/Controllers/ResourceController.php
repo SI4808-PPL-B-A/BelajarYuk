@@ -1,0 +1,944 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\LogAudit;
+use App\Models\Notifikasi;
+use App\Models\Pengguna;
+use App\Support\Tampilan;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+/**
+ * Controller generik untuk 21 Product Backlog Item.
+ *
+ * Definisi tiap PBI dibaca dari config/resources.php sehingga satu siklus CRUD
+ * (POST, GET daftar, GET detail, PUT, PATCH, DELETE) berlaku seragam dan dapat
+ * ditelusuri per modul. Hak akses ditentukan dari peran pengguna yang login.
+ */
+class ResourceController extends Controller
+{
+    protected function res(Request $request): array
+    {
+        $key = $request->route('pbi');
+        abort_unless(config("resources.{$key}"), 404, 'Modul tidak ditemukan.');
+
+        return config("resources.{$key}");
+    }
+
+    protected function pk(array $res): string
+    {
+        return (new ($res['model']))->getKeyName();
+    }
+
+    protected function tbl(array $res): string
+    {
+        return (new ($res['model']))->getTable();
+    }
+
+    protected function punyaKolom(array $res, string $col): bool
+    {
+        return Schema::hasColumn($this->tbl($res), $col);
+    }
+
+    protected function canManage(array $res): bool
+    {
+        return ! ($res['read_only'] ?? false)
+            && in_array(auth()->user()->peran, $res['manage'], true);
+    }
+
+    protected function canRead(array $res): bool
+    {
+        return in_array(auth()->user()->peran, $res['read'], true);
+    }
+
+    /** Baris yang boleh dilihat peran saat ini. */
+    protected function scoped(array $res)
+    {
+        $query = ($res['model'])::query();
+        $user = auth()->user();
+
+        // Profil dibaca sesuai peran akun. Baris profil yang tertinggal dari peran
+        // lain tidak boleh mengubah cara pengguna ini melihat datanya.
+        $siswaId = $user->isSiswa() ? optional($user->siswa)->id_siswa : null;
+        $pengajarId = $user->isPengajar() ? optional($user->pengajar)->id_pengajar : null;
+
+        if ($user->isAdmin() && $res['own'] !== 'penerima') {
+            return $query;
+        }
+
+        // Modul yang dibaca bersama (misalnya slot bimbingan) tidak dipotong ke
+        // baris milik pengguna bagi peran yang hanya membaca.
+        if (($res['baca_semua'] ?? false) && ! in_array($user->peran, $res['manage'], true)) {
+            return $query;
+        }
+
+        switch ($res['own'] ?? null) {
+            case 'siswa':
+                if ($pengajarId) {
+                    $murid = DB::table('anggota_kelas')
+                        ->whereIn('id_kelas', DB::table('kelas')->where('id_pengajar', $pengajarId)->pluck('id_kelas'))
+                        ->pluck('id_siswa')->all();
+
+                    return $query->whereIn('id_siswa', $murid ?: [0]);
+                }
+
+                return $query->where('id_siswa', $siswaId ?? 0);
+            case 'pengajar':
+                return $query->where('id_pengajar', $pengajarId ?? 0);
+            case 'pembuat':
+                return $query->where('id_pembuat', $user->id_pengguna);
+            case 'pengguna':
+                return $query->where('id_pengguna', $user->id_pengguna);
+            case 'penerima':
+                return $query->where('id_penerima', $user->id_pengguna);
+            case 'peserta':
+            case 'bimbingan':
+                return $query->where(function ($q) use ($siswaId, $pengajarId) {
+                    $q->where('id_siswa', $siswaId ?? 0)->orWhere('id_pengajar', $pengajarId ?? 0);
+                });
+            case 'anggota':
+                $anggota = DB::table('anggota_kelas')->where('id_siswa', $siswaId ?? 0)->pluck('id_kelas')->all();
+
+                return $query->where(function ($q) use ($pengajarId, $anggota) {
+                    $q->where('id_pengajar', $pengajarId ?? 0);
+                    if ($anggota) {
+                        $q->orWhereIn('id_kelas', $anggota);
+                    }
+                });
+            case 'kelas':
+                if ($pengajarId) {
+                    return $query->where('id_pengajar', $pengajarId);
+                }
+                $kelas = DB::table('anggota_kelas')->where('id_siswa', $siswaId ?? 0)->pluck('id_kelas')->all();
+
+                if (Schema::hasColumn($this->tbl($res), 'id_kelas')) {
+                    return $query->whereIn('id_kelas', $kelas ?: [0]);
+                }
+
+                // Modul tanpa kolom kelas (misalnya materi) disaring lewat mata pelajaran
+                // yang diampu pada kelas tempat siswa ini terdaftar.
+                if ($jalur = $res['lewat_kelas'] ?? null) {
+                    $mapel = DB::table('kelas')->whereIn('id_kelas', $kelas ?: [0])->pluck('id_mapel')->all();
+
+                    return $query->whereHas($jalur[0], fn ($q) => $q->whereIn($jalur[1], $mapel ?: [0]));
+                }
+
+                return $query;
+        }
+
+        return $query;
+    }
+
+    protected function item(array $res, $id)
+    {
+        $row = $this->scoped($res)->whereKey($id)->first();
+        abort_unless($row, 404, 'Data tidak ditemukan atau bukan milik Anda.');
+
+        return $row;
+    }
+
+    protected function fieldNames(array $res): array
+    {
+        return array_column($res['fields'], 'name');
+    }
+
+    protected function rules(array $res, $row = null): array
+    {
+        $out = [];
+        foreach ($res['fields'] as $f) {
+            if (!$this->bolehUbah($f)) {
+                continue;
+            }
+
+            $aturan = array_values(array_filter(array_map('trim', explode('|', $f['rules'] ?? 'nullable'))));
+
+            if (($f['type'] ?? '') === 'file') {
+                $aturan = ['nullable', 'file', 'max:' . ($f['max_kb'] ?? 20480)];
+                if (! empty($f['mimes'])) {
+                    $aturan[] = 'mimes:' . $f['mimes'];
+                }
+            } elseif ($this->nilaiProfil($f['auto'] ?? null) !== null) {
+                $aturan = ['nullable'];
+            } elseif ($row) {
+                $aturan = array_map(function ($r) use ($res, $row) {
+                    if (! str_starts_with($r, 'unique:')) {
+                        return $r;
+                    }
+                    [$tbl, $kolom] = array_pad(explode(',', substr($r, 7), 2), 2, null);
+                    $kolom ??= $f['name'];
+
+                    return "unique:{$tbl},{$kolom},{$row->{$this->pk($res)}},{$this->pk($res)}";
+                }, $aturan);
+            }
+
+            $out[$f['name']] = $aturan;
+        }
+
+        return $out;
+    }
+
+    protected function labels(array $res): array
+    {
+        return collect($res['fields'])->mapWithKeys(fn ($f) => [$f['name'] => $f['label']])->all();
+    }
+
+    /** Isian otomatis dan penyesuaian nilai sebelum disimpan. */
+    protected function prepare(array $res, Request $request, array $data, $row = null): array
+    {
+        $user = auth()->user();
+
+        foreach ($res['fields'] as $f) {
+            if (($f['type'] ?? '') === 'checkbox') {
+                $data[$f['name']] = $request->boolean($f['name']);
+            }
+            if (($f['type'] ?? '') === 'file' && !$request->hasFile($f['name'])) {
+                unset($data[$f['name']]);
+            }
+        }
+
+        // Kolom bertanda auto selalu diambil dari profil peran yang sedang bertugas,
+        // sehingga siswa tidak perlu (dan tidak bisa) memilih identitasnya sendiri.
+        foreach ($res['fields'] as $f) {
+            $nilai = $this->nilaiProfil($f['auto'] ?? null);
+            if ($nilai !== null) {
+                $data[$f['name']] = $nilai;
+            }
+        }
+
+        $isiOtomatis = [
+            'id_pembuat' => $user->id_pengguna,
+            'id_penulis' => $user->id_pengguna,
+            'id_pengguna_pengirim' => $user->id_pengguna,
+            'diubah_oleh' => $user->id_pengguna,
+        ];
+        foreach ($isiOtomatis as $kolom => $nilai) {
+            if ($this->punyaKolom($res, $kolom) && empty($data[$kolom]) && $request->has($kolom) === false) {
+                $data[$kolom] = $nilai;
+            }
+        }
+
+        // Kolom yang bukan wewenang peran ini tidak ikut berubah, misalnya status
+        // bimbingan yang hanya boleh diputuskan pengajar.
+        foreach ($res['fields'] as $f) {
+            if (isset($f['oleh']) && ! $this->bolehUbah($f)) {
+                unset($data[$f['name']]);
+            }
+        }
+
+        // Nilai yang ikut pada induknya, misalnya pengajar dan waktu slot bimbingan
+        // yang sudah ditentukan saat slot dibuka.
+        if ($s = $res['salin_dari'] ?? null) {
+            $dari = $s['dari'];
+            $sumber = ($s['model'])::find($data[$dari] ?? $row?->{$dari});
+            foreach ($s['kolom'] as $kolomTujuan => $kolomSumber) {
+                if ($sumber && $sumber->{$kolomSumber} !== null) {
+                    $data[$kolomTujuan] = $sumber->{$kolomSumber};
+                }
+            }
+        }
+
+        if (! $row) {
+            foreach (['dibuat_pada', 'unggah_pada', 'waktu_kirim', 'dikirim_pada', 'terbuka_pada', 'dicatat_pada'] as $kolom) {
+                if ($this->punyaKolom($res, $kolom) && empty($data[$kolom])) {
+                    $data[$kolom] = now();
+                }
+            }
+            foreach ($res['nilai_awal'] ?? [] as $kolom => $nilai) {
+                if (empty($data[$kolom])) {
+                    $data[$kolom] = $nilai;
+                }
+            }
+        }
+
+        // Versi pengumpulan dikelola sistem: versi pertama bernilai 1 dan tiap
+        // perubahan menaikkan angkanya, jadi kolom ini tidak ada di formulir.
+        if ($this->punyaKolom($res, 'versi')) {
+            $data['versi'] = $row ? (int) $row->versi + 1 : 1;
+        }
+
+        // Ketepatan waktu dibandingkan dengan batas tugasnya, bukan kolom di tabel ini.
+        if (isset($data['status']) && $data['status'] === 'terkirim') {
+            $batas = $this->punyaKolom($res, 'batas_waktu')
+                ? ($data['batas_waktu'] ?? $row?->batas_waktu)
+                : null;
+
+            if (!$batas && $p = $res['batas_patok'] ?? null) {
+                $dari = $p['dari'];
+                $kolomBatas = $p['kolom'];
+                $sumber = ($p['model'])::find($data[$dari] ?? $row?->{$dari});
+                $batas = $sumber?->{$kolomBatas};
+            }
+
+            if ($batas) {
+                $data['status'] = now()->greaterThan($batas) ? 'terlambat' : 'tepat_waktu';
+            }
+        }
+
+        return $data;
+    }
+
+    /** Identitas profil yang melekat pada peran saat ini. */
+    protected function nilaiProfil(?string $auto)
+    {
+        return Tampilan::profilOtomatis($auto);
+    }
+
+    /** Kolom yang boleh diubah peran yang sedang bertugas (misalnya status bimbingan). */
+    protected function bolehUbah(array $f): bool
+    {
+        return ! isset($f['oleh']) || in_array(auth()->user()->peran, $f['oleh'], true);
+    }
+
+    /** Definisi kolom untuk formulir peran saat ini. */
+    protected function medanForm(array $res): array
+    {
+        return array_values(array_filter(
+            $res['fields'],
+            fn ($f) => $this->bolehUbah($f) && Tampilan::bolehLihat($res, $f['name'])
+        ));
+    }
+
+    /**
+     * Cara pengumpulan ditentukan pengajar pada tugasnya, jadi kolom jawaban yang
+     * tidak sesuai cara tersebut tidak mungkin dikosongkan oleh siswa.
+     */
+    protected function paksaMetode(array $res, Request $request, array $data, $row = null): array
+    {
+        $m = $res['metode_dari'] ?? null;
+        if (! $m) {
+            return [null, $data];
+        }
+        $dari = $m['dari'];
+        $kolomMetode = $m['kolom'];
+        $idSumber = $data[$dari] ?? $row?->{$dari} ?? null;
+        if (! $idSumber) {
+            return [null, $data];
+        }
+
+        $sumber = ($m['model'])::find($idSumber);
+        $metode = $sumber?->{$kolomMetode};
+        if (! $metode) {
+            return [null, $data];
+        }
+
+        $kolom = $m['wajib'][$metode] ?? null;
+        $sudahAda = $kolom && (($data[$kolom] ?? null) || $row?->{$kolom});
+        if ($kolom && ! $sudahAda && ! $request->hasFile($kolom)) {
+            $label = collect($res['fields'])->firstWhere('name', $kolom)['label'] ?? $kolom;
+
+            return [[
+                'kolom' => $kolom,
+                'pesan' => ($m['pesan'][$metode] ?? 'Cara pengumpulan tidak sesuai instruksi pengajar.')
+                    . ' Lengkapi kolom "' . $label . '".',
+            ], $data];
+        }
+
+        return [null, $data];
+    }
+
+    /**
+     * Menyimpan berkas yang diunggah pada kolom bertipe file ke folder public/uploads
+     * dan mengembalikan nama berkasnya untuk kolom path_berkas.
+     */
+    protected function simpanBerkas(array $res, Request $request, array $data): array
+    {
+        foreach ($res['fields'] as $f) {
+            if (($f['type'] ?? '') !== 'file' || !$request->hasFile($f['name'])) {
+                continue;
+            }
+
+            $berkas = $request->file($f['name']);
+            $arah = 'uploads/' . $res['slug'];
+            $nama = Str::slug(pathinfo($berkas->getClientOriginalName(), PATHINFO_FILENAME))
+                . '-' . Str::random(8) . '.' . strtolower($berkas->getClientOriginalExtension());
+
+            $berkas->move(public_path($arah), $nama);
+            $data[$f['name']] = $arah . '/' . $nama;
+        }
+
+        return $data;
+    }
+
+    /**
+     * Menandai pesan sebagai dibaca pada saat dibuka (INF-03a), sehingga lencana
+     * lonceng di bilah atas berkurang lalu hilang sendiri.
+     */
+    protected function tandaiDibaca(array $res, iterable $rows): void
+    {
+        if (! ($res['tandai_dibaca'] ?? false)) {
+            return;
+        }
+
+        foreach ($rows as $baris) {
+            if (empty($baris->dibaca_pada)) {
+                $baris->forceFill(['dibaca_pada' => now()])->save();
+            }
+        }
+    }
+
+    // ─── GET /{modul} ──────────────────────────────────────────────────────
+    public function index(Request $request)
+    {
+        $res = $this->res($request);
+        abort_unless($this->canRead($res), 403, 'Peran Anda tidak berhak melihat modul ini.');
+
+        $cari = trim((string) $request->query('q'));
+        $query = $this->scoped($res);
+
+        if ($cari !== '') {
+            $kolomTeks = collect($res['fields'])->whereIn('type', ['text', 'textarea'])->pluck('name')->all();
+            $kolomTeks = array_values(array_filter(
+                $kolomTeks,
+                fn (string $c) => Tampilan::bolehLihat($res, $c)
+            ));
+            $query->where(function ($q) use ($kolomTeks, $cari) {
+                foreach ($kolomTeks as $c) {
+                    $q->orWhere($c, 'like', "%{$cari}%");
+                }
+            });
+        }
+
+        $rows = $query->with($this->eager($res))
+            ->orderByDesc($this->pk($res))
+            ->paginate(15)
+            ->withQueryString();
+
+        $this->tandaiDibaca($res, $rows->getCollection());
+
+        if (($res['tampilan'] ?? null) === 'chat') {
+            return view('resource.chat-daftar', compact('res', 'rows', 'cari'))
+                ->with('canManage', $this->canManage($res))
+                ->with('saya', auth()->id());
+        }
+
+        return view('resource.index', compact('res', 'rows', 'cari'))
+            ->with('canManage', $this->canManage($res));
+    }
+
+    /** Jalur relasi yang dimuat lebih awal dari kolom bertitik, tanpa atribut terakhir. */
+    protected function eager(array $res): array
+    {
+        return collect($res['columns'])
+            ->filter(fn ($c) => substr_count($c, '.') >= 1)
+            ->map(fn ($c) => implode('.', array_slice(explode('.', $c), 0, -1)))
+            ->merge($res['dengan'] ?? [])
+            ->unique()->values()->all();
+    }
+
+    // ─── GET /{modul}/baru  &  POST /{modul} ───────────────────────────────
+    public function create(Request $request)
+    {
+        $res = $this->res($request);
+        abort_unless($this->canManage($res), 403);
+
+        return view('resource.form', [
+            'res' => $res,
+            'row' => null,
+            'opsi' => $this->opsi($res),
+            'medan' => $this->medanForm($res),
+            'metodePeta' => $this->metodePeta($res),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $res = $this->res($request);
+        abort_unless($this->canManage($res), 403);
+
+        $data = $request->validate($this->rules($res), [], $this->labels($res));
+        $data = $this->prepare($res, $request, $data);
+
+        [$tidakSesuai, $data] = $this->paksaMetode($res, $request, $data);
+        if ($tidakSesuai) {
+            return back()->withInput()->withErrors([$tidakSesuai['kolom'] => $tidakSesuai['pesan']]);
+        }
+
+        $data = $this->simpanBerkas($res, $request, $data);
+
+        $row = ($res['model'])::create($data);
+        $this->audit($row, 'buat');
+        $this->notifikasi($res, $row);
+
+        return redirect()->route($res['slug'].'.show', $row->{$this->pk($res)})
+            ->with('sukses', $res['satu'].' berhasil dibuat.');
+    }
+
+    /** Peta id sumber → cara pengumpulan, dipakai formulir agar kolom jawaban menyesuaikan. */
+    protected function metodePeta(array $res): array
+    {
+        $m = $res['metode_dari'] ?? null;
+        if (! $m) {
+            return [];
+        }
+
+        $medan = collect($res['fields'])->firstWhere('name', $m['dari']);
+        $query = ($m['model'])::query();
+        if (($medan['penyaring'] ?? null) === 'tugas_saya') {
+            $query = $this->tugasMilikSiswa($query);
+        }
+        $pk = (new ($m['model']))->getKeyName();
+
+        return $query->get()->mapWithKeys(fn ($o) => [(string) $o->{$pk} => $o->{$m['kolom']}])->all();
+    }
+
+    // ─── GET /{modul}/{id} ─────────────────────────────────────────────────
+    public function show(Request $request, $id)
+    {
+        $res = $this->res($request);
+        abort_unless($this->canRead($res), 403);
+        $row = $this->item($res, $id);
+        $this->tandaiDibaca($res, [$row]);
+
+        if (($res['tampilan'] ?? null) === 'chat') {
+            $model = $res['child']['model'];
+            $pkAnak = (new $model)->getKeyName();
+            $pesan = $this->anakSaatIni($res, $row)->keyBy($pkAnak);
+            $saya = auth()->id();
+
+            $belum = $pesan->where('dibaca_pada', null)
+                ->where('id_pengguna_pengirim', '!=', $saya);
+            if ($belum->isNotEmpty()) {
+                $model::whereIn($pkAnak, $belum->keys())->update(['dibaca_pada' => now()]);
+                $belum->each(fn ($m) => $m->dibaca_pada = now());
+            }
+
+            return view('resource.chat', [
+                'res' => $res,
+                'row' => $row,
+                'canManage' => $this->canManage($res),
+                'anak' => $pesan,
+                'mitra' => $this->mitra($row),
+                'saya' => $saya,
+            ]);
+        }
+
+        return view('resource.show', [
+            'res' => $res,
+            'row' => $row,
+            'canManage' => $this->canManage($res),
+            'statusMedan' => collect($res['fields'])->first(fn ($f) => ($f['type'] ?? '') === 'choice'
+                && in_array($f['name'], ['status', 'status_moderasi'], true)
+                && $this->bolehUbah($f)),
+            'tautan' => $this->tautanSaatIni($res, $row),
+            'tautanOpsi' => $this->tautanOpsi($res),
+            'anak' => $this->anakSaatIni($res, $row),
+            'anakFields' => $res['child']['fields'] ?? [],
+        ]);
+    }
+
+    /** Siapa yang diajak bicara pada percakapan pribadi, dari sudut pandang yang sedang login. */
+    protected function mitra($row): array
+    {
+        return Tampilan::mitra($row);
+    }
+
+    // ─── GET /{modul}/{id}/ubah, PUT, PATCH ────────────────────────────────
+    public function edit(Request $request, $id)
+    {
+        $res = $this->res($request);
+        abort_unless($this->canManage($res), 403);
+
+        return view('resource.form', [
+            'res' => $res,
+            'row' => $this->item($res, $id),
+            'opsi' => $this->opsi($res),
+            'medan' => $this->medanForm($res),
+            'metodePeta' => $this->metodePeta($res),
+        ]);
+    }
+
+    public function update(Request $request, $id)
+    {
+        return $this->simpan($request, $id, false);
+    }
+
+    public function partialUpdate(Request $request, $id)
+    {
+        return $this->simpan($request, $id, true);
+    }
+
+    protected function simpan(Request $request, $id, bool $sebagian)
+    {
+        $res = $this->res($request);
+        abort_unless($this->canManage($res), 403);
+        $row = $this->item($res, $id);
+
+        $aturan = $this->rules($res, $row);
+
+        if ($sebagian) {
+            $dikirim = $request->except(['_token', '_method']);
+            $aturan = array_intersect_key($aturan, $dikirim);
+            foreach ($aturan as $k => $v) {
+                $aturan[$k] = array_values(array_filter($v, function ($r) {
+                    return ! str_starts_with($r, 'required') && $r !== 'boolean';
+                }));
+            }
+        }
+
+        $data = $request->validate($aturan, [], $this->labels($res));
+        $data = $this->prepare($res, $request, $data, $row);
+
+        [$tidakSesuai, $data] = $this->paksaMetode($res, $request, $data, $row);
+        if ($tidakSesuai) {
+            return back()->withInput()->withErrors([$tidakSesuai['kolom'] => $tidakSesuai['pesan']]);
+        }
+
+        $data = $this->simpanBerkas($res, $request, $data);
+        $row->fill($data)->save();
+
+        $this->audit($row, $sebagian ? 'ubah_sebagian' : 'ubah');
+
+        return redirect()->route($res['slug'].'.show', $id)->with('sukses', $sebagian
+            ? 'Sebagian data berhasil diperbarui.'
+            : 'Seluruh data berhasil diperbarui.');
+    }
+
+    // ─── DELETE /{modul}/{id} ──────────────────────────────────────────────
+    public function destroy(Request $request, $id)
+    {
+        $res = $this->res($request);
+        abort_unless($this->canManage($res), 403);
+        $row = $this->item($res, $id);
+
+        $halangan = $this->halanganHapus($res, $row);
+        if ($halangan) {
+            return back()->with('gagal', $halangan);
+        }
+
+        $this->audit($row, 'hapus');
+
+        if ($p = $res['pivot'] ?? null) {
+            DB::table($p['table'])->where($p['self'], $id)->delete();
+        }
+        if ($c = $res['child'] ?? null) {
+            ($c['model'])::where($c['fk'], $id)->delete();
+        }
+        $row->delete();
+
+        return redirect()->route($res['slug'].'.index')
+            ->with('sukses', $res['satu'].' berhasil dihapus.');
+    }
+
+    protected function halanganHapus(array $res, $row): ?string
+    {
+        $cek = $res['block_delete_if_used'] ?? ($res['pivot']['block_delete_if_used'] ?? null);
+        if (! $cek) {
+            return null;
+        }
+        foreach ($cek as $tabel => $fk) {
+            if (Schema::hasTable($tabel) && DB::table($tabel)->where($fk, $row->{$this->pk($res)})->exists()) {
+                return "Penghapusan ditolak: data ini masih dipakai pada tabel \"{$tabel}\".";
+            }
+        }
+
+        return null;
+    }
+
+    /** Opsi untuk field bertipe source. */
+    protected function opsi(array $res): array
+    {
+        $out = [];
+        foreach ($res['fields'] as $f) {
+            if (($f['type'] ?? '') === 'source') {
+                $out[$f['name']] = $this->opsiSumber($f);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Daftar pilihan satu kolom sumber. Kolom label_col menentukan teks yang tampil
+     * (nama, bukan nomor induk), saring membatasi baris sumber, dan penyaring
+     * membatasi baris sesuai peran yang sedang bertugas.
+     */
+    protected function opsiSumber(array $f): array
+    {
+        $m = $f['source'];
+        $pk = (new $m)->getKeyName();
+        $label = $f['label_col'] ?? null;
+
+        $query = $m::query();
+        foreach ($f['saring'] ?? [] as $kolom => $nilai) {
+            $query->where($kolom, $nilai);
+        }
+        if (($f['penyaring'] ?? null) === 'tugas_saya') {
+            $query = $this->tugasMilikSiswa($query);
+        }
+        if (($f['penyaring'] ?? null) === 'slot_terbuka') {
+            $query = $this->slotTerbuka($query);
+        }
+
+        $label = $f['label_col'] ?? null;
+        $tambahan = $f['label_tambahan'] ?? null;
+        $dengan = array_filter([$label, $tambahan], fn ($c) => $c && str_contains($c, '.'));
+        $dengan = array_values(array_unique(array_map(fn ($c) => explode('.', $c)[0], $dengan)));
+        if ($dengan) {
+            $query->with($dengan);
+        }
+
+        $baris = $query->limit(300)->get();
+        $petakan = function ($o) use ($label, $tambahan, $pk) {
+            $teks = $this->label($o, $label);
+            if ($tambahan && ($lain = data_get($o, $tambahan))) {
+                $teks .= ' — ' . (is_object($lain) ? $this->label($lain) : $lain);
+            }
+
+            return [$o->{$pk} => Str::limit($teks, 90)];
+        };
+
+        if (Schema::hasColumn($baris->first()?->getTable() ?? '', 'urutan')) {
+            return $baris->sortBy(fn ($o) => (int) $o->urutan)->mapWithKeys($petakan)->all();
+        }
+
+        return $baris->mapWithKeys($petakan)->sortBy(fn ($v) => Str::lower($v))->all();
+    }
+
+    /** Tugas yang layak dikumpulkan siswa ini: terbit atau tutup pada kelasnya. */
+    protected function tugasMilikSiswa($query)
+    {
+        $user = auth()->user();
+        if (!$user->isSiswa()) {
+            return $query->where('status', '!=', 'draf');
+        }
+
+        $siswaId = optional($user->siswa)->id_siswa;
+        $kelas = DB::table('anggota_kelas')->where('id_siswa', $siswaId ?? 0)->pluck('id_kelas')->all();
+
+        return $query->whereIn('id_kelas', $kelas ?: [0])->where('status', '!=', 'draf');
+    }
+
+    /** Slot bimbingan yang masih bisa dipesan. */
+    protected function slotTerbuka($query)
+    {
+        return $query->where('status', 'terbuka')->where('slot_waktu', '>=', now());
+    }
+
+    protected function label($o, ?string $kolom = null): string
+    {
+        foreach (array_values(array_filter(array_merge(
+            $kolom ? [$kolom] : [],
+            ['nama', 'nama_bidang', 'nama_program', 'judul', 'pernyataan', 'topik', 'pengguna.nama', 'kode', 'tipe']
+        ))) as $c) {
+            $nilai = data_get($o, $c);
+            if ($nilai) {
+                return Str::limit((string) $nilai, 60);
+            }
+        }
+
+        return class_basename($o).' #'.($o->{$o->getKeyName()} ?? '');
+    }
+
+    // ─── Pivot: menautkan & melepas (PBI-03, PBI-06, PBI-12) ───────────────
+    public function attach(Request $request, $id)
+    {
+        $res = $this->res($request);
+        abort_unless($this->canManage($res), 403);
+        $p = $res['pivot'] ?? null;
+        abort_unless($p, 404);
+        $row = $this->item($res, $id);
+
+        $target = (int) $request->input('target');
+        $ada = DB::table($p['table'])->where($p['self'], $id)->where($p['other'], $target)->exists();
+
+        if (! $target || $ada) {
+            return back()->with('gagal', 'Tautan itu sudah ada atau tidak valid.');
+        }
+
+        DB::table($p['table'])->insert(array_merge(
+            [$p['self'] => $id, $p['other'] => $target],
+            collect($p['extra'] ?? [])->map(fn ($v) => $v === 'now' ? now() : $v)->all()
+        ));
+        $this->audit($row, 'tautkan');
+
+        return back()->with('sukses', $p['other_label'].' berhasil ditautkan.');
+    }
+
+    public function detach(Request $request, $id)
+    {
+        $res = $this->res($request);
+        abort_unless($this->canManage($res), 403);
+        $p = $res['pivot'] ?? null;
+        abort_unless($p, 404);
+        $this->item($res, $id);
+
+        DB::table($p['table'])->where($p['self'], $id)->where($p['other'], (int) $request->input('target'))->delete();
+
+        return back()->with('sukses', 'Tautan berhasil dilepas.');
+    }
+
+    protected function tautanSaatIni(array $res, $row)
+    {
+        $p = $res['pivot'] ?? null;
+        if (! $p) {
+            return collect();
+        }
+        $lain = $p['other_model'];
+        $pk = (new $lain)->getKeyName();
+        $label = $p['other_label_col'] ?? null;
+        $ambil = fn ($id) => $label && str_contains($label, '.')
+            ? $lain::with(explode('.', $label)[0])->find($id)
+            : $lain::find($id);
+
+        return DB::table($p['table'])->where($p['self'], $row->{$this->pk($res)})->pluck($p['other'])
+            ->map(fn ($v) => $ambil($v))->filter()
+            ->map(fn ($o) => ['objek' => $o, 'label' => $this->label($o, $label), 'id' => $o->{$pk}]);
+    }
+
+    protected function tautanOpsi(array $res): array
+    {
+        $p = $res['pivot'] ?? null;
+        if (! $p) {
+            return [];
+        }
+        return collect($this->opsiSumber([
+            'source' => $p['other_model'],
+            'label_col' => $p['other_label_col'] ?? null,
+            'saring' => $p['other_saring'] ?? [],
+        ]))->all();
+    }
+
+    // ─── Anak: balasan, pesan, kunci jawaban, jawaban kuis ─────────────────
+    public function storeChild(Request $request, $id)
+    {
+        $res = $this->res($request);
+        $c = $res['child'] ?? null;
+        abort_unless($c && ! ($c['readonly'] ?? false), 403);
+        abort_unless($this->canManage($res), 403);
+        $row = $this->item($res, $id);
+
+        $fields = collect($c['fields'] ?? [])->keyBy('name');
+        $aturan = $fields->map(fn ($f) => array_values(array_filter(explode('|', $f['rules'] ?? 'nullable'))))->all();
+        $label = $fields->map(fn ($f) => $f['label'])->all();
+
+        // Pemilik entri anak selalu diisi otomatis, jadi tidak wajib dikirim.
+        foreach (['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'] as $kolom) {
+            if ($fields->has($kolom)) {
+                $aturan[$kolom] = ['nullable', 'integer'];
+            }
+        }
+
+        $data = $request->validate($aturan, [], $label);
+        $data = $fields->filter(fn ($f) => ($f['type'] ?? '') === 'checkbox')
+            ->keys()->mapWithKeys(fn ($n) => [$n => $request->boolean($n)])->all() + $data;
+
+        $model = $c['model'];
+        $tbl = (new $model)->getTable();
+        $data[$c['fk']] = $row->{$this->pk($res)};
+
+        foreach (['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'] as $kolom) {
+            if (Schema::hasColumn($tbl, $kolom) && empty($data[$kolom])) {
+                $data[$kolom] = auth()->id();
+            }
+        }
+        foreach (['dibuat_pada' => now(), 'waktu_kirim' => now()] as $kolom => $nilai) {
+            if (Schema::hasColumn($tbl, $kolom) && empty($data[$kolom])) {
+                $data[$kolom] = $nilai;
+            }
+        }
+
+        $model::create($data);
+        $this->audit($row, 'tambah_'.Str::slug($c['label']));
+
+        return back()->with('sukses', $c['label'].' berhasil ditambahkan.');
+    }
+
+    public function updateChild(Request $request, $id, $childId)
+    {
+        $res = $this->res($request);
+        $c = $res['child'] ?? null;
+        abort_unless($c && ! ($c['readonly'] ?? false), 403);
+        abort_unless($this->canManage($res), 403);
+        $row = $this->item($res, $id);
+
+        $anak = ($c['model'])::where($c['fk'], $row->{$this->pk($res)})->findOrFail($childId);
+        $fields = collect($c['fields'] ?? [])->keyBy('name');
+        $dikirim = $request->except(['_token', '_method']);
+        $data = array_intersect_key($request->only($fields->keys()->all()), $dikirim);
+
+        foreach ($fields as $n => $f) {
+            if (($f['type'] ?? '') === 'checkbox') {
+                $data[$n] = $request->boolean($n);
+            }
+            if (in_array(($f['type'] ?? ''), ['source', 'choice'], true) && ! array_key_exists($n, $data)) {
+                unset($data[$n]);
+            }
+        }
+        if (array_key_exists('dibaca_pada', $data) && ! $data['dibaca_pada']) {
+            $data['dibaca_pada'] = now();
+        }
+
+        $anak->fill($data)->save();
+
+        return back()->with('sukses', $c['label'].' berhasil diperbarui.');
+    }
+
+    public function destroyChild(Request $request, $id, $childId)
+    {
+        $res = $this->res($request);
+        $c = $res['child'] ?? null;
+        abort_unless($c, 404);
+        $row = $this->item($res, $id);
+        $anak = ($c['model'])::where($c['fk'], $row->{$this->pk($res)})->findOrFail($childId);
+
+        if (! auth()->user()->isAdmin()) {
+            $penulis = collect(['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'])
+                ->first(fn ($kolom) => Schema::hasColumn($anak->getTable(), $kolom));
+            if ($penulis && (int) $anak->{$penulis} !== (int) auth()->id()) {
+                abort(403, 'Hanya penulis yang dapat menghapus kontennya.');
+            }
+        }
+
+        $anak->delete();
+
+        return back()->with('sukses', $c['label'].' berhasil dihapus.');
+    }
+
+    protected function anakSaatIni(array $res, $row)
+    {
+        $c = $res['child'] ?? null;
+        if (! $c) {
+            return collect();
+        }
+
+        return ($c['model'])::where($c['fk'], $row->{$this->pk($res)})
+            ->orderBy((new ($c['model']))->getKeyName())->get();
+    }
+
+    // ─── INF-03: jejak audit dan notifikasi ────────────────────────────────
+    protected function audit($row, string $aksi): void
+    {
+        LogAudit::create([
+            'id_pengguna' => auth()->id(),
+            'aksi' => $aksi,
+            'tabel_terdampak' => $row->getTable(),
+            'id_baris' => (int) $row->{$row->getKeyName()},
+            'waktu' => now(),
+            'alamat_ip' => request()->ip(),
+        ]);
+    }
+
+    protected function notifikasi(array $res, $row): void
+    {
+        $pemicu = ['tugas' => 'terbit', 'pengumuman' => 'tayang', 'kuis' => 'aktif'];
+        $slug = $res['slug'];
+
+        if (! isset($pemicu[$slug]) || ($row->status ?? null) !== $pemicu[$slug]) {
+            return;
+        }
+
+        $peran = $slug === 'pengumuman' ? ['siswa', 'pengajar'] : ['siswa'];
+
+        foreach (Pengguna::whereIn('peran', $peran)->pluck('id_pengguna') as $id) {
+            Notifikasi::create([
+                'id_penerima' => $id,
+                'tipe' => $slug,
+                'isi' => $res['label'].' baru: '.Str::limit((string) ($row->judul ?? $row->nama ?? ''), 60),
+                'dikirim_pada' => now(),
+            ]);
+        }
+    }
+}
