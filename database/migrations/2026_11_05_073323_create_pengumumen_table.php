@@ -10,16 +10,14 @@ return new class extends Migration
     {
         Schema::create('pengumuman', function (Blueprint $table) {
             $table->id('id_pengumuman');
-            $table->unsignedBigInteger('id_pembuat'); // Relasi ke tabel pengguna (Admin)[cite: 3]
-            $table->string('judul');[cite: 3]
-            $table->text('isi');[cite: 3]
-            $table->timestamp('tanggal_tayang')->nullable();[cite: 3]
-            $table->string('peran_sasaran')->default('Semua'); // Semua / Siswa / Pengajar[cite: 3]
-            $table->string('status')->default('draf'); // draf / jadwal / tayang / arsip[cite: 3]
+            // Relasi ke tabel users (akun pembuat/admin)
+            $table->foreignId('id_pembuat')->constrained('users')->cascadeOnDelete();
+            $table->string('judul', 150);
+            $table->text('isi');
+            $table->dateTime('tanggal_tayang');
+            $table->string('peran_sasaran', 20)->default('semua'); // semua, siswa, pengajar
+            $table->string('status', 20)->default('tayang');       // draf, jadwal, tayang, arsip
             $table->timestamps();
-
-            // Foreign Key ke tabel pengguna
-            $table->foreign('id_pembuat')->references('id_pengguna')->on('pengguna')->onDelete('cascade');
         });
     }
 
