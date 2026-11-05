@@ -32,9 +32,16 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return $request->user()->role === 'pengajar'
-            ? redirect()->intended(route('dashboard.pengajar'))
-            : redirect()->intended(route('dashboard.siswa'));
+        return redirect()->intended(route($this->dashboardRoute($request->user()->role)));
+    }
+
+    private function dashboardRoute(string $role): string
+    {
+        return match ($role) {
+            'admin'    => 'dashboard.admin',
+            'pengajar' => 'dashboard.pengajar',
+            default    => 'dashboard.siswa',
+        };
     }
 
     public function logout(Request $request)
@@ -46,3 +53,4 @@ class LoginController extends Controller
         return redirect()->route('login');
     }
 }
+

@@ -11,12 +11,12 @@ class GoogleController extends Controller
 {
     public function redirect()
     {
-        return Socialite::driver('google')->redirect();
+        return Socialite::driver('google')->stateless()->redirect();
     }
 
     public function callback()
     {
-        $googleUser = Socialite::driver('google')->user();
+        $googleUser = Socialite::driver('google')->stateless()->user();
 
         $user = User::where('google_id', $googleUser->getId())
             ->orWhere('email', $googleUser->getEmail())
@@ -36,8 +36,16 @@ class GoogleController extends Controller
         Auth::login($user, true);
         request()->session()->regenerate();
 
-        return $user->role === 'pengajar'
-            ? redirect()->intended(route('dashboard.pengajar'))
-            : redirect()->intended(route('dashboard.siswa'));
+        return redirect()->intended(route($this->dashboardRoute($user->role)));
+    }
+
+    private function dashboardRoute(string $role): string
+    {
+        return match ($role) {
+            'admin'    => 'dashboard.admin',
+            'pengajar' => 'dashboard.pengajar',
+            default    => 'dashboard.siswa',
+        };
     }
 }
+

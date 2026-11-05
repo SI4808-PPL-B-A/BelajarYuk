@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -21,4 +21,5 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard/siswa', fn () => view('dashboard.siswa'))->name('dashboard.siswa');
     Route::get('/dashboard/pengajar', fn () => view('dashboard.pengajar'))->name('dashboard.pengajar');
+    Route::get('/dashboard/admin', fn () => view('dashboard.admin'))->name('dashboard.admin');
 });

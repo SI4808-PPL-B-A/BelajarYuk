@@ -38,6 +38,10 @@
       <div class="alert">{{ session('status') }}</div>
     @endif
 
+    @if ($errors->any())
+      <div class="alert">{{ $errors->first() }}</div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}" novalidate>
       @csrf
 
@@ -82,3 +86,4 @@
   </main>
 </body>
 </html>
+
