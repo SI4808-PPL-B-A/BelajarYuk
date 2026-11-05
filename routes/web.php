@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\TugasController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -19,7 +20,15 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard/siswa', fn () => view('dashboard.siswa'))->name('dashboard.siswa');
-    Route::get('/dashboard/pengajar', fn () => view('dashboard.pengajar'))->name('dashboard.pengajar');
+    // Dashboard & Tugas (PBI-10)
+    Route::get('/dashboard/siswa', [TugasController::class, 'index'])->name('dashboard.siswa');
+    Route::get('/dashboard/pengajar', [TugasController::class, 'index'])->name('dashboard.pengajar');
     Route::get('/dashboard/admin', fn () => view('dashboard.admin'))->name('dashboard.admin');
+
+    // Manajemen Tugas (PBI-10)
+    Route::post('/tugas', [TugasController::class, 'store'])->name('tugas.store');
+    Route::put('/tugas/{tugas}', [TugasController::class, 'update'])->name('tugas.update');
+    Route::patch('/tugas/{tugas}/status', [TugasController::class, 'toggleStatus'])->name('tugas.status');
+    Route::patch('/tugas/{tugas}/perpanjang', [TugasController::class, 'perpanjang'])->name('tugas.perpanjang');
+    Route::delete('/tugas/{tugas}', [TugasController::class, 'destroy'])->name('tugas.destroy');
 });
