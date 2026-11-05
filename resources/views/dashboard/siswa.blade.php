@@ -1,27 +1,52 @@
-<!doctype html>
-<html lang="id">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard Siswa - BelajarYuk</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin:0; min-height:100vh; font-family: system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:#111; background:#f9f9f9; display:flex; align-items:center; justify-content:center; }
-    .card { background:#fff; border:2px solid #111; border-radius:14px 6px 12px 8px; padding:40px 36px; max-width:480px; width:100%; text-align:center; }
-    h1 { margin:0 0 8px; font-size:26px; }
-    p { color:#555; margin:0 0 28px; }
-    form button { font:inherit; font-size:15px; font-weight:700; padding:10px 24px; border:2px solid #111; border-radius:8px; background:#111; color:#fff; cursor:pointer; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>👋 Halo, {{ auth()->user()->name }}!</h1>
-    <p>Selamat datang di dashboard <strong>Siswa</strong> BelajarYuk.</p>
-    <form method="POST" action="{{ route('logout') }}">
-      @csrf
-      <button type="submit">Keluar</button>
-    </form>
-  </div>
-</body>
-</html>
+@extends('layouts.app')
 
+@section('title', 'Dashboard Siswa - BelajarYuk')
+
+@section('content')
+<div class="space-y-6">
+  <!-- Welcome Banner -->
+  <div class="bg-white border-thick rounded-brutal p-6 md:p-8 shadow-brutal flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div>
+      <span class="px-2.5 py-1 text-xs font-bold uppercase rounded-md bg-yellow-300 text-black border border-black">Siswa</span>
+      <h1 class="text-3xl font-black tracking-tight mt-2">Halo, {{ auth()->user()->name }}!</h1>
+      <p class="text-sm text-gray-600 mt-1">
+        Selamat datang di ruang belajar digital BelajarYuk. Pantau pengumuman, materi, dan tugasmu di sini.
+      </p>
+    </div>
+    <div>
+      <a href="{{ route('siswa.pengumuman') }}" class="px-5 py-3 bg-black text-white btn-brutal inline-flex items-center gap-2 text-sm font-bold hover:bg-gray-800">
+        Lihat Semua Pengumuman
+      </a>
+    </div>
+  </div>
+
+  <!-- Pengumuman Terbaru Widget -->
+  <div class="bg-white border-thick rounded-brutal p-6 shadow-brutal">
+    <div class="flex items-center justify-between pb-4 border-b-2 border-black mb-4">
+      <h2 class="text-lg font-black">Pengumuman Terbaru</h2>
+      <a href="{{ route('siswa.pengumuman') }}" class="text-xs font-bold underline">Buka Semua</a>
+    </div>
+
+    @php
+      $recentPengumuman = \App\Models\Pengumuman::tayang()->untukPeran('siswa')->latest('tanggal_tayang')->take(3)->get();
+    @endphp
+
+    <div class="space-y-3">
+      @forelse($recentPengumuman as $announcement)
+        <div class="p-4 border border-black rounded-lg hover:bg-yellow-50 transition">
+          <div class="flex items-center justify-between text-xs text-gray-500 mb-1">
+            <span class="font-bold text-black uppercase">{{ $announcement->peran_sasaran === 'semua' ? 'Semua' : 'Khusus Siswa' }}</span>
+            <span>{{ $announcement->tanggal_tayang ? $announcement->tanggal_tayang->format('d M Y, H:i') : '' }}</span>
+          </div>
+          <h3 class="font-bold text-gray-900">{{ $announcement->judul }}</h3>
+          <p class="text-xs text-gray-700 mt-1 line-clamp-2">{{ $announcement->isi }}</p>
+        </div>
+      @empty
+        <div class="text-center py-6 text-sm text-gray-500">
+          Belum ada pengumuman baru untuk Anda.
+        </div>
+      @endforelse
+    </div>
+  </div>
+</div>
+@endsection

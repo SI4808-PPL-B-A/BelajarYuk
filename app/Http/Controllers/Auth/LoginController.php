@@ -38,9 +38,9 @@ class LoginController extends Controller
     private function dashboardRoute(string $role): string
     {
         return match ($role) {
-            'admin'    => 'dashboard.admin',
-            'pengajar' => 'dashboard.pengajar',
-            default    => 'dashboard.siswa',
+            'admin'    => 'admin.dashboard',
+            'pengajar' => 'pengajar.dashboard',
+            default    => 'siswa.dashboard',
         };
     }
 
