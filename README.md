@@ -158,7 +158,7 @@ php artisan test --filter=Pbi10TugasTest
 
 -  **Prototipe & Mockup Desain (Figma):** [Figma BelajarYuk Mockup](https://www.figma.com/design/fjkC49nhOchVzngq1p0FqZ/BelajarYuk---Mockup?node-id=0-1&t=Lg9qWRVvJ6eyMBJx-1)
 -  **Repositori Berkas & Dokumen (Google Drive):** [Google Drive Kelompok D](https://drive.google.com/drive/folders/12BE5LSzNAM_LUHQ7YwqCw0vXNBqG7ik2?usp=sharing)
-- 📹 **Video Presentasi Produk:** [YouTube Video Kelompok D](https://youtu.be/tmeJSj-dz4c)
+-  **Video Presentasi Produk:** [YouTube Video Kelompok D](https://youtu.be/tmeJSj-dz4c)
 
 ---
 
