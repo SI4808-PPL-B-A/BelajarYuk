@@ -42,13 +42,13 @@ class UserSeeder extends Seeder
             ]
         );
 
-        // 4. Admin 2 (admin@belajaryuk.id)
+        // 4. Pengajar 2 (guru@belajaryuk.id)
         User::updateOrCreate(
-            ['email' => 'admin@belajaryuk.id'],
+            ['email' => 'guru@belajaryuk.id'],
             [
-                'name'     => 'Admin BelajarYuk',
-                'password' => 'admin123',
-                'role'     => 'admin',
+                'name'     => 'Guru BelajarYuk',
+                'password' => 'password123',
+                'role'     => 'pengajar',
             ]
         );
     }
