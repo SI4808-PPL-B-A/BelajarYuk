@@ -11,7 +11,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->redirectTo(
+            guests: '/login',
+            users: function ($request) {
+                $user = $request->user();
+                if (! $user) return '/login';
+                return match ($user->role) {
+                    'admin'    => '/dashboard/admin',
+                    'pengajar' => '/dashboard/pengajar',
+                    default    => '/dashboard/siswa',
+                };
+            }
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

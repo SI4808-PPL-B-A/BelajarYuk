@@ -15,6 +15,7 @@ class Tugas extends Model
         'user_id',
         'judul',
         'deskripsi',
+        'lampiran',
         'kelas',
         'batas_waktu',
         'status',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Tugas;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class TugasController extends Controller
 {
@@ -43,16 +44,25 @@ class TugasController extends Controller
             'deskripsi'   => ['nullable', 'string'],
             'kelas'       => ['required', 'string', 'max:50'],
             'batas_waktu' => ['required', 'date'],
+            'lampiran'    => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg,zip,xls,xlsx,ppt,pptx'],
         ], [
             'judul.required'       => 'Judul tugas wajib diisi.',
             'kelas.required'       => 'Kelas penerima wajib dipilih.',
             'batas_waktu.required' => 'Batas waktu tugas wajib ditentukan.',
+            'lampiran.max'         => 'Ukuran berkas lampiran maksimal 10MB.',
+            'lampiran.mimes'       => 'Format berkas harus berupa PDF, Word, Excel, PPT, Gambar (PNG/JPG), atau ZIP.',
         ]);
+
+        $lampiranPath = null;
+        if ($request->hasFile('lampiran')) {
+            $lampiranPath = $request->file('lampiran')->store('lampiran_tugas', 'public');
+        }
 
         $tugas = Tugas::create([
             'user_id'     => auth()->id(),
             'judul'       => $validated['judul'],
             'deskripsi'   => $validated['deskripsi'] ?? null,
+            'lampiran'    => $lampiranPath,
             'kelas'       => $validated['kelas'],
             'batas_waktu' => Carbon::parse($validated['batas_waktu']),
             'status'      => 'aktif',
@@ -62,7 +72,7 @@ class TugasController extends Controller
     }
 
     /**
-     * Mengubah informasi tugas (judul, deskripsi, kelas).
+     * Mengubah informasi tugas (judul, deskripsi, kelas, lampiran).
      */
     public function update(Request $request, Tugas $tugas)
     {
@@ -72,9 +82,24 @@ class TugasController extends Controller
             'judul'     => ['required', 'string', 'max:255'],
             'deskripsi' => ['nullable', 'string'],
             'kelas'     => ['required', 'string', 'max:50'],
+            'lampiran'  => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg,zip,xls,xlsx,ppt,pptx'],
         ]);
 
-        $tugas->update($validated);
+        $data = [
+            'judul'     => $validated['judul'],
+            'deskripsi' => $validated['deskripsi'] ?? null,
+            'kelas'     => $validated['kelas'],
+        ];
+
+        if ($request->hasFile('lampiran')) {
+            // Hapus file lama jika ada
+            if ($tugas->lampiran && Storage::disk('public')->exists($tugas->lampiran)) {
+                Storage::disk('public')->delete($tugas->lampiran);
+            }
+            $data['lampiran'] = $request->file('lampiran')->store('lampiran_tugas', 'public');
+        }
+
+        $tugas->update($data);
 
         return redirect()->back()->with('success', "Informasi tugas '{$tugas->judul}' berhasil diperbarui.");
     }
@@ -136,6 +161,9 @@ class TugasController extends Controller
         }
 
         $judul = $tugas->judul;
+        if ($tugas->lampiran && Storage::disk('public')->exists($tugas->lampiran)) {
+            Storage::disk('public')->delete($tugas->lampiran);
+        }
         $tugas->delete();
 
         return redirect()->back()->with('success', "Tugas '{$judul}' berhasil dihapus permanen.");

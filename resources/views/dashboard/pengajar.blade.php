@@ -95,12 +95,11 @@
     /* ===== MAIN CONTENT ===== */
     main {
       flex: 1;
-      padding: 36px 40px;
+      padding: 36px 36px;
       overflow-y: auto;
-      max-width: 1200px;
     }
 
-    /* Alert / Flash Message */
+    /* Flash Message */
     .alert-box {
       border: 2px solid #111;
       border-radius: 12px;
@@ -125,12 +124,28 @@
       color: #b45309;
     }
 
+    /* Grid Layout: Kiri Tugas, Kanan Kalender */
+    .dashboard-grid {
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+    }
+
+    .grid-left {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .grid-right {
+      width: 320px;
+      flex-shrink: 0;
+    }
+
     /* Card Container */
     .pbi-card {
       border: 2px solid #111;
       border-radius: 16px 14px 18px 12px;
       padding: 24px 28px;
-      margin-bottom: 32px;
       background: #fff;
     }
 
@@ -186,7 +201,7 @@
       width: 100%;
       border-collapse: collapse;
       text-align: left;
-      font-size: 15px;
+      font-size: 14px;
     }
 
     th {
@@ -207,16 +222,12 @@
       border-bottom: none;
     }
 
-    /* Status Badges */
-    .status-badge {
-      font-weight: 600;
-    }
-
     /* Action Links */
     .actions {
       display: flex;
       gap: 12px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .action-link {
@@ -227,7 +238,7 @@
       background: none;
       border: none;
       padding: 0;
-      font-size: 15px;
+      font-size: 14px;
       font-family: inherit;
     }
 
@@ -240,6 +251,131 @@
     }
     .action-delete:hover {
       color: #900;
+    }
+
+    /* Lampiran File Badge */
+    .file-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 5px;
+      padding: 2px 8px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #0f172a;
+      text-decoration: none;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+
+    .file-badge:hover {
+      background: #e2e8f0;
+      text-decoration: underline;
+    }
+
+    /* ===== KALENDER ===== */
+    .calendar-card {
+      border: 2px solid #111;
+      border-radius: 16px 14px 18px 12px;
+      padding: 20px;
+      background: #fff;
+    }
+
+    .calendar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .calendar-month-year {
+      font-size: 16px;
+      font-weight: 800;
+      color: #111;
+    }
+
+    .calendar-nav-btn {
+      background: #fff;
+      border: 1.5px solid #111;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .calendar-nav-btn:hover {
+      background: #111;
+      color: #fff;
+    }
+
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid #111;
+    }
+
+    .weekday-sunday {
+      color: #dc2626;
+    }
+
+    .calendar-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .calendar-day {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      position: relative;
+    }
+
+    .calendar-day.empty {
+      cursor: default;
+    }
+
+    .calendar-day.sunday {
+      color: #dc2626;
+    }
+
+    .calendar-day.holiday {
+      color: #dc2626;
+      font-weight: 800;
+      background: #fee2e2;
+    }
+
+    .calendar-day.today {
+      background: #111;
+      color: #fff !important;
+      font-weight: 800;
+    }
+
+    .holiday-dot {
+      width: 4px;
+      height: 4px;
+      background: #dc2626;
+      border-radius: 50%;
+      position: absolute;
+      bottom: 2px;
     }
 
     /* ===== MODAL DIALOGS ===== */
@@ -263,9 +399,11 @@
       border: 2px solid #111;
       border-radius: 16px 10px 14px 8px;
       width: 100%;
-      max-width: 500px;
-      padding: 32px 28px;
+      max-width: 520px;
+      padding: 30px 28px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
     .modal-title {
@@ -277,18 +415,18 @@
     .modal-subtitle {
       font-size: 13px;
       color: #666;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .form-group {
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .form-group label {
       display: block;
       font-size: 13px;
       font-weight: 700;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .form-group input,
@@ -296,24 +434,24 @@
     .form-group select {
       width: 100%;
       font: inherit;
-      font-size: 15px;
-      padding: 10px 12px;
+      font-size: 14px;
+      padding: 9px 12px;
       border: 2px solid #111;
       border-radius: 8px 5px 8px 6px;
       outline: none;
     }
 
-    .form-group input:focus,
-    .form-group textarea:focus,
-    .form-group select:focus {
-      border-color: #4f46e5;
+    .form-group input[type="file"] {
+      padding: 6px;
+      background: #f8fafc;
+      cursor: pointer;
     }
 
     .modal-actions {
       display: flex;
       justify-content: flex-end;
       gap: 10px;
-      margin-top: 24px;
+      margin-top: 22px;
     }
 
     .btn-secondary {
@@ -346,7 +484,7 @@
 
     <div class="user-profile">
       <div class="name">{{ auth()->user()->name }}</div>
-      <div class="role">Peran: Pengajar</div>
+      <div class="role">Peran: {{ ucfirst(auth()->user()->role) }}</div>
       <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit" class="logout-btn">Keluar</button>
@@ -371,89 +509,140 @@
       </div>
     @endif
 
-    <!-- ==========================================
-         PBI-10 TUGAS
-         ========================================== -->
-    <section class="pbi-card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">PBI-10 Tugas</h2>
-          <p class="card-subtitle">Judul, deskripsi, batas waktu, dan kelas penerima. Hapus bila belum ada pengumpulan, selain itu hanya ditutup.</p>
+    @if ($errors->any())
+      <div class="alert-box alert-warning">
+        <span>⚠️ {{ $errors->first() }}</span>
+        <span style="cursor:pointer;" onclick="this.parentElement.remove()">✕</span>
+      </div>
+    @endif
+
+    <div class="dashboard-grid">
+
+      <!-- ==========================================
+           KOLOM KIRI: PBI-10 TUGAS
+           ========================================== -->
+      <div class="grid-left">
+        <section class="pbi-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">PBI-10 Tugas</h2>
+              <p class="card-subtitle">Judul, deskripsi, lampiran berkas, batas waktu, dan kelas penerima. Hapus bila belum ada pengumpulan, selain itu hanya ditutup.</p>
+            </div>
+            <button type="button" class="btn-black" onclick="openModal('modalCreate')">
+              + Buat Tugas
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 28%;">Judul</th>
+                  <th style="width: 10%;">Kelas</th>
+                  <th style="width: 22%;">Batas waktu</th>
+                  <th style="width: 12%;">Status</th>
+                  <th style="width: 28%;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                @forelse ($daftarTugas as $tugas)
+                  <tr>
+                    <td>
+                      <strong>{{ $tugas->judul }}</strong>
+                      @if($tugas->deskripsi)
+                        <div style="font-size: 12px; color: #666; margin-top: 3px;">{{ Str::limit($tugas->deskripsi, 40) }}</div>
+                      @endif
+
+                      <!-- Lampiran Dokumen -->
+                      @if($tugas->lampiran)
+                        <div>
+                          <a href="{{ asset('storage/' . $tugas->lampiran) }}" target="_blank" class="file-badge" title="Klik untuk mengunduh berkas lampiran">
+                            📎 Unduh Dokumen
+                          </a>
+                        </div>
+                      @endif
+                    </td>
+                    <td><strong>{{ $tugas->kelas }}</strong></td>
+                    <td>{{ $tugas->batas_waktu->format('d M H.i') }}</td>
+                    <td>
+                      <span style="font-weight: 700;">{{ ucfirst($tugas->status) }}</span>
+                    </td>
+                    <td>
+                      <div class="actions">
+                        <!-- Ubah -->
+                        <button type="button" class="action-link"
+                          onclick="openEditModal({{ $tugas->id }}, @js($tugas->judul), @js($tugas->kelas), @js($tugas->deskripsi), @js($tugas->lampiran ? asset('storage/' . $tugas->lampiran) : null))">
+                          Ubah
+                        </button>
+
+                        <!-- Perpanjang -->
+                        <button type="button" class="action-link"
+                          onclick="openPerpanjangModal({{ $tugas->id }}, @js($tugas->judul), '{{ $tugas->batas_waktu->format('Y-m-d\TH:i') }}')">
+                          Perpanjang
+                        </button>
+
+                        <!-- Tutup / Buka -->
+                        <form method="POST" action="{{ route('tugas.status', $tugas->id) }}" style="display:inline;">
+                          @csrf
+                          @method('PATCH')
+                          <button type="submit" class="action-link">
+                            {{ $tugas->status === 'aktif' ? 'Tutup' : 'Buka' }}
+                          </button>
+                        </form>
+
+                        <!-- Hapus -->
+                        <form method="POST" action="{{ route('tugas.destroy', $tugas->id) }}" style="display:inline;"
+                              onsubmit="return confirm('Apakah Anda yakin ingin menghapus tugas ini? Bila sudah ada pengumpulan dari siswa, tugas hanya akan ditutup.')">
+                          @csrf
+                          @method('DELETE')
+                          <button type="submit" class="action-link action-delete">Hapus</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                @empty
+                  <tr>
+                    <td colspan="5" style="text-align: center; color: #888; padding: 24px;">
+                      Belum ada tugas yang dibuat. Silakan klik tombol <strong>+ Buat Tugas</strong>.
+                    </td>
+                  </tr>
+                @endforelse
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==========================================
+           KOLOM KANAN: KALENDER BERSIH (TANPA BOX LIST DI BAWAHNYA)
+           ========================================== -->
+      <div class="grid-right">
+        <div class="calendar-card">
+          <div class="calendar-top">
+            <span class="calendar-month-year" id="calMonthYear">November 2026</span>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" class="calendar-nav-btn" onclick="prevMonth()" title="Bulan sebelumnya">&lt;</button>
+              <button type="button" class="calendar-nav-btn" onclick="nextMonth()" title="Bulan berikutnya">&gt;</button>
+            </div>
+          </div>
+
+          <div class="calendar-weekdays">
+            <span class="weekday-sunday">Min</span>
+            <span>Sen</span>
+            <span>Sel</span>
+            <span>Rab</span>
+            <span>Kam</span>
+            <span>Jum</span>
+            <span>Sab</span>
+          </div>
+
+          <div class="calendar-days" id="calendarDays">
+            <!-- Render via JavaScript -->
+          </div>
         </div>
-        <button type="button" class="btn-black" onclick="openModal('modalCreate')">
-          + Buat Tugas
-        </button>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th style="width: 30%;">Judul</th>
-              <th style="width: 15%;">Kelas</th>
-              <th style="width: 25%;">Batas waktu</th>
-              <th style="width: 12%;">Status</th>
-              <th style="width: 18%;">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            @forelse ($daftarTugas as $tugas)
-              <tr>
-                <td>
-                  <strong>{{ $tugas->judul }}</strong>
-                  @if($tugas->deskripsi)
-                    <div style="font-size: 12px; color: #666; margin-top: 3px;">{{ Str::limit($tugas->deskripsi, 45) }}</div>
-                  @endif
-                </td>
-                <td>{{ $tugas->kelas }}</td>
-                <td>{{ $tugas->batas_waktu->format('d M H.i') }}</td>
-                <td>
-                  <span class="status-badge">{{ ucfirst($tugas->status) }}</span>
-                </td>
-                <td>
-                  <div class="actions">
-                    <!-- Ubah -->
-                    <button type="button" class="action-link"
-                      onclick="openEditModal({{ $tugas->id }}, @js($tugas->judul), @js($tugas->kelas), @js($tugas->deskripsi))">
-                      Ubah
-                    </button>
-
-                    <!-- Perpanjang -->
-                    <button type="button" class="action-link"
-                      onclick="openPerpanjangModal({{ $tugas->id }}, @js($tugas->judul), '{{ $tugas->batas_waktu->format('Y-m-d\TH:i') }}')">
-                      Perpanjang
-                    </button>
-
-                    <!-- Tutup / Buka -->
-                    <form method="POST" action="{{ route('tugas.status', $tugas->id) }}" style="display:inline;">
-                      @csrf
-                      @method('PATCH')
-                      <button type="submit" class="action-link">
-                        {{ $tugas->status === 'aktif' ? 'Tutup' : 'Buka' }}
-                      </button>
-                    </form>
-
-                    <!-- Hapus -->
-                    <form method="POST" action="{{ route('tugas.destroy', $tugas->id) }}" style="display:inline;"
-                          onsubmit="return confirm('Apakah Anda yakin ingin menghapus tugas ini? Bila sudah ada pengumpulan dari siswa, tugas hanya akan ditutup.')">
-                      @csrf
-                      @method('DELETE')
-                      <button type="submit" class="action-link action-delete">Hapus</button>
-                    </form>
-                  </div>
-                </td>
-              </tr>
-            @empty
-              <tr>
-                <td colspan="5" style="text-align: center; color: #888; padding: 24px;">
-                  Belum ada tugas yang dibuat. Silakan klik tombol <strong>+ Buat Tugas</strong>.
-                </td>
-              </tr>
-            @endforelse
-          </tbody>
-        </table>
-      </div>
-    </section>
+    </div>
 
   </main>
 
@@ -465,7 +654,7 @@
       <h3 class="modal-title">Buat Tugas Baru</h3>
       <p class="modal-subtitle">Tugas baru akan langsung memicu notifikasi ke semua siswa di kelas penerima.</p>
 
-      <form method="POST" action="{{ route('tugas.store') }}">
+      <form method="POST" action="{{ route('tugas.store') }}" enctype="multipart/form-data">
         @csrf
         <div class="form-group">
           <label for="create_judul">Judul Tugas *</label>
@@ -475,10 +664,15 @@
         <div class="form-group">
           <label for="create_kelas">Kelas Penerima *</label>
           <select id="create_kelas" name="kelas" required>
+            <option value="7A">7A</option>
+            <option value="7B">7B</option>
+            <option value="7C">7C</option>
             <option value="8A">8A</option>
             <option value="8B">8B</option>
+            <option value="8C">8C</option>
             <option value="9A">9A</option>
             <option value="9B">9B</option>
+            <option value="9C">9C</option>
           </select>
         </div>
 
@@ -490,6 +684,12 @@
         <div class="form-group">
           <label for="create_deskripsi">Deskripsi / Petunjuk Pengerjaan</label>
           <textarea id="create_deskripsi" name="deskripsi" rows="3" placeholder="Tulis instruksi pengerjaan..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="create_lampiran">Lampiran Dokumen Tugas (PDF, PNG, JPG, Word, dll)</label>
+          <input type="file" id="create_lampiran" name="lampiran" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.zip">
+          <small style="color: #666; font-size: 11px;">Unggah dokumen materi, lembar soal, atau panduan tugas (Maksimal 10MB).</small>
         </div>
 
         <div class="modal-actions">
@@ -506,9 +706,9 @@
   <div id="modalEdit" class="modal-overlay">
     <div class="modal-box">
       <h3 class="modal-title">Ubah Informasi Tugas</h3>
-      <p class="modal-subtitle">Perbarui informasi judul, kelas, atau deskripsi petunjuk.</p>
+      <p class="modal-subtitle">Perbarui informasi judul, kelas, deskripsi, atau ganti berkas dokumen.</p>
 
-      <form id="formEdit" method="POST" action="">
+      <form id="formEdit" method="POST" action="" enctype="multipart/form-data">
         @csrf
         @method('PUT')
         <div class="form-group">
@@ -519,16 +719,27 @@
         <div class="form-group">
           <label for="edit_kelas">Kelas Penerima *</label>
           <select id="edit_kelas" name="kelas" required>
+            <option value="7A">7A</option>
+            <option value="7B">7B</option>
+            <option value="7C">7C</option>
             <option value="8A">8A</option>
             <option value="8B">8B</option>
+            <option value="8C">8C</option>
             <option value="9A">9A</option>
             <option value="9B">9B</option>
+            <option value="9C">9C</option>
           </select>
         </div>
 
         <div class="form-group">
           <label for="edit_deskripsi">Deskripsi</label>
           <textarea id="edit_deskripsi" name="deskripsi" rows="3"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="edit_lampiran">Ganti Dokumen Lampiran</label>
+          <input type="file" id="edit_lampiran" name="lampiran" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.zip">
+          <div id="edit_lampiran_preview" style="font-size: 12px; margin-top: 4px;"></div>
         </div>
 
         <div class="modal-actions">
@@ -573,11 +784,19 @@
       document.getElementById(id).classList.remove('active');
     }
 
-    function openEditModal(id, judul, kelas, deskripsi) {
+    function openEditModal(id, judul, kelas, deskripsi, lampiranUrl) {
       document.getElementById('formEdit').action = `/tugas/${id}`;
       document.getElementById('edit_judul').value = judul;
       document.getElementById('edit_kelas').value = kelas;
       document.getElementById('edit_deskripsi').value = deskripsi || '';
+      
+      const previewEl = document.getElementById('edit_lampiran_preview');
+      if (lampiranUrl) {
+        previewEl.innerHTML = `<a href="${lampiranUrl}" target="_blank" style="color:#0f172a; text-decoration:underline;">📎 Lihat dokumen lampiran saat ini</a>`;
+      } else {
+        previewEl.innerHTML = `<span style="color:#888;">Belum ada berkas lampiran.</span>`;
+      }
+
       openModal('modalEdit');
     }
 
@@ -588,12 +807,115 @@
       openModal('modalPerpanjang');
     }
 
-    // Close modal on background click
     window.onclick = function(event) {
       if (event.target.classList.contains('modal-overlay')) {
         event.target.classList.remove('active');
       }
     };
+
+    /* ===== KALENDER INDONESIA JS (GRID SAJA) ===== */
+    const namaBulan = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+
+    // Data Hari Libur Nasional Indonesia (Format MM-DD)
+    const holidaysIndonesia = {
+      "01-01": "Tahun Baru Masehi",
+      "01-16": "Isra Mi'raj Nabi Muhammad SAW",
+      "02-17": "Tahun Baru Imlek 2577",
+      "03-19": "Hari Suci Nyepi (Saka 1948)",
+      "03-20": "Hari Raya Idul Fitri 1447 H",
+      "03-21": "Cuti Bersama Idul Fitri",
+      "04-03": "Wafat Yesus Kristus",
+      "05-01": "Hari Buruh Internasional",
+      "05-14": "Kenaikan Yesus Kristus",
+      "05-27": "Hari Raya Idul Adha 1447 H",
+      "05-31": "Hari Raya Waisak 2570 BE",
+      "06-01": "Hari Lahir Pancasila",
+      "06-16": "Tahun Baru Islam 1448 H",
+      "08-17": "Hari Kemerdekaan RI",
+      "08-25": "Maulid Nabi Muhammad SAW",
+      "12-25": "Hari Raya Natal",
+    };
+
+    let currentDate = new Date();
+    let currentMonth = currentDate.getMonth();
+    let currentYear = currentDate.getFullYear();
+
+    function renderCalendar(month, year) {
+      const monthYearEl = document.getElementById('calMonthYear');
+      const daysEl = document.getElementById('calendarDays');
+
+      monthYearEl.textContent = `${namaBulan[month]} ${year}`;
+      daysEl.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const totalDays = new Date(year, month + 1, 0).getDate();
+
+      // Kotak kosong sebelum tanggal 1
+      for (let i = 0; i < firstDay; i++) {
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'calendar-day empty';
+        daysEl.appendChild(emptyDiv);
+      }
+
+      const today = new Date();
+
+      for (let day = 1; day <= totalDays; day++) {
+        const dayDiv = document.createElement('div');
+        dayDiv.className = 'calendar-day';
+        dayDiv.textContent = day;
+
+        const dayOfWeek = new Date(year, month, day).getDay();
+        const monthKey = String(month + 1).padStart(2, '0');
+        const dayKey = String(day).padStart(2, '0');
+        const holidayKey = `${monthKey}-${dayKey}`;
+
+        // Cek Hari Minggu
+        if (dayOfWeek === 0) {
+          dayDiv.classList.add('sunday');
+        }
+
+        // Cek Hari Libur Nasional
+        if (holidaysIndonesia[holidayKey]) {
+          dayDiv.classList.add('holiday');
+          dayDiv.title = holidaysIndonesia[holidayKey];
+          const dot = document.createElement('div');
+          dot.className = 'holiday-dot';
+          dayDiv.appendChild(dot);
+        }
+
+        // Cek Hari Ini
+        if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+          dayDiv.classList.add('today');
+          dayDiv.title = 'Hari Ini';
+        }
+
+        daysEl.appendChild(dayDiv);
+      }
+    }
+
+    function prevMonth() {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderCalendar(currentMonth, currentYear);
+    }
+
+    function nextMonth() {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar(currentMonth, currentYear);
+    }
+
+    // Inisialisasi Kalender saat load
+    renderCalendar(currentMonth, currentYear);
   </script>
 </body>
 </html>

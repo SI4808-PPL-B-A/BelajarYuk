@@ -213,6 +213,13 @@
                   @if($tugas->deskripsi)
                     <div style="font-size: 12px; color: #666; margin-top: 3px;">{{ $tugas->deskripsi }}</div>
                   @endif
+                  @if($tugas->lampiran)
+                    <div>
+                      <a href="{{ asset('storage/' . $tugas->lampiran) }}" target="_blank" style="display:inline-block; margin-top:4px; font-size:12px; color:#111; text-decoration:underline; font-weight:600;">
+                        📎 Unduh Berkas Tugas
+                      </a>
+                    </div>
+                  @endif
                 </td>
                 <td>{{ $tugas->kelas }}</td>
                 <td>{{ $tugas->batas_waktu->format('d M H.i') }}</td>
