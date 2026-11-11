@@ -191,5 +191,17 @@ class Pbi10TugasTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Tugas Membaca Siswa');
     }
+
+    public function test_siswa_tidak_bisa_membuat_tugas(): void
+    {
+        $payload = [
+            'judul'       => 'Tugas Ilegal dari Siswa',
+            'kelas'       => '8A',
+            'batas_waktu' => now()->addDays(3)->format('Y-m-d H:i:s'),
+        ];
+
+        $response = $this->actingAs($this->siswa)->post(route('tugas.store'), $payload);
+        $response->assertStatus(403);
+    }
 }
 

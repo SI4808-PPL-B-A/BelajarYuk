@@ -21,8 +21,8 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->
 
 Route::middleware('auth')->group(function () {
     // Dashboard & Tugas (PBI-10)
-    Route::get('/dashboard/siswa', [TugasController::class, 'index'])->name('dashboard.siswa');
-    Route::get('/dashboard/pengajar', [TugasController::class, 'index'])->name('dashboard.pengajar');
+    Route::get('/dashboard/tugas-siswa', [TugasController::class, 'index'])->name('dashboard.siswa');
+    Route::get('/dashboard/tugas-pengajar', [TugasController::class, 'index'])->name('dashboard.pengajar');
     Route::get('/dashboard/admin', fn () => view('dashboard.admin'))->name('dashboard.admin');
 
     // Manajemen Tugas (PBI-10)

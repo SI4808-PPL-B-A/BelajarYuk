@@ -8,26 +8,27 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #111;
-      background: #fff;
+      color: #18181b;
+      background: #fafafa;
       display: flex;
       min-height: 100vh;
     }
 
     /* ===== SIDEBAR ===== */
     aside {
-      width: 220px;
+      width: 240px;
       min-height: 100vh;
-      border-right: 2px solid #111;
+      border-right: 2px solid #18181b;
       padding: 32px 24px;
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
+      background: #fff;
     }
 
     .brand {
       font-size: 26px;
-      font-weight: 800;
+      font-weight: 900;
       letter-spacing: -0.5px;
       margin-bottom: 36px;
     }
@@ -36,90 +37,95 @@
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 8px;
       flex: 1;
     }
 
     .menu li a {
-      color: #666;
+      color: #71717a;
       text-decoration: none;
-      font-size: 16px;
-      font-weight: 500;
-      transition: color 0.15s;
-      display: inline-block;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: all 0.15s ease;
+      display: block;
     }
 
     .menu li a:hover {
-      color: #111;
+      color: #18181b;
+      background: #f4f4f5;
     }
 
     .menu li.active a {
-      color: #111;
+      color: #18181b;
       font-weight: 800;
-      text-decoration: underline;
-      text-underline-offset: 4px;
-      text-decoration-thickness: 2px;
+      background: #f4f4f5;
+      border: 1.5px solid #18181b;
     }
 
     .user-profile {
       padding-top: 20px;
-      border-top: 1px dashed #111;
+      border-top: 1.5px dashed #d4d4d8;
       font-size: 13px;
     }
 
     .user-profile .name {
-      font-weight: 700;
-      color: #111;
+      font-weight: 800;
+      color: #18181b;
     }
 
     .user-profile .role {
-      color: #666;
-      margin-bottom: 8px;
+      color: #71717a;
+      margin-bottom: 12px;
     }
 
     .logout-btn {
-      background: none;
-      border: 1px solid #111;
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 12px;
+      width: 100%;
+      background: #fff;
+      border: 1.5px solid #18181b;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.15s;
     }
 
     .logout-btn:hover {
-      background: #111;
-      color: #fff;
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #b91c1c;
     }
 
     /* ===== MAIN CONTENT ===== */
     main {
       flex: 1;
-      padding: 36px 36px;
+      padding: 36px 40px;
       overflow-y: auto;
     }
 
     /* Flash Message */
     .alert-box {
-      border: 2px solid #111;
-      border-radius: 12px;
-      padding: 14px 18px;
+      border: 2px solid #18181b;
+      border-radius: 10px;
+      padding: 12px 18px;
       margin-bottom: 24px;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
     .alert-success {
-      background: #f0fdf4;
+      background: #dcfce7;
       border-color: #166534;
       color: #166534;
     }
 
     .alert-warning {
-      background: #fffbeb;
+      background: #fef3c7;
       border-color: #b45309;
       color: #b45309;
     }
@@ -127,7 +133,7 @@
     /* Grid Layout: Kiri Tugas, Kanan Kalender */
     .dashboard-grid {
       display: flex;
-      gap: 28px;
+      gap: 32px;
       align-items: flex-start;
     }
 
@@ -143,58 +149,65 @@
 
     /* Card Container */
     .pbi-card {
-      border: 2px solid #111;
-      border-radius: 16px 14px 18px 12px;
+      border: 2px solid #18181b;
+      border-radius: 12px;
       padding: 24px 28px;
       background: #fff;
+      box-shadow: 4px 4px 0px #18181b;
     }
 
     .card-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 8px;
+      gap: 16px;
+      margin-bottom: 20px;
     }
 
     .card-title {
-      font-size: 20px;
-      font-weight: 800;
-      color: #111;
-      margin-bottom: 6px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #18181b;
+      margin-bottom: 4px;
+      letter-spacing: -0.3px;
     }
 
     .card-subtitle {
       font-size: 14px;
-      color: #555;
-      line-height: 1.4;
-      margin-bottom: 20px;
+      color: #71717a;
+      line-height: 1.5;
     }
 
     /* Button Style */
     .btn-black {
-      background: #111;
+      background: #18181b;
       color: #fff;
-      border: 2px solid #111;
-      border-radius: 10px 6px 9px 7px;
-      padding: 8px 18px;
+      border: 2px solid #18181b;
+      border-radius: 8px;
+      padding: 9px 18px;
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: opacity 0.15s;
+      white-space: nowrap;
+      transition: transform 0.1s, box-shadow 0.1s;
+      box-shadow: 2px 2px 0px #18181b;
     }
 
     .btn-black:hover {
-      opacity: 0.85;
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px #18181b;
     }
 
     /* Tables */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
+      border: 1.5px solid #18181b;
+      border-radius: 8px;
     }
 
     table {
@@ -205,52 +218,91 @@
     }
 
     th {
+      background: #f4f4f5;
       font-weight: 800;
-      padding: 10px 8px 12px;
-      border-bottom: 2px solid #111;
-      color: #111;
+      padding: 12px 14px;
+      border-bottom: 1.5px solid #18181b;
+      color: #18181b;
+      white-space: nowrap;
     }
 
     td {
-      padding: 14px 8px;
-      border-bottom: 1px dashed #111;
-      color: #111;
+      padding: 14px;
+      border-bottom: 1px solid #e4e4e7;
+      color: #18181b;
       vertical-align: middle;
+      background: #fff;
     }
 
     tbody tr:last-child td {
       border-bottom: none;
     }
 
+    tbody tr:hover td {
+      background: #fafafa;
+    }
+
     /* Action Links */
     .actions {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       flex-wrap: wrap;
     }
 
     .action-link {
-      color: #111;
-      text-decoration: underline;
-      font-weight: 600;
+      color: #18181b;
+      font-weight: 700;
       cursor: pointer;
-      background: none;
-      border: none;
-      padding: 0;
-      font-size: 14px;
+      background: #f4f4f5;
+      border: 1px solid #d4d4d8;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
       font-family: inherit;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      transition: all 0.15s;
     }
 
     .action-link:hover {
-      color: #555;
+      background: #18181b;
+      color: #fff;
+      border-color: #18181b;
     }
 
     .action-delete {
-      color: #c00;
+      color: #dc2626;
+      background: #fee2e2;
+      border-color: #fecaca;
     }
     .action-delete:hover {
-      color: #900;
+      background: #dc2626;
+      color: #fff;
+      border-color: #dc2626;
+    }
+
+    /* Status Badge */
+    .badge-status {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1.5px solid transparent;
+    }
+
+    .badge-status.aktif {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #86efac;
+    }
+
+    .badge-status.ditutup {
+      background: #f4f4f5;
+      color: #71717a;
+      border-color: #d4d4d8;
     }
 
     /* Lampiran File Badge */
@@ -258,29 +310,29 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      margin-top: 5px;
-      padding: 2px 8px;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
+      margin-top: 6px;
+      padding: 4px 10px;
+      background: #f4f4f5;
+      border: 1px solid #18181b;
       border-radius: 6px;
       font-size: 12px;
-      color: #0f172a;
+      color: #18181b;
       text-decoration: none;
-      font-weight: 600;
-      transition: background 0.15s;
+      font-weight: 700;
+      transition: all 0.15s;
     }
 
     .file-badge:hover {
-      background: #e2e8f0;
-      text-decoration: underline;
+      background: #e4e4e7;
     }
 
     /* ===== KALENDER ===== */
     .calendar-card {
-      border: 2px solid #111;
-      border-radius: 16px 14px 18px 12px;
+      border: 2px solid #18181b;
+      border-radius: 12px;
       padding: 20px;
       background: #fff;
+      box-shadow: 4px 4px 0px #18181b;
     }
 
     .calendar-top {
@@ -292,26 +344,28 @@
 
     .calendar-month-year {
       font-size: 16px;
-      font-weight: 800;
-      color: #111;
+      font-weight: 900;
+      color: #18181b;
+      letter-spacing: -0.3px;
     }
 
     .calendar-nav-btn {
       background: #fff;
-      border: 1.5px solid #111;
+      border: 1.5px solid #18181b;
       border-radius: 6px;
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-weight: 800;
+      font-weight: 900;
       font-size: 14px;
+      transition: all 0.15s;
     }
 
     .calendar-nav-btn:hover {
-      background: #111;
+      background: #18181b;
       color: #fff;
     }
 
@@ -322,8 +376,8 @@
       font-size: 12px;
       font-weight: 800;
       margin-bottom: 8px;
-      padding-bottom: 6px;
-      border-bottom: 1.5px solid #111;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid #18181b;
     }
 
     .weekday-sunday {
@@ -345,7 +399,7 @@
       justify-content: center;
       font-size: 13px;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 6px;
       position: relative;
     }
 
@@ -364,7 +418,7 @@
     }
 
     .calendar-day.today {
-      background: #111;
+      background: #18181b;
       color: #fff !important;
       font-weight: 800;
     }
@@ -396,37 +450,37 @@
 
     .modal-box {
       background: #fff;
-      border: 2px solid #111;
-      border-radius: 16px 10px 14px 8px;
+      border: 2px solid #18181b;
+      border-radius: 12px;
       width: 100%;
       max-width: 520px;
-      padding: 30px 28px;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+      padding: 28px;
+      box-shadow: 6px 6px 0px #18181b;
       max-height: 90vh;
       overflow-y: auto;
     }
 
     .modal-title {
       font-size: 20px;
-      font-weight: 800;
-      margin-bottom: 6px;
+      font-weight: 900;
+      margin-bottom: 4px;
     }
 
     .modal-subtitle {
       font-size: 13px;
-      color: #666;
-      margin-bottom: 18px;
+      color: #71717a;
+      margin-bottom: 20px;
     }
 
     .form-group {
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
     .form-group label {
       display: block;
       font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 5px;
+      font-weight: 800;
+      margin-bottom: 6px;
     }
 
     .form-group input,
@@ -435,34 +489,44 @@
       width: 100%;
       font: inherit;
       font-size: 14px;
-      padding: 9px 12px;
-      border: 2px solid #111;
-      border-radius: 8px 5px 8px 6px;
+      padding: 10px 12px;
+      border: 1.5px solid #18181b;
+      border-radius: 8px;
       outline: none;
     }
 
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+      box-shadow: 2px 2px 0px #18181b;
+    }
+
     .form-group input[type="file"] {
-      padding: 6px;
-      background: #f8fafc;
+      padding: 8px;
+      background: #fafafa;
       cursor: pointer;
     }
 
     .modal-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
-      margin-top: 22px;
+      gap: 12px;
+      margin-top: 24px;
     }
 
     .btn-secondary {
       background: #fff;
-      color: #111;
-      border: 2px solid #111;
+      color: #18181b;
+      border: 1.5px solid #18181b;
       border-radius: 8px;
-      padding: 8px 16px;
-      font-weight: 700;
+      padding: 9px 18px;
+      font-weight: 800;
       font-size: 14px;
       cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: #f4f4f5;
     }
   </style>
 </head>
@@ -565,7 +629,9 @@
                     <td><strong>{{ $tugas->kelas }}</strong></td>
                     <td>{{ $tugas->batas_waktu->format('d M H.i') }}</td>
                     <td>
-                      <span style="font-weight: 700;">{{ ucfirst($tugas->status) }}</span>
+                      <span class="badge-status {{ $tugas->status === 'aktif' ? 'aktif' : 'ditutup' }}">
+                        {{ ucfirst($tugas->status) }}
+                      </span>
                     </td>
                     <td>
                       <div class="actions">

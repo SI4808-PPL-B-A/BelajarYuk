@@ -39,6 +39,10 @@ class TugasController extends Controller
      */
     public function store(Request $request)
     {
+        if (!in_array(auth()->user()->role, ['pengajar', 'admin'])) {
+            abort(403, 'Hanya pengajar atau admin yang dapat membuat tugas.');
+        }
+
         $validated = $request->validate([
             'judul'       => ['required', 'string', 'max:255'],
             'deskripsi'   => ['nullable', 'string'],
@@ -171,7 +175,8 @@ class TugasController extends Controller
 
     private function authorizeAccess(Tugas $tugas): void
     {
-        if (auth()->user()->role !== 'admin' && $tugas->user_id !== auth()->id()) {
+        $role = auth()->user()->role;
+        if (!in_array($role, ['pengajar', 'admin']) || ($role !== 'admin' && $tugas->user_id !== auth()->id())) {
             abort(403, 'Anda tidak memiliki hak untuk mengelola tugas ini.');
         }
     }

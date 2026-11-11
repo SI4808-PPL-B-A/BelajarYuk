@@ -18,8 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 if (! $user) return '/login';
                 return match ($user->role) {
                     'admin'    => '/dashboard/admin',
-                    'pengajar' => '/dashboard/pengajar',
-                    default    => '/dashboard/siswa',
+                    'pengajar' => '/dashboard/tugas-pengajar',
+                    default    => '/dashboard/tugas-siswa',
                 };
             }
         );
