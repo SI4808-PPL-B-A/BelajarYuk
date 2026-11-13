@@ -55,6 +55,8 @@ Skenario Pengujian yang Lulus (100% Green - 6 Passed, 14 Assertions):
 
 ✓ menghapus topik otomatis menghapus seluruh balasannya
 
+---
+
 Struktur Berkas Terkait Modul Interaksi & Konsultasi (PBI-16)
 BelajarYuk/
 ├── app/
@@ -73,5 +75,7 @@ BelajarYuk/
 │       └── show.blade.php                              # Halaman detail topik, balasan & verifikasi jawaban utama
 └── tests/Feature/
     └── Pbi16ForumDiskusiTest.php                       # Automated test suite PBI-16 (6 passed)
+
+---
 
     BelajarYuk © 2026 - Tim PPL B-A
