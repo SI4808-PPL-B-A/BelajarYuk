@@ -41,23 +41,25 @@ Fitur PBI-16 telah dilengkapi dengan *Automated Feature Tests* menggunakan PHPUn
 
 ```bash
 php artisan test --filter=Pbi16ForumDiskusiTest
+```
 
-Skenario Pengujian yang Lulus (100% Green - 6 Passed, 14 Assertions):
-✓ siswa dan pengajar bisa melihat daftar topik diskusi
+## Skenario Pengujian yang Lulus (100% Green - 6 Passed, 14 Assertions):
+- `✓ siswa dan pengajar bisa melihat daftar topik diskusi
 
-✓ siswa bisa membuat topik diskusi baru
+- `✓ siswa bisa membuat topik diskusi baru
 
-✓ pembuat bisa mengubah informasi topik diskusi
+- `✓ pembuat bisa mengubah informasi topik diskusi
 
-✓ siswa dan pengajar bisa mengirim balasan pada topik terbuka
+- `✓ siswa dan pengajar bisa mengirim balasan pada topik terbuka
 
-✓ pengajar bisa menandai satu jawaban utama per topik
+- `✓ pengajar bisa menandai satu jawaban utama per topik
 
-✓ menghapus topik otomatis menghapus seluruh balasannya
+- `✓ menghapus topik otomatis menghapus seluruh balasannya
 
 ---
 
-Struktur Berkas Terkait Modul Interaksi & Konsultasi (PBI-16)
+## Struktur Berkas Terkait Modul Interaksi & Konsultasi (PBI-16)
+```text
 BelajarYuk/
 ├── app/
 │   ├── Http/Controllers/
@@ -75,6 +77,7 @@ BelajarYuk/
 │       └── show.blade.php                              # Halaman detail topik, balasan & verifikasi jawaban utama
 └── tests/Feature/
     └── Pbi16ForumDiskusiTest.php                       # Automated test suite PBI-16 (6 passed)
+```
 
 ---
 
