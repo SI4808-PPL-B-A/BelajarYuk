@@ -1,4 +1,3 @@
-$readme = @'
 # BelajarYuk - Modul Interaksi dan Konsultasi
 
 Dokumentasi implementasi fitur **Interaksi dan Konsultasi** pada aplikasi **BelajarYuk**.
@@ -44,17 +43,17 @@ php artisan test --filter=Pbi16ForumDiskusiTest
 ```
 
 ## Skenario Pengujian yang Lulus (100% Green - 6 Passed, 14 Assertions):
-- `✓ siswa dan pengajar bisa melihat daftar topik diskusi
+- `✓ siswa dan pengajar bisa melihat daftar topik diskusi`
 
-- `✓ siswa bisa membuat topik diskusi baru
+- `✓ siswa bisa membuat topik diskusi baru`
 
-- `✓ pembuat bisa mengubah informasi topik diskusi
+- `✓ pembuat bisa mengubah informasi topik diskusi`
 
-- `✓ siswa dan pengajar bisa mengirim balasan pada topik terbuka
+- `✓ siswa dan pengajar bisa mengirim balasan pada topik terbuka`
 
-- `✓ pengajar bisa menandai satu jawaban utama per topik
+- `✓ pengajar bisa menandai satu jawaban utama per topik`
 
-- `✓ menghapus topik otomatis menghapus seluruh balasannya
+- `✓ menghapus topik otomatis menghapus seluruh balasannya`
 
 ---
 
@@ -81,4 +80,4 @@ BelajarYuk/
 
 ---
 
-    BelajarYuk © 2026 - Tim PPL B-A
+*BelajarYuk © 2026 - Tim PPL B-A*
