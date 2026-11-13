@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\ForumDiskusiController;
 use App\Http\Controllers\PengumumanController;
 use Illuminate\Support\Facades\Route;
 
@@ -61,6 +62,23 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:siswa')->prefix('siswa')->name('siswa.')->group(function () {
         Route::get('/dashboard', fn () => view('dashboard.siswa'))->name('dashboard');
         Route::get('/pengumuman', [PengumumanController::class, 'indexSiswa'])->name('pengumuman');
+    });
+
+    // ---------------------------------------------------------
+    // PBI-16: FORUM DISKUSI PUBLIK (BA-26)
+    // Dapat diakses oleh Siswa, Pengajar, dan Admin
+    // ---------------------------------------------------------
+    Route::prefix('forum-diskusi')->name('forum.')->group(function () {
+        Route::get('/', [ForumDiskusiController::class, 'index'])->name('index');
+        Route::post('/', [ForumDiskusiController::class, 'store'])->name('store');
+        Route::get('/{id}', [ForumDiskusiController::class, 'show'])->name('show');
+        Route::put('/{id}', [ForumDiskusiController::class, 'update'])->name('update');
+        Route::patch('/{id}/status', [ForumDiskusiController::class, 'toggleStatus'])->name('toggle-status');
+        Route::delete('/{id}', [ForumDiskusiController::class, 'destroy'])->name('destroy');
+
+        Route::post('/{idTopik}/balasan', [ForumDiskusiController::class, 'storeBalasan'])->name('balasan.store');
+        Route::patch('/{idTopik}/balasan/{idBalasan}/jawaban-utama', [ForumDiskusiController::class, 'terimaJawabanUtama'])->name('balasan.jawaban-utama');
+        Route::delete('/{idTopik}/balasan/{idBalasan}', [ForumDiskusiController::class, 'destroyBalasan'])->name('balasan.destroy');
     });
 
     // Alias routes for dashboard redirection compatibility

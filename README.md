@@ -1,58 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+$readme = @'
+# BelajarYuk - Modul Interaksi dan Konsultasi
 
+Dokumentasi implementasi fitur **Interaksi dan Konsultasi** pada aplikasi **BelajarYuk**.
 
-Platform Pembelajaran Terpadu untuk Siswa, Pengajar, dan Pengelola Bimbingan Belajar —
-proyek PPL SI4808, Kelompok D (org `SI4808-PPL-B-A`).
+- **Nama Pengembang:** Ahmad Dzakki Nafiis Naaaifah
+- **NIM:** 102022400033
+- **Branch:** `Dzakki_Branch`
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Daftar Product Backlog Item (PBI)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Kode PBI | Jira Key | Nama PBI | Deskripsi Ringkas | Status |
+|---|---|---|---|---|
+| **PBI-16** | **BA-26** | **Forum Diskusi Publik Kelas** | Siswa dan pengajar membuat topik diskusi, mengirim balasan, mengubah/menutup topik, menghapus topik secara *cascade*, serta menandai satu Jawaban Utama terverifikasi per topik. | **100% Selesai (Backend, UI & PHPUnit Test)** |
+| **PBI-17** | - | **Percakapan Pribadi Siswa-Pengajar** | Siswa mengirim pesan konsultasi pribadi satu-lawan-satu dengan pengajar terkait materi pelajaran. | ⏳ *Roadmap (Sprint 2)* |
+| **PBI-18** | - | **Penjadwalan Bimbingan / Konsultasi** | Siswa mengajukan jadwal sesi bimbingan tatap muka atau daring dan pengajar menyetujui/menolak permohonan. | ⏳ *Roadmap (Sprint 2)* |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Fitur Unggulan PBI-16 (Forum Diskusi Publik)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### 1. Pembuatan & Pencarian Topik Diskusi (`topik_diskusi`)
+- Siswa dan pengajar dapat membuat topik diskusi baru dengan mengisi **Judul Topik** (maksimal 150 karakter) dan **Isi Pertanyaan**.
+- Dilengkapi fitur pencarian kata kunci berdasarkan judul/isi serta filter status diskusi (`Terbuka` / `Ditutup`).
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 2. Balasan Diskusi & Verifikasi Jawaban Utama (`balasan_diskusi`)
+- Siswa dan pengajar dapat mengirim balasan pada topik diskusi yang berstatus `Terbuka`.
+- **Verifikasi Jawaban Utama (Business Rule):** Pengajar atau pembuat topik dapat menandai satu balasan paling tepat sebagai **Jawaban Utama Terverifikasi** (`diterima_sebagai_jawaban_utama = true`). Sistem otomatis memastikan hanya ada maksimal satu jawaban utama pada setiap topik diskusi.
 
-## Laravel Sponsors
+### 3. Pengelolaan Status & Penghapusan Terintegrasi (*Cascade Delete*)
+- Pembuat topik, pengajar, atau admin dapat menutup/membuka kembali diskusi serta memperbarui isi topik.
+- Menghapus topik diskusi secara otomatis menghapus seluruh balasan terkait (*cascade delete*) untuk menjaga integritas basis data.
 
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Pengujian Otomatis (Automated Testing)
 
-### Premium Partners
+Fitur PBI-16 telah dilengkapi dengan *Automated Feature Tests* menggunakan PHPUnit:
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```bash
+php artisan test --filter=Pbi16ForumDiskusiTest
 
-## Contributing
+Skenario Pengujian yang Lulus (100% Green - 6 Passed, 14 Assertions):
+✓ siswa dan pengajar bisa melihat daftar topik diskusi
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+✓ siswa bisa membuat topik diskusi baru
 
-## Code of Conduct
+✓ pembuat bisa mengubah informasi topik diskusi
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+✓ siswa dan pengajar bisa mengirim balasan pada topik terbuka
 
-## Security Vulnerabilities
+✓ pengajar bisa menandai satu jawaban utama per topik
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+✓ menghapus topik otomatis menghapus seluruh balasannya
 
-## License
+Struktur Berkas Terkait Modul Interaksi & Konsultasi (PBI-16)
+BelajarYuk/
+├── app/
+│   ├── Http/Controllers/
+│   │   └── ForumDiskusiController.php                  # Controller CRUD PBI-16 Forum Diskusi & Balasan
+│   └── Models/
+│       ├── TopikDiskusi.php                            # Model Topik Diskusi & relasi Eloquent
+│       └── BalasanDiskusi.php                          # Model Balasan Diskusi & casting boolean
+├── database/
+│   └── migrations/
+│       ├── 2026_11_07_043202_create_topik_diskusi_table.php
+│       └── 2026_11_07_043215_create_balasan_diskusi_table.php
+├── resources/views/
+│   └── forum/
+│       ├── index.blade.php                             # Halaman daftar topik, filter & modal buat topik
+│       └── show.blade.php                              # Halaman detail topik, balasan & verifikasi jawaban utama
+└── tests/Feature/
+    └── Pbi16ForumDiskusiTest.php                       # Automated test suite PBI-16 (6 passed)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-    
+    BelajarYuk © 2026 - Tim PPL B-A
