@@ -1,9 +1,12 @@
+
 <?php
 
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\PengumumanController;
+use App\Http\Controllers\Admin\ManajemenPenggunaController;
+use App\Http\Controllers\Admin\KeahlianController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -14,6 +17,7 @@ Route::get('/', function () {
             default    => redirect()->route('siswa.dashboard'),
         };
     }
+
     return redirect()->route('login');
 });
 
@@ -38,6 +42,23 @@ Route::middleware('auth')->group(function () {
     // ---------------------------------------------------------
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', fn () => view('dashboard.admin'))->name('dashboard');
+
+        // PBI-01 / PBI-02: Manajemen Data Siswa dan Profil Pengajar
+        Route::get('/pengguna/{jenis}', [ManajemenPenggunaController::class, 'index'])->name('pengguna.index');
+        Route::get('/pengguna/{jenis}/tambah', [ManajemenPenggunaController::class, 'create'])->name('pengguna.create');
+        Route::post('/pengguna/{jenis}', [ManajemenPenggunaController::class, 'store'])->name('pengguna.store');
+        Route::get('/pengguna/{jenis}/{id}', [ManajemenPenggunaController::class, 'show'])->whereNumber('id')->name('pengguna.show');
+        Route::get('/pengguna/{jenis}/{id}/edit', [ManajemenPenggunaController::class, 'edit'])->whereNumber('id')->name('pengguna.edit');
+        Route::match(['put', 'patch'], '/pengguna/{jenis}/{id}', [ManajemenPenggunaController::class, 'update'])->whereNumber('id')->name('pengguna.update');
+        Route::delete('/pengguna/{jenis}/{id}', [ManajemenPenggunaController::class, 'destroy'])->whereNumber('id')->name('pengguna.destroy');
+
+        // PBI-03: Manajemen Keahlian Pengajar
+        Route::get('/keahlian', [KeahlianController::class, 'index'])->name('keahlian.index');
+        Route::post('/keahlian', [KeahlianController::class, 'store'])->name('keahlian.store');
+        Route::patch('/keahlian/{keahlian}', [KeahlianController::class, 'update'])->name('keahlian.update');
+        Route::delete('/keahlian/{keahlian}', [KeahlianController::class, 'destroy'])->name('keahlian.destroy');
+        Route::post('/pengajar/{pengajar}/keahlian', [KeahlianController::class, 'attach'])->name('keahlian.attach');
+        Route::delete('/pengajar/{pengajar}/keahlian/{keahlian}', [KeahlianController::class, 'detach'])->name('keahlian.detach');
 
         // PBI-19: Kelola Pengumuman
         Route::get('/pengumuman', [PengumumanController::class, 'indexAdmin'])->name('pengumuman.index');

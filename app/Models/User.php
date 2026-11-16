@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -25,6 +24,22 @@ class User extends Authenticatable
         'role',
         'google_id',
     ];
+
+    /**
+     * PBI-01: Relasi pengguna dengan profil siswa.
+     */
+    public function siswa()
+    {
+        return $this->hasOne(Siswa::class);
+    }
+
+    /**
+     * PBI-02: Relasi pengguna dengan profil pengajar.
+     */
+    public function pengajar()
+    {
+        return $this->hasOne(Pengajar::class);
+    }
 
     /**
      * Relasi ke pengumuman yang dibuat oleh user ini.
