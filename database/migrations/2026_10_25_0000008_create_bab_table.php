@@ -11,9 +11,7 @@ return new class extends Migration
         Schema::create('bab', function (Blueprint $table) {
             $table->bigIncrements('id_bab');
             $table->unsignedBigInteger('id_mapel');
-            if (Schema::hasTable('mata_pelajaran')) {
-                $table->foreign('id_mapel')->references('id_mapel')->on('mata_pelajaran')->cascadeOnDelete();
-            }
+            $table->foreign('id_mapel')->references('id_mapel')->on('mata_pelajaran')->cascadeOnDelete();
             $table->string('judul');
             $table->integer('urutan')->default(1);
         });

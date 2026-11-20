@@ -13,9 +13,7 @@ return new class extends Migration
             $table->unsignedBigInteger('id_topik');
             $table->foreign('id_topik')->references('id_topik')->on('topik')->cascadeOnDelete();
             $table->unsignedBigInteger('id_pengajar')->nullable();
-            if (Schema::hasTable('pengajar')) {
-                $table->foreign('id_pengajar')->references('id_pengajar')->on('pengajar')->cascadeOnDelete();
-            }
+            $table->foreign('id_pengajar')->references('id_pengajar')->on('pengajar')->cascadeOnDelete();
             $table->enum('tipe', ['pdf','video','teks']);
             $table->string('judul');
             $table->text('isi_teks')->nullable();
