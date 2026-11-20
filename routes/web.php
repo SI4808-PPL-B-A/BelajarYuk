@@ -1,34 +1,14 @@
 <?php
 
 use App\Http\Controllers\AkademikController;
-use App\Http\Controllers\JenjangPendidikanController;
-use App\Http\Controllers\KelasController;
-use App\Http\Controllers\MataPelajaranController;
-use Illuminate\Support\Facades\Route;
-
-Route::get('/', [AkademikController::class, 'index']);
-Route::get('/akademik', [AkademikController::class, 'index'])->name('akademik.index');
-
-// PBI-04 – Jenjang Pendidikan
-Route::apiResource('jenjang', JenjangPendidikanController::class, [
-    'parameters' => ['jenjang' => 'id'],
-]);
-
-// PBI-05 – Mata Pelajaran
-Route::apiResource('mapel', MataPelajaranController::class, [
-    'parameters' => ['mapel' => 'id'],
-]);
-
-// PBI-06 – Kelas Pembelajaran
-Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus']);
-Route::apiResource('kelas', KelasController::class, [
-    'parameters' => ['kelas' => 'id'],
-]);
-=======
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\ForumDiskusiController;
+use App\Http\Controllers\JenjangPendidikanController;
+use App\Http\Controllers\KelasController;
+use App\Http\Controllers\MataPelajaranController;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\TugasController;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +35,19 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/google', [GoogleController::class, 'redirect'])->name('google.redirect');
     Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
 });
+
+// PBI-04, PBI-05, PBI-06: Data Induk Akademik (Bagas)
+Route::get('/akademik', [AkademikController::class, 'index'])->name('akademik.index');
+Route::apiResource('jenjang', JenjangPendidikanController::class, [
+    'parameters' => ['jenjang' => 'id'],
+]);
+Route::apiResource('mapel', MataPelajaranController::class, [
+    'parameters' => ['mapel' => 'id'],
+]);
+Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus']);
+Route::apiResource('kelas', KelasController::class, [
+    'parameters' => ['kelas' => 'id'],
+]);
 
 // Authenticated
 Route::middleware('auth')->group(function () {
@@ -90,7 +83,24 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengumuman', [PengumumanController::class, 'indexSiswa'])->name('pengumuman');
     });
 
-    // Alias routes for dashboard compatibility
+    // ---------------------------------------------------------
+    // PBI-16: FORUM DISKUSI PUBLIK (BA-26 - Dzakki)
+    // Dapat diakses oleh Siswa, Pengajar, dan Admin
+    // ---------------------------------------------------------
+    Route::prefix('forum-diskusi')->name('forum.')->group(function () {
+        Route::get('/', [ForumDiskusiController::class, 'index'])->name('index');
+        Route::post('/', [ForumDiskusiController::class, 'store'])->name('store');
+        Route::get('/{id}', [ForumDiskusiController::class, 'show'])->name('show');
+        Route::put('/{id}', [ForumDiskusiController::class, 'update'])->name('update');
+        Route::patch('/{id}/status', [ForumDiskusiController::class, 'toggleStatus'])->name('toggle-status');
+        Route::delete('/{id}', [ForumDiskusiController::class, 'destroy'])->name('destroy');
+
+        Route::post('/{idTopik}/balasan', [ForumDiskusiController::class, 'storeBalasan'])->name('balasan.store');
+        Route::patch('/{idTopik}/balasan/{idBalasan}/jawaban-utama', [ForumDiskusiController::class, 'terimaJawabanUtama'])->name('balasan.jawaban-utama');
+        Route::delete('/{idTopik}/balasan/{idBalasan}', [ForumDiskusiController::class, 'destroyBalasan'])->name('balasan.destroy');
+    });
+
+    // Alias routes for dashboard redirection compatibility
     Route::get('/dashboard/admin', fn () => redirect()->route('admin.dashboard'))->name('dashboard.admin');
     Route::get('/dashboard/pengajar', [TugasController::class, 'index'])->name('dashboard.pengajar');
     Route::get('/dashboard/siswa', [TugasController::class, 'index'])->name('dashboard.siswa');
@@ -98,7 +108,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/tugas-siswa', fn () => redirect()->route('siswa.dashboard'));
 
     // ---------------------------------------------------------
-    // PBI-10: Manajemen Tugas (Pengajar & Siswa)
+    // PBI-10: Manajemen Tugas (Pengajar & Siswa - Bayu)
     // ---------------------------------------------------------
     Route::post('/tugas', [TugasController::class, 'store'])->name('tugas.store');
     Route::put('/tugas/{tugas}', [TugasController::class, 'update'])->name('tugas.update');

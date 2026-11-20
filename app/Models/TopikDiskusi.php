@@ -2,26 +2,32 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class TopikDiskusi extends Model
 {
-    public $timestamps = false;
+    use HasFactory;
+
     protected $table = 'topik_diskusi';
     protected $primaryKey = 'id_topik_diskusi';
-    public $incrementing = true;
-    protected $fillable = ['id_kelas', 'id_pembuat', 'judul', 'isi', 'status', 'dibuat_pada'];
 
-    public function kelas()
-    {
-        return $this->belongsTo(Kelas::class, 'id_kelas');
-    }
+    protected $fillable = [
+        'id_kelas',
+        'id_pembuat',
+        'judul',
+        'isi',
+        'status',
+        'dibuat_pada',
+    ];
+
     public function pembuat()
     {
-        return $this->belongsTo(Pengguna::class, 'id_pembuat');
+        return $this->belongsTo(User::class, 'id_pembuat', 'id');
     }
+
     public function balasan()
     {
-        return $this->hasMany(BalasanDiskusi::class, 'id_topik_diskusi');
+        return $this->hasMany(BalasanDiskusi::class, 'id_topik_diskusi', 'id_topik_diskusi');
     }
 }
