@@ -1,261 +1,126 @@
 <!doctype html>
 <html lang="id">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('judul', 'BelajarYuk') · BelajarYuk</title>
-    <link rel="icon" href="{{ asset('logo-belajaryuk.png') }}" type="image/png">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@yield('title', 'BelajarYuk - Platform Pembelajaran Terpadu')</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #111; background-color: #fafafa; }
+    .border-thick { border: 2px solid #111; }
+    .rounded-brutal { border-radius: 12px; }
+    .shadow-brutal { box-shadow: 4px 4px 0px #111; }
+    .btn-brutal {
+      border: 2px solid #111;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .btn-brutal:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 2px 2px 0px #111;
+    }
+    .btn-brutal:active {
+      transform: translate(1px, 1px);
+      box-shadow: none;
+    }
+  </style>
 </head>
-@php
-    $user = auth()->user();
-    $peranLabel = ['admin' => 'Admin', 'pengajar' => 'Pengajar', 'siswa' => 'Siswa'][$user->peran] ?? $user->peran;
-    $menu = collect(config('resources'))
-        ->filter(fn ($r) => ! ($r['hide_menu'] ?? false) && in_array($user->peran, $r['read'], true))
-        ->groupBy('kelompok');
-    $notifikasi = App\Models\Notifikasi::where('id_penerima', $user->id_pengguna)->whereNull('dibaca_pada')->count();
-@endphp
-<body class="app peran-{{ $user->peran ?? '' }} @yield('kelas-body')">
+<body class="min-h-screen flex flex-col md:flex-row">
 
-<header class="topbar">
-    <div class="topbar-kiri">
-        <button class="toggle" data-togglesb aria-label="Buka menu">☰</button>
-        <a class="merek" href="{{ route('beranda') }}">
-            <img src="{{ asset('logo-belajaryuk.png') }}" alt="Logo BelajarYuk" class="merek-logo">
-            <span class="merek-teks"><b>Belajar</b><i>Yuk</i></span>
-        </a>
-        <span class="merek-sub">Platform Pembelajaran Terpadu</span>
+  <!-- Sidebar -->
+  <aside class="w-full md:w-64 bg-white border-r-2 border-black flex flex-col justify-between shrink-0 p-6 min-h-screen">
+    <div>
+      <div class="mb-8">
+        <a href="{{ route(auth()->user()->role . '.dashboard') }}" class="text-2xl font-black tracking-tight">BelajarYuk</a>
+        <div class="text-xs uppercase font-bold text-gray-500 tracking-wider mt-1">Peran: {{ auth()->user()->role }}</div>
+      </div>
+
+      <nav class="space-y-2 font-bold text-sm">
+        @if(auth()->user()->role === 'admin')
+          <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 {{ request()->routeIs('admin.dashboard') ? 'bg-black text-white hover:bg-gray-800' : '' }}">
+            Dashboard
+          </a>
+          <div class="pt-2 text-xs font-bold text-gray-400 uppercase tracking-wider px-3">Modul Utama</div>
+          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Pengguna</span>
+          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Akademik</span>
+          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Materi</span>
+          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Tugas</span>
+          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Kuis</span>
+          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Penilaian</span>
+          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Interaksi</span>
+          <a href="{{ route('admin.pengumuman.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.pengumuman.*') ? 'bg-black text-white hover:bg-gray-800' : 'text-black hover:bg-gray-100 font-extrabold underline' }}">
+            Konten (Pengumuman)
+          </a>
+        @elseif(auth()->user()->role === 'siswa')
+          <a href="{{ route('siswa.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('siswa.dashboard') ? 'bg-black text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-100' }}">
+            Dashboard Siswa
+          </a>
+          <a href="{{ route('siswa.pengumuman') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('siswa.pengumuman') ? 'bg-black text-white hover:bg-gray-800' : 'text-black hover:bg-gray-100 font-extrabold underline' }}">
+            Pengumuman
+          </a>
+        @elseif(auth()->user()->role === 'pengajar')
+          <a href="{{ route('pengajar.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('pengajar.dashboard') ? 'bg-black text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-100' }}">
+            Dashboard Pengajar
+          </a>
+          <a href="{{ route('pengajar.pengumuman') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('pengajar.pengumuman') ? 'bg-black text-white hover:bg-gray-800' : 'text-black hover:bg-gray-100 font-extrabold underline' }}">
+            Pengumuman
+          </a>
+        @endif
+      </nav>
     </div>
-    <div class="topbar-kanan">
-        <a class="lonceng" href="{{ route('notifikasi.index') }}" title="Notifikasi">
-            🔔@if($notifikasi)<span class="badge-n">{{ $notifikasi }}</span>@endif
-        </a>
-        <a class="akun-box" href="{{ route('profil.edit') }}">
-            @if($user->foto_profil)
-                <img class="avatar avatar-topbar" src="{{ asset('uploads/profil/'.$user->foto_profil) }}" alt="Foto {{ $user->nama }}">
-            @else
-                <span class="avatar avatar-topbar avatar-inisial">{{ Str::of($user->nama)->substr(0,1) }}</span>
-            @endif
-            <span class="peran-chip">{{ $peranLabel }}</span>
-            <span class="peran-akun">
-                <strong>{{ $user->nama }}</strong>
-                <small>{{ $user->email }}</small>
-            </span>
-        </a>
-        <form method="post" action="{{ route('logout') }}">
-            @csrf
-            <button class="btn-gelap" type="submit">Keluar</button>
-        </form>
+
+    <!-- User Profile & Logout -->
+    <div class="pt-6 border-t-2 border-black mt-6">
+      <div class="mb-3">
+        <div class="font-bold text-sm truncate">{{ auth()->user()->name }}</div>
+        <div class="text-xs text-gray-600 truncate">{{ auth()->user()->email }}</div>
+      </div>
+      <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit" class="w-full text-center py-2 px-3 btn-brutal bg-white hover:bg-red-50 hover:text-red-600 text-sm">
+          Keluar (Logout)
+        </button>
+      </form>
     </div>
-</header>
+  </aside>
 
-<div class="kerangka">
-    <aside class="sidebar" id="sidebar">
-        <nav>
-            <a class="tautan-beranda {{ request()->routeIs('beranda') ? 'aktif' : '' }}" href="{{ route('beranda') }}">
-                Beranda <span class="poV">{{ $peranLabel }}</span>
-            </a>
-            @foreach($menu as $kelompok => $items)
-                <div class="menu-grup">
-                    <h4>{{ $kelompok }}</h4>
-                    @foreach($items as $kunci => $r)
-                        <a href="{{ route($r['slug'].'.index') }}"
-                           class="menu-item {{ request()->is($r['slug'].'*') ? 'aktif' : '' }}">
-                            <span class="menu-label">{{ $r['label'] }}</span>
-                        </a>
-                    @endforeach
-                </div>
-            @endforeach
-        </nav>
-        <div class="menu-grup menu-bawah">
-            <a href="{{ route('profil.edit') }}"
-               class="menu-item {{ request()->routeIs('profil.*') ? 'aktif' : '' }}">
-                <span class="menu-label">Profil Saya</span>
-            </a>
+  <!-- Main Content Area -->
+  <main class="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full">
+    <!-- Flash Messages -->
+    @if(session('success'))
+      <div class="mb-6 p-4 bg-green-50 border-thick border-green-600 rounded-brutal text-green-900 font-medium flex items-center justify-between shadow-brutal">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+          <span>{{ session('success') }}</span>
         </div>
-    </aside>
+      </div>
+    @endif
 
-    <main class="isi">
-        @if(session('sukses'))
-            <div class="pesan pesan-ok">{{ session('sukses') }}</div>
-        @endif
-        @if(session('gagal'))
-            <div class="pesan pesan-gagal">{{ session('gagal') }}</div>
-        @endif
-        @if($errors->any())
-            <div class="pesan pesan-gagal">
-                <strong>Periksa kembali isian Anda:</strong>
-                <ul>
-                    @foreach($errors->all() as $e)
-                        <li>{{ $e }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        <div class="halaman-kepala">
-            <div>
-                @hasSection('navigasi')
-                    <div class="halaman-navigasi">@yield('navigasi')</div>
-                @endif
-                <h1>@yield('judul')</h1>
-                @hasSection('sub')<p class="halaman-sub">@yield('sub')</p>@endif
-            </div>
-            <div class="halaman-aksi">@yield('aksi')</div>
+    @if(session('error'))
+      <div class="mb-6 p-4 bg-red-50 border-thick border-red-600 rounded-brutal text-red-900 font-medium flex items-center justify-between shadow-brutal">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          <span>{{ session('error') }}</span>
         </div>
+      </div>
+    @endif
 
-        @yield('isi')
-    </main>
-</div>
+    @if($errors->any())
+      <div class="mb-6 p-4 bg-yellow-50 border-thick border-yellow-600 rounded-brutal text-yellow-900 text-sm shadow-brutal">
+        <div class="font-bold mb-1">Perhatian:</div>
+        <ul class="list-disc pl-5 space-y-1">
+          @foreach($errors->all() as $err)
+            <li>{{ $err }}</li>
+          @endforeach
+        </ul>
+      </div>
+    @endif
 
-<script>
-    document.querySelector('[data-togglesb]')?.addEventListener('click', function () {
-        document.getElementById('sidebar').classList.toggle('terbuka');
-    });
+    @yield('content')
+  </main>
 
-    // Posisi gulir menu disimpan antar halaman: berpindah modul tidak boleh
-    // membuat daftar menu kembali ke atas, dan menu aktif tetap terlihat.
-    (function () {
-        const sidebar = document.getElementById('sidebar');
-        if (!sidebar) { return; }
-
-        const kunci = 'gulir-sidebar';
-        const simpan = function () { sessionStorage.setItem(kunci, String(sidebar.scrollTop)); };
-        const disimpan = sessionStorage.getItem(kunci);
-
-        if (disimpan !== null) {
-            sidebar.scrollTop = parseInt(disimpan, 10) || 0;
-        } else {
-            const aktif = sidebar.querySelector('.menu-item.aktif');
-            if (aktif) { sidebar.scrollTop = aktif.offsetTop - sidebar.clientHeight / 2; }
-        }
-
-        sidebar.addEventListener('scroll', simpan, { passive: true });
-        // Klik tautan menu selalu menyimpan posisi, termasuk saat pindah halaman.
-        sidebar.addEventListener('click', function (e) {
-            if (e.target.closest('a')) { simpan(); }
-        });
-    })();
-
-    document.querySelectorAll('[data-konfirmasi]').forEach(function (f) {
-        f.addEventListener('submit', function (e) {
-            if (!confirm(f.dataset.konfirmasi)) { e.preventDefault(); }
-        });
-    });
-
-    // Penghitung panjang isian: batas maksimum dikunci lewat maxlength, sedangkan
-    // peringatan baru muncul setelah pengguna mengetik dan batas minimum belum terpenuhi.
-    document.querySelectorAll('input[data-maks], textarea[data-maks], input[data-min]').forEach(function (el) {
-        const keluaran = document.querySelector('[data-hitung="' + el.id + '"]');
-        if (!keluaran) { return; }
-
-        const min = parseInt(el.dataset.min || '0', 10);
-        const maks = parseInt(el.dataset.maks || '0', 10);
-        const digit = !!el.dataset.digit;
-        const label = el.dataset.label || 'data ini';
-        const satuan = digit ? 'digit' : 'karakter';
-
-        function bersih() {
-            keluaran.textContent = '';
-            keluaran.classList.remove('kurang', 'cukup');
-        }
-
-        function perbarui() {
-            if (digit) {
-                const angka = el.value.replace(/\D/g, '');
-                if (angka !== el.value) { el.value = angka; }
-            }
-
-            const n = el.value.length;
-            bersih();
-            if (n === 0) { return; }
-
-            if (min && n < min) {
-                keluaran.textContent = digit
-                    ? 'Masukkan nomor ' + label + ' yang valid, ' + min + ' digit.'
-                    : 'Masukkan ' + label + ' yang valid, minimal ' + min + ' karakter.';
-                keluaran.classList.add('kurang');
-                return;
-            }
-
-            if (min) {
-                keluaran.textContent = digit
-                    ? label + ' sudah sesuai.'
-                    : label + ' sudah sesuai (' + n + ' ' + satuan + ').';
-                keluaran.classList.add('cukup');
-                return;
-            }
-
-            if (maks) { keluaran.textContent = n + ' / ' + maks + ' ' + satuan; }
-        }
-
-        el.addEventListener('input', perbarui);
-        perbarui();
-    });
-
-    // Tanggal dan jam dibaca gaya Indonesia dengan pola 24 jam. Isian tetap dikirim
-    // apa adanya (format ISO), jadi hanya cara membacanya yang disesuaikan.
-    (function () {
-        const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
-            'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-        const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-        const dua = (n) => String(n).padStart(2, '0');
-
-        document.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(function (el) {
-            const keluaran = document.querySelector('[data-tanggal="' + el.id + '"]');
-            if (!keluaran) { return; }
-
-            function perbarui() {
-                if (!el.value) { keluaran.textContent = ''; return; }
-                const hanyaTanggal = el.value.length === 10;
-                const d = new Date(el.value + (hanyaTanggal ? 'T00:00' : ''));
-                if (isNaN(d)) { keluaran.textContent = ''; return; }
-
-                const jam = d.getHours() + '.' + dua(d.getMinutes());
-                keluaran.textContent = 'Dibaca sebagai ' + hari[d.getDay()] + ', ' + d.getDate() + ' '
-                    + bulan[d.getMonth()] + ' ' + d.getFullYear()
-                    + (hanyaTanggal ? '' : ' pukul ' + jam) + '.';
-            }
-
-            el.addEventListener('input', perbarui);
-            perbarui();
-        });
-    })();
-
-    // Formulir pengumpulan mengikuti cara yang diminta pengajar pada tugasnya.
-    (function () {
-        const grid = document.querySelector('[data-metode-peta]');
-        const pilih = grid && grid.querySelector('[data-tugas-pilih]');
-        if (!pilih) { return; }
-
-        const peta = JSON.parse(grid.dataset.metodePeta || '{}');
-        const nama = { berkas: 'mengunggah berkas', tautan: 'menyalin tautan', ketikan: 'mengetik jawaban' };
-
-        function terapkan() {
-            const metode = peta[pilih.value];
-            grid.querySelectorAll('[data-untuk]').forEach(function (medan) {
-                const cocok = !metode || medan.dataset.untuk.split(' ').indexOf(metode) !== -1;
-                medan.classList.toggle('medan-sumbat', !cocok);
-                medan.querySelectorAll('input, textarea, select').forEach(function (el) { el.disabled = !cocok; });
-            });
-
-            let catatan = document.getElementById('catatan-metode');
-            if (!catatan) {
-                catatan = document.createElement('p');
-                catatan.id = 'catatan-metode';
-                catatan.className = 'pesan-isian catatan-metode';
-                grid.parentNode.insertBefore(catatan, grid);
-            }
-            catatan.textContent = metode
-                ? 'Pengajar meminta tugas ini dikumpulkan dengan ' + nama[metode] + '.'
-                : 'Pilih tugas terlebih dahulu untuk melihat cara pengumpulannya.';
-        }
-
-        pilih.addEventListener('change', terapkan);
-        terapkan();
-    })();
-</script>
-@stack('skrip')
+  @yield('scripts')
 </body>
 </html>

@@ -1,80 +1,52 @@
 @extends('layouts.app')
 
-@section('judul', $judul)
+@section('title', 'Dashboard Pengajar - BelajarYuk')
 
-@section('isi')
-@include('dashboard._kartu', ['kartu' => $kartu])
+@section('content')
+<div class="space-y-6">
+  <!-- Welcome Banner -->
+  <div class="bg-white border-thick rounded-brutal p-6 md:p-8 shadow-brutal flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div>
+      <span class="px-2.5 py-1 text-xs font-bold uppercase rounded-md bg-blue-300 text-black border border-black">Pengajar / Tutor</span>
+      <h1 class="text-3xl font-black tracking-tight mt-2">Selamat Mengajar, {{ auth()->user()->name }}!</h1>
+      <p class="text-sm text-gray-600 mt-1">
+        Kelola kelas, materi pembelajaran, penugasan, dan pantau pengumuman koordinasi pengajar.
+      </p>
+    </div>
+    <div>
+      <a href="{{ route('pengajar.pengumuman') }}" class="px-5 py-3 bg-black text-white btn-brutal inline-flex items-center gap-2 text-sm font-bold hover:bg-gray-800">
+        Pengumuman Pengajar
+      </a>
+    </div>
+  </div>
 
-<div class="grid-2">
-    <div class="panel">
-        <h3>Kelas yang saya ampu
-            <a class="panel-lebih" href="{{ route('kelas.index') }}">Lihat semua</a>
-        </h3>
-        @forelse($kelas as $k)
-            <a class="baris-list" href="{{ route('kelas.show', $k->id_kelas) }}">
-                <span>
-                    <strong>{{ $k->nama }}</strong>
-                    <small>{{ $k->mataPelajaran->nama ?? '—' }} · {{ $k->tahun_ajaran }}</small>
-                </span>
-                <span class="angka">{{ $k->siswa->count() }}<small>siswa</small></span>
-            </a>
-        @empty
-            <p class="kosong">Belum ada kelas yang ditugaskan kepada Anda.</p>
-        @endforelse
+  <!-- Pengumuman Koordinasi Pengajar Widget -->
+  <div class="bg-white border-thick rounded-brutal p-6 shadow-brutal">
+    <div class="flex items-center justify-between pb-4 border-b-2 border-black mb-4">
+      <h2 class="text-lg font-black">Pengumuman & Koordinasi</h2>
+      <a href="{{ route('pengajar.pengumuman') }}" class="text-xs font-bold underline">Buka Semua</a>
     </div>
 
-    <div class="panel">
-        <h3>Tenggat tugas terdekat
-            <a class="panel-lebih" href="{{ route('tugas.index') }}">Lihat semua</a>
-        </h3>
-        @forelse($tenggat as $t)
-            <a class="baris-list" href="{{ route('tugas.show', $t->id_tugas) }}">
-                <span>
-                    <strong>{{ $t->judul }}</strong>
-                    <small>{{ $t->kelas->nama ?? '—' }}</small>
-                </span>
-                <span class="angka tenggat">{{ App\Support\Tampilan::nilai($t, 'batas_waktu') }}</span>
-            </a>
-        @empty
-            <p class="kosong">Tidak ada tugas berstatus terbit.</p>
-        @endforelse
+    @php
+      $recentPengumuman = \App\Models\Pengumuman::tayang()->untukPeran('pengajar')->latest('tanggal_tayang')->take(3)->get();
+    @endphp
+
+    <div class="space-y-3">
+      @forelse($recentPengumuman as $announcement)
+        <div class="p-4 border border-black rounded-lg hover:bg-blue-50 transition">
+          <div class="flex items-center justify-between text-xs text-gray-500 mb-1">
+            <span class="font-bold text-black uppercase">{{ $announcement->peran_sasaran === 'semua' ? 'Semua' : 'Khusus Pengajar' }}</span>
+            <span>{{ $announcement->tanggal_tayang ? $announcement->tanggal_tayang->format('d M Y, H:i') : '' }}</span>
+          </div>
+          <h3 class="font-bold text-gray-900">{{ $announcement->judul }}</h3>
+          <p class="text-xs text-gray-700 mt-1 line-clamp-2">{{ $announcement->isi }}</p>
+        </div>
+      @empty
+        <div class="text-center py-6 text-sm text-gray-500">
+          Belum ada pengumuman pengajar.
+        </div>
+      @endforelse
     </div>
+  </div>
 </div>
-
-<div class="grid-2">
-    <div class="panel">
-        <h3>Forum diskusi kelas saya
-            <a class="panel-lebih" href="{{ route('forum.index') }}">Lihat semua</a>
-        </h3>
-        @forelse($forum as $f)
-            <a class="baris-list" href="{{ route('forum.show', $f->id_topik_diskusi) }}">
-                <span>
-                    <strong>{{ $f->judul }}</strong>
-                    <small>{{ $f->pembuat->nama ?? '—' }} · {{ App\Support\Tampilan::nilai($f, 'dibuat_pada') }}</small>
-                </span>
-                <span class="angka">{{ $f->balasan->count() }}<small>balasan</small></span>
-            </a>
-        @empty
-            <p class="kosong">Belum ada topik pada kelas Anda.</p>
-        @endforelse
-    </div>
-
-    <div class="panel">
-        <h3>Catatan perkembangan terakhir
-            <a class="panel-lebih" href="{{ route('perkembangan.index') }}">Lihat semua</a>
-        </h3>
-        @forelse($catatan as $c)
-            <div class="baris-list">
-                <span>
-                    <strong>{{ $c->siswa->pengguna->nama ?? 'Siswa' }}</strong>
-                    <small>{{ $c->deskripsi }}</small>
-                </span>
-                <span class="angka">{{ App\Support\Tampilan::nilai($c, 'tanggal_catatan') }}</span>
-            </div>
-        @empty
-            <p class="kosong">Belum ada catatan.</p>
-        @endforelse
-    </div>
-</div>
-
 @endsection
