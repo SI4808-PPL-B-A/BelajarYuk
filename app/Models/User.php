@@ -26,6 +26,11 @@ class User extends Authenticatable
         'google_id',
     ];
 
+    public function attendances()
+{
+    return $this->hasMany(Attendance::class);
+}
+
     /**
      * Relasi ke pengumuman yang dibuat oleh user ini.
      */
@@ -55,5 +60,15 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function tugasDibuat()
+    {
+        return $this->hasMany(Tugas::class, 'user_id');
+    }
+
+    public function pengumpulan()
+    {
+        return $this->hasMany(PengumpulanTugas::class, 'user_id');
     }
 }
