@@ -22,7 +22,22 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'google_id',
     ];
+
+    public function attendances()
+{
+    return $this->hasMany(Attendance::class);
+}
+
+    /**
+     * Relasi ke pengumuman yang dibuat oleh user ini.
+     */
+    public function pengumuman()
+    {
+        return $this->hasMany(Pengumuman::class, 'id_pembuat', 'id');
+    }
 
     /**
      * The attributes that should be hidden for serialization.
@@ -45,5 +60,15 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function tugasDibuat()
+    {
+        return $this->hasMany(Tugas::class, 'user_id');
+    }
+
+    public function pengumpulan()
+    {
+        return $this->hasMany(PengumpulanTugas::class, 'user_id');
     }
 }

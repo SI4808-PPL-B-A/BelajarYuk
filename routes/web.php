@@ -24,3 +24,92 @@ Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus']);
 Route::apiResource('kelas', KelasController::class, [
     'parameters' => ['kelas' => 'id'],
 ]);
+=======
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\PengumumanController;
+use App\Http\Controllers\TugasController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    if (auth()->check()) {
+        return match (auth()->user()->role) {
+            'admin'    => redirect()->route('admin.dashboard'),
+            'pengajar' => redirect()->route('pengajar.dashboard'),
+            default    => redirect()->route('siswa.dashboard'),
+        };
+    }
+    return redirect()->route('login');
+});
+
+// Guest Only
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'showForm'])->name('login');
+    Route::post('/login', [LoginController::class, 'login']);
+
+    Route::get('/register', [RegisterController::class, 'showForm'])->name('register');
+    Route::post('/register', [RegisterController::class, 'register']);
+
+    Route::get('/auth/google', [GoogleController::class, 'redirect'])->name('google.redirect');
+    Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
+});
+
+// Authenticated
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+
+    // ---------------------------------------------------------
+    // ADMIN AREA (INF-02 Role: Admin)
+    // ---------------------------------------------------------
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/dashboard', fn () => view('dashboard.admin'))->name('dashboard');
+
+        // PBI-19: Kelola Pengumuman
+        Route::get('/pengumuman', [PengumumanController::class, 'indexAdmin'])->name('pengumuman.index');
+        Route::post('/pengumuman', [PengumumanController::class, 'store'])->name('pengumuman.store');
+        Route::put('/pengumuman/{id}', [PengumumanController::class, 'update'])->name('pengumuman.update');
+        Route::patch('/pengumuman/{id}/status', [PengumumanController::class, 'updateStatus'])->name('pengumuman.status');
+        Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy'])->name('pengumuman.destroy');
+    });
+
+    // ---------------------------------------------------------
+    // PENGAJAR AREA (INF-02 Role: Pengajar)
+    // ---------------------------------------------------------
+    Route::middleware('role:pengajar')->prefix('pengajar')->name('pengajar.')->group(function () {
+        Route::get('/dashboard', [TugasController::class, 'index'])->name('dashboard');
+        Route::get('/pengumuman', [PengumumanController::class, 'indexPengajar'])->name('pengumuman');
+    });
+
+    // ---------------------------------------------------------
+    // SISWA AREA (INF-02 Role: Siswa)
+    // ---------------------------------------------------------
+    Route::middleware('role:siswa')->prefix('siswa')->name('siswa.')->group(function () {
+        Route::get('/dashboard', [TugasController::class, 'index'])->name('dashboard');
+        Route::get('/pengumuman', [PengumumanController::class, 'indexSiswa'])->name('pengumuman');
+    });
+
+    // Alias routes for dashboard compatibility
+    Route::get('/dashboard/admin', fn () => redirect()->route('admin.dashboard'))->name('dashboard.admin');
+    Route::get('/dashboard/pengajar', [TugasController::class, 'index'])->name('dashboard.pengajar');
+    Route::get('/dashboard/siswa', [TugasController::class, 'index'])->name('dashboard.siswa');
+    Route::get('/dashboard/tugas-pengajar', fn () => redirect()->route('pengajar.dashboard'));
+    Route::get('/dashboard/tugas-siswa', fn () => redirect()->route('siswa.dashboard'));
+
+    // ---------------------------------------------------------
+    // PBI-10: Manajemen Tugas (Pengajar & Siswa)
+    // ---------------------------------------------------------
+    Route::post('/tugas', [TugasController::class, 'store'])->name('tugas.store');
+    Route::put('/tugas/{tugas}', [TugasController::class, 'update'])->name('tugas.update');
+    Route::patch('/tugas/{tugas}/status', [TugasController::class, 'toggleStatus'])->name('tugas.status');
+    Route::patch('/tugas/{tugas}/perpanjang', [TugasController::class, 'perpanjang'])->name('tugas.perpanjang');
+    Route::delete('/tugas/{tugas}', [TugasController::class, 'destroy'])->name('tugas.destroy');
+
+    // ---------------------------------------------------------
+    // PBI-14: Pencatatan Kehadiran (Attendance - Hans)
+    // ---------------------------------------------------------
+    Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+    Route::post('/attendance/store', [AttendanceController::class, 'store'])->name('attendance.store');
+    Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
+});
