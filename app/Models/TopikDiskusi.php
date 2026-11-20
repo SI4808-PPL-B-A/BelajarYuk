@@ -9,6 +9,8 @@ class TopikDiskusi extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
+
     protected $table = 'topik_diskusi';
     protected $primaryKey = 'id_topik_diskusi';
 
@@ -20,6 +22,24 @@ class TopikDiskusi extends Model
         'status',
         'dibuat_pada',
     ];
+
+    /**
+     * Sinkronisasi status antara ENUM database (buka, tertutup, arsip)
+     * dan UI controller PBI-16 (terbuka, ditutup).
+     */
+    public function getStatusAttribute($value)
+    {
+        if ($value === 'buka') return 'terbuka';
+        if ($value === 'tertutup') return 'ditutup';
+        return $value;
+    }
+
+    public function setStatusAttribute($value)
+    {
+        if ($value === 'terbuka') $value = 'buka';
+        if ($value === 'ditutup') $value = 'tertutup';
+        $this->attributes['status'] = $value;
+    }
 
     public function pembuat()
     {

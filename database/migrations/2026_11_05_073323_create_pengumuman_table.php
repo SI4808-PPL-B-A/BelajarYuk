@@ -11,16 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('pengumuman', function (Blueprint $table) {
-            $table->id('id_pengumuman');
-            $table->foreignId('id_pembuat')->constrained('users')->cascadeOnDelete();
-            $table->string('judul', 150);
-            $table->text('isi');
-            $table->dateTime('tanggal_tayang');
-            $table->string('peran_sasaran', 20)->default('semua'); // semua, siswa, pengajar
-            $table->string('status', 20)->default('tayang');       // draf, jadwal, tayang, arsip
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('pengumuman')) {
+            Schema::create('pengumuman', function (Blueprint $table) {
+                $table->id('id_pengumuman');
+                $table->foreignId('id_pembuat')->constrained('users')->cascadeOnDelete();
+                $table->string('judul', 150);
+                $table->text('isi');
+                $table->dateTime('tanggal_tayang');
+                $table->string('peran_sasaran', 20)->default('semua'); // semua, siswa, pengajar
+                $table->string('status', 20)->default('tayang');       // draf, jadwal, tayang, arsip
+                $table->timestamps();
+            });
+        }
     }
 
     /**

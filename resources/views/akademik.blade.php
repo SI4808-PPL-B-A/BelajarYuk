@@ -17,16 +17,13 @@
         <!-- Sidebar -->
         <aside class="w-64 bg-white border-r border-gray-200 p-8 flex flex-col justify-between shrink-0">
             <div>
-                <h1 class="text-2xl font-black tracking-tight mb-8">BelajarYuk</h1>
+                <a href="{{ url('/') }}" class="text-2xl font-black tracking-tight mb-8 block text-black">BelajarYuk</a>
                 <nav class="space-y-4 text-base">
-                    <a href="#" class="block text-gray-500 hover:text-black transition">Pengguna</a>
+                    <a href="{{ url('/') }}" class="block text-gray-500 hover:text-black transition">Dashboard</a>
                     <a href="{{ url('/akademik') }}" class="block font-bold text-black underline underline-offset-4">Akademik</a>
-                    <a href="#" class="block text-gray-500 hover:text-black transition">Materi</a>
-                    <a href="#" class="block text-gray-500 hover:text-black transition">Tugas</a>
-                    <a href="#" class="block text-gray-500 hover:text-black transition">Kuis</a>
-                    <a href="#" class="block text-gray-500 hover:text-black transition">Penilaian</a>
-                    <a href="#" class="block text-gray-500 hover:text-black transition">Interaksi</a>
-                    <a href="#" class="block text-gray-500 hover:text-black transition">Konten</a>
+                    <a href="{{ url('/admin/pengumuman') }}" class="block text-gray-500 hover:text-black transition">Pengumuman</a>
+                    <a href="{{ url('/attendance') }}" class="block text-gray-500 hover:text-black transition">Presensi</a>
+                    <a href="{{ url('/forum-diskusi') }}" class="block text-gray-500 hover:text-black transition">Forum Diskusi</a>
                 </nav>
             </div>
             <div class="text-xs text-gray-400">

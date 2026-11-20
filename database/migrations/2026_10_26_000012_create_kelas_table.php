@@ -11,20 +11,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('kelas', function (Blueprint $table) {
-            $table->id('id_kelas');
-            $table->string('nama');
-            $table->foreignId('id_mapel')
-                ->constrained('mata_pelajaran', 'id_mapel')
-                ->restrictOnDelete();
-            $table->foreignId('id_pengajar')
-                ->constrained('users')
-                ->restrictOnDelete();
-            $table->string('tahun_ajaran');
-            $table->unsignedInteger('kuota')->nullable();
-            $table->boolean('status_aktif')->default(true);
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('kelas')) {
+            Schema::create('kelas', function (Blueprint $table) {
+                $table->id('id_kelas');
+                $table->string('nama');
+                $table->foreignId('id_mapel')
+                    ->constrained('mata_pelajaran', 'id_mapel')
+                    ->restrictOnDelete();
+                $table->foreignId('id_pengajar')
+                    ->constrained('users')
+                    ->restrictOnDelete();
+                $table->string('tahun_ajaran');
+                $table->unsignedInteger('kuota')->nullable();
+                $table->boolean('status_aktif')->default(true);
+                $table->timestamps();
+            });
+        }
     }
 
     /**

@@ -46,6 +46,29 @@ class RegisterController extends Controller
             'role'     => 'siswa',
         ]);
 
+        // Sinkronisasi otomatis ke tabel pengguna & siswa agar terhubung ke seluruh modul
+        if (\Illuminate\Support\Facades\Schema::hasTable('pengguna')) {
+            \Illuminate\Support\Facades\DB::table('pengguna')->updateOrInsert(
+                ['id_pengguna' => $user->id],
+                [
+                    'nama'        => $user->name,
+                    'email'       => $user->email,
+                    'kata_sandi'  => $user->password,
+                    'peran'       => 'siswa',
+                    'dibuat_pada' => now(),
+                ]
+            );
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('siswa')) {
+                \Illuminate\Support\Facades\DB::table('siswa')->updateOrInsert(
+                    ['id_pengguna' => $user->id],
+                    [
+                        'nis' => 'NIS' . str_pad((string)$user->id, 5, '0', STR_PAD_LEFT),
+                    ]
+                );
+            }
+        }
+
         Auth::login($user);
         $request->session()->regenerate();
 

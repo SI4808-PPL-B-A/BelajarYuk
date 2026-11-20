@@ -9,6 +9,8 @@ class Pengumuman extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
+
     protected $table = 'pengumuman';
     protected $primaryKey = 'id_pengumuman';
 

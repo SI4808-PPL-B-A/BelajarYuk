@@ -43,29 +43,48 @@
             Dashboard
           </a>
           <div class="pt-2 text-xs font-bold text-gray-400 uppercase tracking-wider px-3">Modul Utama</div>
-          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Pengguna</span>
-          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Akademik</span>
-          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Materi</span>
-          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Tugas</span>
-          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Kuis</span>
-          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Penilaian</span>
-          <span class="block px-3 py-2 text-gray-400 cursor-not-allowed">Interaksi</span>
-          <a href="{{ route('admin.pengumuman.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.pengumuman.*') ? 'bg-black text-white hover:bg-gray-800' : 'text-black hover:bg-gray-100 font-extrabold underline' }}">
+          <a href="{{ route('admin.pengguna.index') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 {{ request()->routeIs('admin.pengguna.*') ? 'bg-black text-white hover:bg-gray-800' : '' }}">
+            Pengguna (Siswa, Guru, Keahlian)
+          </a>
+          <a href="{{ route('akademik.index') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 {{ request()->routeIs('akademik.*') ? 'bg-black text-white hover:bg-gray-800' : '' }}">
+            Akademik (Jenjang, Mapel, Kelas)
+          </a>
+          <a href="{{ route('admin.pengumuman.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.pengumuman.*') ? 'bg-black text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-100' }}">
             Konten (Pengumuman)
+          </a>
+          <a href="{{ route('forum.index') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 {{ request()->routeIs('forum.*') ? 'bg-black text-white hover:bg-gray-800' : '' }}">
+            Forum Diskusi Publik
+          </a>
+          <a href="{{ route('attendance.index') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 {{ request()->routeIs('attendance.*') ? 'bg-black text-white hover:bg-gray-800' : '' }}">
+            Presensi Kehadiran
           </a>
         @elseif(auth()->user()->role === 'siswa')
           <a href="{{ route('siswa.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('siswa.dashboard') ? 'bg-black text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-100' }}">
-            Dashboard Siswa
+            Dashboard & Tugas
           </a>
-          <a href="{{ route('siswa.pengumuman') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('siswa.pengumuman') ? 'bg-black text-white hover:bg-gray-800' : 'text-black hover:bg-gray-100 font-extrabold underline' }}">
+          <a href="{{ route('siswa.pengumuman') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('siswa.pengumuman') ? 'bg-black text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-100' }}">
             Pengumuman
+          </a>
+          <a href="{{ route('forum.index') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 {{ request()->routeIs('forum.*') ? 'bg-black text-white hover:bg-gray-800' : '' }}">
+            Forum Diskusi
           </a>
         @elseif(auth()->user()->role === 'pengajar')
           <a href="{{ route('pengajar.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('pengajar.dashboard') ? 'bg-black text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-100' }}">
-            Dashboard Pengajar
+            Dashboard & Tugas
           </a>
-          <a href="{{ route('pengajar.pengumuman') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('pengajar.pengumuman') ? 'bg-black text-white hover:bg-gray-800' : 'text-black hover:bg-gray-100 font-extrabold underline' }}">
+          @if(Route::has('pengajar.konten.index'))
+            <a href="{{ route('pengajar.konten.index') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 {{ request()->routeIs('pengajar.konten.*') ? 'bg-black text-white hover:bg-gray-800' : '' }}">
+              Konten (Materi, Bab, Topik)
+            </a>
+          @endif
+          <a href="{{ route('attendance.index') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 {{ request()->routeIs('attendance.*') ? 'bg-black text-white hover:bg-gray-800' : '' }}">
+            Presensi Kehadiran
+          </a>
+          <a href="{{ route('pengajar.pengumuman') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('pengajar.pengumuman') ? 'bg-black text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-100' }}">
             Pengumuman
+          </a>
+          <a href="{{ route('forum.index') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 {{ request()->routeIs('forum.*') ? 'bg-black text-white hover:bg-gray-800' : '' }}">
+            Forum Diskusi
           </a>
         @endif
       </nav>
@@ -107,7 +126,7 @@
       </div>
     @endif
 
-    @if($errors->any())
+    @if(isset($errors) && $errors->any())
       <div class="mb-6 p-4 bg-yellow-50 border-thick border-yellow-600 rounded-brutal text-yellow-900 text-sm shadow-brutal">
         <div class="font-bold mb-1">Perhatian:</div>
         <ul class="list-disc pl-5 space-y-1">

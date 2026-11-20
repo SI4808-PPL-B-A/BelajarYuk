@@ -11,18 +11,20 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('balasan_diskusi', function (Blueprint $table) {
-            $table->id('id_balasan');
-            $table->unsignedBigInteger('id_topik_diskusi');
-            $table->unsignedBigInteger('id_penulis');
-            $table->text('isi');
-            $table->boolean('diterima_sebagai_jawaban_utama')->default(false);
-            $table->timestamp('dibuat_pada')->useCurrent();
-            $table->timestamps();
+        if (! Schema::hasTable('balasan_diskusi')) {
+            Schema::create('balasan_diskusi', function (Blueprint $table) {
+                $table->id('id_balasan');
+                $table->unsignedBigInteger('id_topik_diskusi');
+                $table->unsignedBigInteger('id_penulis');
+                $table->text('isi');
+                $table->boolean('diterima_sebagai_jawaban_utama')->default(false);
+                $table->timestamp('dibuat_pada')->useCurrent();
+                $table->timestamps();
 
-            $table->foreign('id_topik_diskusi')->references('id_topik_diskusi')->on('topik_diskusi')->onDelete('cascade');
-            $table->foreign('id_penulis')->references('id')->on('users')->onDelete('cascade');
-        });
+                $table->foreign('id_topik_diskusi')->references('id_topik_diskusi')->on('topik_diskusi')->onDelete('cascade');
+                $table->foreign('id_penulis')->references('id')->on('users')->onDelete('cascade');
+            });
+        }
     }
 
     /**

@@ -11,13 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('jenjang_pendidikan', function (Blueprint $table) {
-            $table->id('id_jenjang');
-            $table->string('nama');
-            $table->text('deskripsi')->nullable();
-            $table->unsignedInteger('urutan');
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('jenjang_pendidikan')) {
+            Schema::create('jenjang_pendidikan', function (Blueprint $table) {
+                $table->id('id_jenjang');
+                $table->string('nama');
+                $table->text('deskripsi')->nullable();
+                $table->unsignedInteger('urutan');
+                $table->timestamps();
+            });
+        }
     }
 
     /**

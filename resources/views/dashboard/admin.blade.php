@@ -38,7 +38,9 @@
       <div class="text-xs font-bold uppercase text-gray-500 tracking-wider">Peran & Pengguna</div>
       <div class="text-3xl font-black mt-2">{{ \App\Models\User::count() }}</div>
       <div class="text-xs text-gray-600 mt-1">Admin, Pengajar, & Siswa terdaftar</div>
-      <span class="inline-block mt-4 text-xs font-bold text-gray-400">Modul PBI-01, PBI-02</span>
+      <a href="{{ route('admin.pengguna.index') }}" class="inline-block mt-4 text-xs font-bold underline hover:text-blue-600">
+        Kelola Siswa & Pengajar (PBI-01, 02, 03) &rarr;
+      </a>
     </div>
 
     <div class="bg-white border-thick rounded-brutal p-6 shadow-[3px_3px_0px_#111]">

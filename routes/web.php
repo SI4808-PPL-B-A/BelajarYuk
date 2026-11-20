@@ -9,6 +9,7 @@ use App\Http\Controllers\ForumDiskusiController;
 use App\Http\Controllers\JenjangPendidikanController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\MataPelajaranController;
+use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\TugasController;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +66,15 @@ Route::middleware('auth')->group(function () {
         Route::put('/pengumuman/{id}', [PengumumanController::class, 'update'])->name('pengumuman.update');
         Route::patch('/pengumuman/{id}/status', [PengumumanController::class, 'updateStatus'])->name('pengumuman.status');
         Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy'])->name('pengumuman.destroy');
+
+        // PBI-01, PBI-02, PBI-03: Kelola Pengguna (Siswa, Pengajar, Keahlian - Tiara)
+        Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
+        Route::post('/pengguna/siswa', [PenggunaController::class, 'storeSiswa'])->name('pengguna.siswa.store');
+        Route::delete('/pengguna/siswa/{id}', [PenggunaController::class, 'destroySiswa'])->name('pengguna.siswa.destroy');
+        Route::post('/pengguna/pengajar', [PenggunaController::class, 'storePengajar'])->name('pengguna.pengajar.store');
+        Route::delete('/pengguna/pengajar/{id}', [PenggunaController::class, 'destroyPengajar'])->name('pengguna.pengajar.destroy');
+        Route::post('/pengguna/keahlian', [PenggunaController::class, 'storeKeahlian'])->name('pengguna.keahlian.store');
+        Route::delete('/pengguna/keahlian/{id}', [PenggunaController::class, 'destroyKeahlian'])->name('pengguna.keahlian.destroy');
     });
 
     // ---------------------------------------------------------

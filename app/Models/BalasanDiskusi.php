@@ -9,6 +9,8 @@ class BalasanDiskusi extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
+
     protected $table = 'balasan_diskusi';
     protected $primaryKey = 'id_balasan';
 

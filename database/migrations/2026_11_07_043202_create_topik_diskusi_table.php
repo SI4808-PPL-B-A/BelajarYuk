@@ -11,18 +11,20 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('topik_diskusi', function (Blueprint $table) {
-            $table->id('id_topik_diskusi');
-            $table->unsignedBigInteger('id_kelas')->nullable();
-            $table->unsignedBigInteger('id_pembuat');
-            $table->string('judul', 150);
-            $table->text('isi');
-            $table->string('status', 20)->default('terbuka');
-            $table->timestamp('dibuat_pada')->useCurrent();
-            $table->timestamps();
+        if (! Schema::hasTable('topik_diskusi')) {
+            Schema::create('topik_diskusi', function (Blueprint $table) {
+                $table->id('id_topik_diskusi');
+                $table->unsignedBigInteger('id_kelas')->nullable();
+                $table->unsignedBigInteger('id_pembuat');
+                $table->string('judul', 150);
+                $table->text('isi');
+                $table->string('status', 20)->default('terbuka');
+                $table->timestamp('dibuat_pada')->useCurrent();
+                $table->timestamps();
 
-            $table->foreign('id_pembuat')->references('id')->on('users')->onDelete('cascade');
-        });
+                $table->foreign('id_pembuat')->references('id')->on('users')->onDelete('cascade');
+            });
+        }
     }
 
     /**
