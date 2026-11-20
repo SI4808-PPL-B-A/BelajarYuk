@@ -17,9 +17,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
         ]);
 
-        // Atur arah redirect default:
-        // Jika belum login (guest) -> arahkan ke /login
-        // Jika sudah login (mencoba akses /login atau /register) -> arahkan ke dashboard sesuai peran
         $middleware->redirectTo(
             guests: '/login',
             users: function (Request $request) {

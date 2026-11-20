@@ -166,4 +166,3 @@ php artisan test --filter=Pbi10TugasTest
   <b>BelajarYuk © 2026</b><br>
   <i>Kelompok D — Mata Kuliah Proyek Perangkat Lunak (PPL)<br>Program Studi Sistem Informasi, Telkom University</i>
 </p>
-

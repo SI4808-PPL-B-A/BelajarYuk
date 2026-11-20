@@ -61,4 +61,14 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function tugasDibuat()
+    {
+        return $this->hasMany(Tugas::class, 'user_id');
+    }
+
+    public function pengumpulan()
+    {
+        return $this->hasMany(PengumpulanTugas::class, 'user_id');
+    }
 }

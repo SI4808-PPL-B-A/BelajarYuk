@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\PengumumanController;
+use App\Http\Controllers\TugasController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -52,7 +53,7 @@ Route::middleware('auth')->group(function () {
     // PENGAJAR AREA (INF-02 Role: Pengajar)
     // ---------------------------------------------------------
     Route::middleware('role:pengajar')->prefix('pengajar')->name('pengajar.')->group(function () {
-        Route::get('/dashboard', fn () => view('dashboard.pengajar'))->name('dashboard');
+        Route::get('/dashboard', [TugasController::class, 'index'])->name('dashboard');
         Route::get('/pengumuman', [PengumumanController::class, 'indexPengajar'])->name('pengumuman');
     });
 
@@ -60,16 +61,29 @@ Route::middleware('auth')->group(function () {
     // SISWA AREA (INF-02 Role: Siswa)
     // ---------------------------------------------------------
     Route::middleware('role:siswa')->prefix('siswa')->name('siswa.')->group(function () {
-        Route::get('/dashboard', fn () => view('dashboard.siswa'))->name('dashboard');
+        Route::get('/dashboard', [TugasController::class, 'index'])->name('dashboard');
         Route::get('/pengumuman', [PengumumanController::class, 'indexSiswa'])->name('pengumuman');
     });
 
-    // Alias routes for dashboard redirection compatibility
+    // Alias routes for dashboard compatibility
     Route::get('/dashboard/admin', fn () => redirect()->route('admin.dashboard'))->name('dashboard.admin');
-    Route::get('/dashboard/pengajar', fn () => redirect()->route('pengajar.dashboard'))->name('dashboard.pengajar');
-    Route::get('/dashboard/siswa', fn () => redirect()->route('siswa.dashboard'))->name('dashboard.siswa');
+    Route::get('/dashboard/pengajar', [TugasController::class, 'index'])->name('dashboard.pengajar');
+    Route::get('/dashboard/siswa', [TugasController::class, 'index'])->name('dashboard.siswa');
+    Route::get('/dashboard/tugas-pengajar', fn () => redirect()->route('pengajar.dashboard'));
+    Route::get('/dashboard/tugas-siswa', fn () => redirect()->route('siswa.dashboard'));
 
-    // PBI-14: Attendance
+    // ---------------------------------------------------------
+    // PBI-10: Manajemen Tugas (Pengajar & Siswa)
+    // ---------------------------------------------------------
+    Route::post('/tugas', [TugasController::class, 'store'])->name('tugas.store');
+    Route::put('/tugas/{tugas}', [TugasController::class, 'update'])->name('tugas.update');
+    Route::patch('/tugas/{tugas}/status', [TugasController::class, 'toggleStatus'])->name('tugas.status');
+    Route::patch('/tugas/{tugas}/perpanjang', [TugasController::class, 'perpanjang'])->name('tugas.perpanjang');
+    Route::delete('/tugas/{tugas}', [TugasController::class, 'destroy'])->name('tugas.destroy');
+
+    // ---------------------------------------------------------
+    // PBI-14: Pencatatan Kehadiran (Attendance - Hans)
+    // ---------------------------------------------------------
     Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('/attendance/store', [AttendanceController::class, 'store'])->name('attendance.store');
     Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
