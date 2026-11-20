@@ -20,12 +20,16 @@ class TopikController extends Controller
 
         Topik::create($data);
 
-        return redirect()->route('konten.bab.index', $bab->id_mapel)->with('status', 'Topik berhasil ditambahkan.');
+        if ($request->input('_from') === 'index') {
+            return redirect()->route('pengajar.konten.index')->with('success', 'Topik berhasil ditambahkan.');
+        }
+
+        return redirect()->route('pengajar.konten.bab.index', $bab->id_mapel)->with('success', 'Topik berhasil ditambahkan.');
     }
 
     public function edit(Topik $topik)
     {
-        return view('topik.edit', compact('topik'));
+        return view('pengajar.konten.topik.edit', compact('topik'));
     }
 
     public function update(Request $request, Topik $topik)
@@ -37,10 +41,14 @@ class TopikController extends Controller
 
         $topik->update($data);
 
-        return redirect()->route('konten.bab.index', $topik->bab->id_mapel)->with('status', 'Topik berhasil diubah.');
+        if ($request->input('_from') === 'index') {
+            return redirect()->route('pengajar.konten.index')->with('success', 'Topik berhasil diubah.');
+        }
+
+        return redirect()->route('pengajar.konten.bab.index', $topik->bab->id_mapel)->with('success', 'Topik berhasil diubah.');
     }
 
-    public function destroy(Topik $topik)
+    public function destroy(Request $request, Topik $topik)
     {
         if ($topik->materi()->exists()) {
             return back()->withErrors(['topik' => 'Topik masih memiliki materi, hapus materinya terlebih dahulu.']);
@@ -49,7 +57,10 @@ class TopikController extends Controller
         $idMapel = $topik->bab->id_mapel;
         $topik->delete();
 
-        return redirect()->route('konten.bab.index', $idMapel)->with('status', 'Topik berhasil dihapus.');
+        if ($request->input('_from') === 'index') {
+            return redirect()->route('pengajar.konten.index')->with('success', 'Topik berhasil dihapus.');
+        }
+
+        return redirect()->route('pengajar.konten.bab.index', $idMapel)->with('success', 'Topik berhasil dihapus.');
     }
 }
-

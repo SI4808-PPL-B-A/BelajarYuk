@@ -9,12 +9,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('bab', function (Blueprint $table) {
-            $table->id('id_bab');
-            // FK ke mata_pelajaran (PBI-05) ditambahkan setelah tabel tersebut ada.
-            $table->unsignedBigInteger('id_mapel')->index();
+            $table->bigIncrements('id_bab');
+            $table->unsignedBigInteger('id_mapel');
+            if (Schema::hasTable('mata_pelajaran')) {
+                $table->foreign('id_mapel')->references('id_mapel')->on('mata_pelajaran')->cascadeOnDelete();
+            }
             $table->string('judul');
-            $table->unsignedInteger('urutan')->default(1);
-            $table->timestamps();
+            $table->integer('urutan')->default(1);
         });
     }
 
@@ -23,4 +24,3 @@ return new class extends Migration
         Schema::dropIfExists('bab');
     }
 };
-

@@ -3,17 +3,21 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Bab extends Model
 {
+    public $timestamps = false;
     protected $table = 'bab';
     protected $primaryKey = 'id_bab';
+    public $incrementing = true;
     protected $fillable = ['id_mapel', 'judul', 'urutan'];
 
-    public function topik(): HasMany
+    public function mataPelajaran()
     {
-        return $this->hasMany(Topik::class, 'id_bab', 'id_bab')->orderBy('urutan');
+        return $this->belongsTo(MataPelajaran::class, 'id_mapel');
+    }
+    public function topik()
+    {
+        return $this->hasMany(Topik::class, 'id_bab');
     }
 }
-

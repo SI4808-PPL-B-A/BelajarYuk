@@ -6,6 +6,8 @@ use App\Models\Bab;
 use App\Models\Materi;
 use App\Models\Topik;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -19,34 +21,56 @@ class MateriController extends Controller
             ->orderBy('id_materi')
             ->get();
 
-        return view('materi.index', compact('idMapel', 'daftarMateri'));
+        return view('pengajar.konten.materi.index', compact('idMapel', 'daftarMateri'));
     }
 
     public function create(int $idMapel)
     {
-        return view('materi.form', [
+        return view('pengajar.konten.materi.form', [
             'idMapel' => $idMapel,
             'materi' => new Materi(),
             'daftarBab' => $this->babDenganTopik($idMapel),
         ]);
     }
 
-    public function store(Request $request, int $idMapel)
+    public function store(Request $request, ?int $idMapel = null)
     {
-        $data = $this->validasi($request, $idMapel);
+        $targetMapel = $idMapel ?? (int) $request->input('id_mapel', 0);
+        if (! $targetMapel && $request->filled('id_topik')) {
+            $topik = Topik::with('bab')->find($request->input('id_topik'));
+            $targetMapel = (int) ($topik?->bab?->id_mapel ?? 0);
+        }
+
+        $data = $this->validasi($request, $targetMapel ?: null);
         $data = $this->isiSesuaiTipe($request, $data);
-        $data['id_pengajar'] = $request->user()?->id;
+        $idPengajar = null;
+        if (Schema::hasTable('pengajar')) {
+            if (Schema::hasColumn('pengajar', 'user_id')) {
+                $idPengajar = DB::table('pengajar')->where('user_id', $request->user()?->id)->value('id_pengajar');
+            } elseif (Schema::hasColumn('pengajar', 'id_pengguna') && Schema::hasTable('pengguna') && $request->user()?->email) {
+                $idPengguna = DB::table('pengguna')->where('email', $request->user()->email)->value('id_pengguna');
+                if ($idPengguna) {
+                    $idPengajar = DB::table('pengajar')->where('id_pengguna', $idPengguna)->value('id_pengajar');
+                }
+            }
+        }
+        $data['id_pengajar'] = $idPengajar;
+        $data['unggah_pada'] = now();
 
         Materi::create($data);
 
-        return redirect()->route('konten.materi.index', $idMapel)->with('status', 'Materi berhasil ditambahkan.');
+        if ($request->input('_from') === 'index' || $idMapel === null) {
+            return redirect()->route('pengajar.konten.index')->with('success', 'Materi berhasil ditambahkan.');
+        }
+
+        return redirect()->route('pengajar.konten.materi.index', $targetMapel)->with('success', 'Materi berhasil ditambahkan.');
     }
 
     public function edit(Materi $materi)
     {
         $idMapel = $materi->topik->bab->id_mapel;
 
-        return view('materi.form', [
+        return view('pengajar.konten.materi.form', [
             'idMapel' => $idMapel,
             'materi' => $materi,
             'daftarBab' => $this->babDenganTopik($idMapel),
@@ -55,16 +79,23 @@ class MateriController extends Controller
 
     public function update(Request $request, Materi $materi)
     {
-        $idMapel = $materi->topik->bab->id_mapel;
+        $idMapel = $request->filled('id_mapel')
+            ? (int) $request->input('id_mapel')
+            : $materi->topik->bab->id_mapel;
+
         $data = $this->validasi($request, $idMapel, $materi);
         $data = $this->isiSesuaiTipe($request, $data, $materi);
 
         $materi->update($data);
 
-        return redirect()->route('konten.materi.index', $idMapel)->with('status', 'Materi berhasil diubah.');
+        if ($request->input('_from') === 'index') {
+            return redirect()->route('pengajar.konten.index')->with('success', 'Materi berhasil diubah.');
+        }
+
+        return redirect()->route('pengajar.konten.materi.index', $idMapel)->with('success', 'Materi berhasil diubah.');
     }
 
-    public function destroy(Materi $materi)
+    public function destroy(Request $request, Materi $materi)
     {
         $idMapel = $materi->topik->bab->id_mapel;
 
@@ -73,7 +104,11 @@ class MateriController extends Controller
         }
         $materi->delete();
 
-        return redirect()->route('konten.materi.index', $idMapel)->with('status', 'Materi berhasil dihapus.');
+        if ($request->input('_from') === 'index') {
+            return redirect()->route('pengajar.konten.index')->with('success', 'Materi berhasil dihapus.');
+        }
+
+        return redirect()->route('pengajar.konten.materi.index', $idMapel)->with('success', 'Materi berhasil dihapus.');
     }
 
     private function babDenganTopik(int $idMapel)
@@ -81,18 +116,20 @@ class MateriController extends Controller
         return Bab::where('id_mapel', $idMapel)->with('topik')->orderBy('urutan')->get();
     }
 
-    private function validasi(Request $request, int $idMapel, ?Materi $materi = null): array
+    private function validasi(Request $request, ?int $idMapel, ?Materi $materi = null): array
     {
         $tipe = $request->input('tipe');
         $adaBerkasLama = $materi && $materi->tipe === 'pdf' && $materi->path_berkas;
 
+        $existsTopik = Rule::exists('topik', 'id_topik');
+        if ($idMapel) {
+            $existsTopik = $existsTopik->where(
+                fn ($q) => $q->whereIn('id_bab', Bab::where('id_mapel', $idMapel)->select('id_bab'))
+            );
+        }
+
         return $request->validate([
-            'id_topik' => [
-                'required',
-                Rule::exists('topik', 'id_topik')->where(
-                    fn ($q) => $q->whereIn('id_bab', Bab::where('id_mapel', $idMapel)->select('id_bab'))
-                ),
-            ],
+            'id_topik' => ['required', $existsTopik],
             'tipe' => ['required', Rule::in(['pdf', 'video', 'teks'])],
             'judul' => ['required', 'string', 'max:255'],
             'berkas' => [
@@ -134,4 +171,3 @@ class MateriController extends Controller
         return $hasil;
     }
 }
-

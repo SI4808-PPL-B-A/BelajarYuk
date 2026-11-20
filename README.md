@@ -1,92 +1,168 @@
-# README - Muhammad Manhal Syariffudin (102022400285)
+#  BelajarYuk — Platform Pembelajaran Terpadu (Integrated Learning Platform)
 
-**Modul:** Konten Pembelajaran
-**Sprint:** 1 (PBI-08 bab dan topik; PBI-07 materi belajar)
+[![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat&logo=php)](https://php.net)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![SDG](https://img.shields.io/badge/SDG%204-Quality%20Education-E5243B?style=flat)](https://sdgs.un.org/goals/goal4)
 
-## PBI yang Dikerjakan
+> **BelajarYuk** adalah platform sistem informasi pembelajaran berbasis web yang mengintegrasikan ekosistem kegiatan belajar-mengajar lembaga bimbingan belajar dan kelas pendamping. Platform ini menyatukan administrasi data akademik, diseminasi materi, bank soal, penugasan, kuis dengan penilaian otomatis, rekap presensi dan nilai, interaksi konsultasi dua arah, hingga informasi beasiswa dalam satu pintu (*single-window solution*).
 
-| PBI | Jira Key | Status |
-| :--- | :--- | :--- |
-| PBI-08 Manajemen Bab dan Topik | BA-21 | Backend selesai, tampilan Menyusul |
-| PBI-07 Manajemen Materi Belajar | BA-20 | Backend selesai, tampilan Menyusul |
+---
 
-## PBI-08: Manajemen Bab dan Topik
+##  Latar Belakang & Tujuan (SDG 4: Quality Education)
 
-User story: Sebagai pengajar, saya ingin mengatur bab dan topik dalam setiap mata pelajaran agar materi belajar tersusun secara berurutan dan mudah dipelajari siswa.
+Dalam praktiknya, pengelolaan pembelajaran di lembaga bimbingan sering terpecah di berbagai kanal (WhatsApp untuk tugas, Google Drive untuk materi, Excel terpisah untuk nilai dan presensi). Hal ini membebani pengajar secara administratif dan memperlambat umpan balik (*feedback*) belajar siswa.
 
-| Acceptance Criteria | Status |
-| :--- | :--- |
-| Pengajar dapat menambahkan bab atau topik pada mata pelajaran yang dikelolanya | Selesai (backend). Pembatasan mata pelajaran yang dikelolanya: Menyusul |
-| Pengajar dapat melihat daftar bab dan topik dalam suatu mata pelajaran | Selesai (backend). Tampilan: Menyusul |
-| Pengajar dapat mengubah judul dan urutan bab atau topik | Selesai (backend). Tampilan: Menyusul |
-| Pengajar dapat menghapus bab atau topik yang tidak lagi digunakan sesuai ketentuan sistem | Selesai (backend) |
+**BelajarYuk** hadir untuk:
+1. **Memusatkan Pengelolaan Pembelajaran:** Mengintegrasikan seluruh siklus belajar-mengajar dalam satu platform terpadu.
+2. **Mengurangi Beban Administratif Pengajar:** Otomasi penilaian kuis objektif (*auto-grading*), rekapitulasi nilai, dan presensi digital.
+3. **Mendukung Pemantauan & Umpan Balik Cepat:** Siswa mengetahui pemahaman secara seketika dan riwayat perkembangan terdokumentasi terstruktur.
+4. **Tata Kelola Aman Berbasis Peran:** Penerapan *Role-Based Access Control* (RBAC) untuk 3 aktor utama (Admin, Pengajar, Siswa).
+5. **Memperluas Akses Peluang Belajar:** Menjembatani informasi beasiswa, program pendidikan lanjutan, serta kanal testimoni mutu layanan.
 
-## PBI-07: Manajemen Materi Belajar
+---
 
-User story: Sebagai pengajar, saya ingin mengelola materi belajar dalam bentuk PDF, video, atau teks agar siswa dapat mengakses bahan pembelajaran sesuai mata pelajaran.
+##  Tim Pengembang & Pembagian Modul (21 PBI)
 
-| Acceptance Criteria | Status |
-| :--- | :--- |
-| Pengajar dapat menambahkan materi dengan mengisi judul dan informasi yang diwajibkan | Selesai (backend). Tampilan: Menyusul |
-| Pengajar dapat mengunggah file PDF atau menambahkan tautan video dan teks materi | Selesai (backend). Unggah PDF hingga 10 MB. Tampilan: Menyusul |
-| Sistem menampilkan daftar materi berdasarkan mata pelajaran | Selesai (backend). Tampilan: Menyusul |
-| Pengajar dapat mengubah informasi atau isi materi yang dikelolanya | Selesai (backend). Tampilan: Menyusul |
-| Pengajar dapat menghapus materi yang tidak lagi digunakan | Selesai (backend) |
+| No | NIM | Nama Pengembang | Modul Tanggung Jawab | Product Backlog Items (PBI) |
+|:---:|:---:|:---|:---|:---|
+| 1 | **102022400230** | **Tiara Nurul Islami** | **Manajemen Pengguna** | • **PBI-01:** Data Siswa<br>• **PBI-02:** Profil Pengajar<br>• **PBI-03:** Bidang Keahlian Pengajar<br>• **INF-02:** Tata Kelola Peran & Hak Akses |
+| 2 | **102022400319** | **Ramdani Cahyo Bagaskara** | **Data Induk Akademik** | • **PBI-04:** Jenjang Pendidikan (SD, SMP, SMA)<br>• **PBI-05:** Mata Pelajaran<br>• **PBI-06:** Kelas Pembelajaran & Anggota |
+| 3 | **102022400285** | **Muhammad Manhal Syariffudin** | **Konten Pembelajaran** | • **PBI-07:** Materi Belajar (PDF, Video, Teks)<br>• **PBI-08:** Bab dan Topik<br>• **PBI-09:** Bank Soal & Kunci Jawaban |
+| 4 | **102022400251** | **Bayu Samudera** | **Penugasan & Evaluasi** | • **PBI-10:** Membuat & Mengelola Tugas<br>• **PBI-11:** Pengumpulan Jawaban Tugas<br>• **PBI-12:** Kuis Daring & Ujian |
+| 5 | **102022400280** | **Hans Dhika Slamet** | **Penilaian & Pemantauan** | • **PBI-13:** Nilai Siswa & Rekapitulasi<br>• **PBI-14:** Absensi & Presensi Pertemuan<br>• **PBI-15:** Catatan Perkembangan Belajar |
+| 6 | **102022400033** | **Ahmad Dzakki Nafiis Naaaifah** | **Interaksi & Konsultasi** | • **PBI-16:** Forum Diskusi Publik Kelas<br>• **PBI-17:** Percakapan Pribadi Siswa-Pengajar<br>• **PBI-18:** Penjadwalan Bimbingan / Konsultasi |
+| 7 | **102022430021** | **M Zacky Dhaffary** | **Informasi Publik & Evaluasi** | • **PBI-19:** Manajemen Pengumuman<br>• **PBI-20:** Informasi Beasiswa & Program<br>• **PBI-21:** Testimoni, Rating & Moderasi<br>• **INF-01:** Autentikasi, Sesi & Google OAuth |
 
-## Rancangan Basis Data
+---
 
-| Tabel | Atribut |
-| :--- | :--- |
-| `bab` | `id_bab` (PK), `id_mapel` (FK), `judul`, `urutan` |
-| `topik` | `id_topik` (PK), `id_bab` (FK), `judul`, `urutan` |
-| `materi` | `id_materi` (PK), `id_topik` (FK), `id_pengajar` (FK), `tipe`, `judul`, `isi_teks`, `tautan`, `path_berkas`, `unggah_pada` |
+##  Karakteristik Pengguna & Hak Akses
 
-Foreign key `id_mapel` dan `id_pengajar`: Menyusul.
+```
+              ┌────────────────────────────────────────────────────────┐
+              │                   Aplikasi BelajarYuk                  │
+              └───────────────────────────┬────────────────────────────┘
+                                          │
+            ┌─────────────────────────────┼────────────────────────────┐
+            ▼                             ▼                            ▼
+      ┌───────────┐                 ┌───────────┐                ┌───────────┐
+      │   ADMIN   │                 │  PENGAJAR │                │   SISWA   │
+      └─────┬─────┘                 └─────┬─────┘                └─────┬─────┘
+            │                             │                            │
+   • Kelola Akun & Siswa          • Kelola Kelas & Anggota     • Akses Materi Belajar
+   • Kelola Profil & Keahlian     • Unggah Materi & Bab/Topik  • Kerjakan Tugas & Kuis
+   • Kelola Jenjang & Mapel       • Bank Soal & Kunci Jawaban  • Lihat Nilai & Presensi
+   • Kelola Pengumuman            • Buat Tugas & Kuis Daring   • Forum Diskusi Kelas
+   • Kelola Info Beasiswa         • Input Nilai & Absensi      • Chat Privat ke Pengajar
+   • Moderasi Testimoni & Audit   • Balas Diskusi & Bimbingan  • Ajukan Jadwal Bimbingan
+```
 
-## Panduan Instalasi & Menjalankan Proyek
+---
 
-1. Kloning repositori:
+##  Arsitektur Sistem & Spesifikasi Teknis
+
+BelajarYuk mengadopsi arsitektur **Monolithic MVC** dengan framework Laravel yang terbagi menjadi empat lapisan:
+
+1. **User Layer (Client Browser):** Antarmuka responsif pada Desktop, Tablet, dan Smartphone.
+2. **Presentation Layer:** Blade Template Engine + Tailwind CSS / Responsive CSS dengan Alpine.js untuk interaktivitas dinamis.
+3. **Application Layer (Laravel Backend):**
+   - **Autentikasi & Otorisasi:** Laravel Session, Policy/Gate (RBAC), dan Google OAuth (Socialite Stateless).
+   - **Service Layer:** `AutoGradingService` untuk penilaian kuis otomatis, `NotificationService`, dan `SchedulerService`.
+   - **Storage & Upload:** Laravel Filesystem untuk manajemen dokumen (PDF, Word, Gambar, ZIP) batas 10MB.
+4. **Data Layer:** Relational Database Engine (MySQL 8.x / SQLite) yang mengelola 32 entitas basis data terstruktur.
+
+---
+
+##  Panduan Instalasi & Menjalankan Proyek
+
+### Prasyarat Sistem
+- **PHP:** Versi 8.2 atau lebih baru (ekstensi: `pdo_sqlite`, `pdo_mysql`, `mbstring`, `fileinfo`)
+- **Composer:** Versi 2.x
+- **Node.js & NPM:** Versi 18+ *(opsional bila mengompilasi aset)*
+- **Web Server / DB:** Apache/Nginx, MySQL 8 / SQLite
+
+### Langkah-Langkah Instalasi
+
+1. **Kloning Repositori:**
    ```bash
    git clone https://github.com/SI4808-PPL-B-A/BelajarYuk.git
    cd BelajarYuk
    ```
-2. Install dependensi vendor:
+
+2. **Install Dependensi Vendor:**
    ```bash
    composer install
    ```
-3. Konfigurasi environment file:
+
+3. **Konfigurasi Environment File:**
    ```bash
    cp .env.example .env
    php artisan key:generate
    ```
-   Pastikan parameter berikut pada `.env` telah disesuaikan:
+   *Pastikan parameter database dan Google OAuth pada `.env` telah disesuaikan:*
    ```env
    APP_URL=http://localhost:8000
    DB_CONNECTION=sqlite
-
+   
    GOOGLE_CLIENT_ID=your-google-client-id
    GOOGLE_CLIENT_SECRET=your-google-client-secret
    GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
    ```
-4. Jalankan migrasi database dan seeder:
+
+4. **Jalankan Migrasi Database & Seeder:**
    ```bash
    php artisan migrate
    php artisan db:seed --class=UserSeeder
    php artisan db:seed --class=TugasSeeder
    php artisan storage:link
    ```
-5. Jalankan aplikasi:
+
+5. **Jalankan Aplikasi:**
    ```bash
    php artisan serve
    ```
-   Buka peramban pada alamat http://localhost:8000.
+   Buka peramban pada alamat: [http://localhost:8000](http://localhost:8000)
 
-## Yang Belum Dikerjakan
+---
 
-| Item | Status |
-| :--- | :--- |
-| Tampilan bab, topik, dan materi | Menyusul |
-| Pembatasan hak akses pengajar | Menyusul |
-| Foreign key `id_mapel` dan `id_pengajar` | Menyusul |
-| Pengujian PHPUnit | Menyusul |
-| PBI-09 Bank soal dan kunci jawaban (Sprint 2) | Menyusul |
+##  Kredensial Uji Coba (Ready to Test)
+
+Aplikasi telah dilengkapi seeder data awal untuk pengujian instan:
+
+| Peran (Role) | Nama Pengguna | Alamat Email | Kata Sandi | Dashboard Default |
+|:---|:---|:---|:---:|:---|
+| **Pengajar** | Bayu Samudera | `bayusamudera403@gmail.com` | `password123` | `/dashboard/pengajar` |
+| **Pengajar** | Guru BelajarYuk | `guru@belajaryuk.id` | `password123` | `/dashboard/pengajar` |
+| **Siswa** | Siswa A (Kelas 8A) | `siswa@belajaryuk.id` | `password123` | `/dashboard/siswa` |
+| **Admin** | Admin Ganteng | `adminganteng123@gmail.com` | `admin123` | `/dashboard/admin` |
+
+*(Pengguna juga dapat masuk langsung menggunakan **Google OAuth / SSO**)*.
+
+---
+
+##  Pengujian Perangkat Lunak (Automated Testing)
+
+Pengujian unit dan integrasi fitur dibangun menggunakan **PHPUnit**:
+
+```bash
+# Menjalankan seluruh test suite
+php artisan test
+
+# Menjalankan test modul penugasan (PBI-10)
+php artisan test --filter=Pbi10TugasTest
+```
+
+---
+
+##  Tautan Lampiran Resmi Proyek
+
+-  **Prototipe & Mockup Desain (Figma):** [Figma BelajarYuk Mockup](https://www.figma.com/design/fjkC49nhOchVzngq1p0FqZ/BelajarYuk---Mockup?node-id=0-1&t=Lg9qWRVvJ6eyMBJx-1)
+-  **Repositori Berkas & Dokumen (Google Drive):** [Google Drive Kelompok D](https://drive.google.com/drive/folders/12BE5LSzNAM_LUHQ7YwqCw0vXNBqG7ik2?usp=sharing)
+-  **Video Presentasi Produk:** [YouTube Video Kelompok D](https://youtu.be/tmeJSj-dz4c)
+
+---
+
+<p align="center">
+  <b>BelajarYuk © 2026</b><br>
+  <i>Kelompok D — Mata Kuliah Proyek Perangkat Lunak (PPL)<br>Program Studi Sistem Informasi, Telkom University</i>
+</p>

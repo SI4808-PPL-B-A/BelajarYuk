@@ -9,11 +9,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('topik', function (Blueprint $table) {
-            $table->id('id_topik');
-            $table->foreignId('id_bab')->constrained('bab', 'id_bab')->restrictOnDelete();
+            $table->bigIncrements('id_topik');
+            $table->unsignedBigInteger('id_bab');
+            $table->foreign('id_bab')->references('id_bab')->on('bab')->cascadeOnDelete();
             $table->string('judul');
-            $table->unsignedInteger('urutan')->default(1);
-            $table->timestamps();
+            $table->integer('urutan')->default(1);
         });
     }
 
@@ -22,4 +22,3 @@ return new class extends Migration
         Schema::dropIfExists('topik');
     }
 };
-

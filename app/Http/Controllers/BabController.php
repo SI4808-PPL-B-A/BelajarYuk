@@ -14,50 +14,69 @@ class BabController extends Controller
             ->orderBy('urutan')
             ->get();
 
-        return view('bab.index', compact('idMapel', 'daftarBab'));
+        return view('pengajar.konten.bab.index', compact('idMapel', 'daftarBab'));
     }
 
-    public function store(Request $request, int $idMapel)
+    public function store(Request $request, ?int $idMapel = null)
     {
         $data = $request->validate([
+            'id_mapel' => $idMapel ? ['nullable', 'integer', 'min:1'] : ['required', 'integer', 'min:1'],
             'judul' => ['required', 'string', 'max:255'],
             'urutan' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $data['id_mapel'] = $idMapel;
-        $data['urutan'] ??= (Bab::where('id_mapel', $idMapel)->max('urutan') ?? 0) + 1;
+        $targetMapel = $idMapel ?? (int) $data['id_mapel'];
+        $data['id_mapel'] = $targetMapel;
+        $data['urutan'] ??= (Bab::where('id_mapel', $targetMapel)->max('urutan') ?? 0) + 1;
 
         Bab::create($data);
 
-        return redirect()->route('konten.bab.index', $idMapel)->with('status', 'Bab berhasil ditambahkan.');
+        if ($request->input('_from') === 'index') {
+            return redirect()->route('pengajar.konten.index')->with('success', 'Bab berhasil ditambahkan.');
+        }
+
+        return redirect()->route('pengajar.konten.bab.index', $targetMapel)->with('success', 'Bab berhasil ditambahkan.');
     }
 
     public function edit(Bab $bab)
     {
-        return view('bab.edit', compact('bab'));
+        return view('pengajar.konten.bab.edit', compact('bab'));
     }
 
     public function update(Request $request, Bab $bab)
     {
         $data = $request->validate([
+            'id_mapel' => ['nullable', 'integer', 'min:1'],
             'judul' => ['required', 'string', 'max:255'],
             'urutan' => ['required', 'integer', 'min:1'],
         ]);
 
-        $bab->update($data);
+        $bab->update([
+            'id_mapel' => $data['id_mapel'] ?? $bab->id_mapel,
+            'judul' => $data['judul'],
+            'urutan' => $data['urutan'],
+        ]);
 
-        return redirect()->route('konten.bab.index', $bab->id_mapel)->with('status', 'Bab berhasil diubah.');
+        if ($request->input('_from') === 'index') {
+            return redirect()->route('pengajar.konten.index')->with('success', 'Bab berhasil diubah.');
+        }
+
+        return redirect()->route('pengajar.konten.bab.index', $bab->id_mapel)->with('success', 'Bab berhasil diubah.');
     }
 
-    public function destroy(Bab $bab)
+    public function destroy(Request $request, Bab $bab)
     {
         if ($bab->topik()->exists()) {
             return back()->withErrors(['bab' => 'Bab masih memiliki topik, hapus topiknya terlebih dahulu.']);
         }
 
+        $idMapel = $bab->id_mapel;
         $bab->delete();
 
-        return redirect()->route('konten.bab.index', $bab->id_mapel)->with('status', 'Bab berhasil dihapus.');
+        if ($request->input('_from') === 'index') {
+            return redirect()->route('pengajar.konten.index')->with('success', 'Bab berhasil dihapus.');
+        }
+
+        return redirect()->route('pengajar.konten.bab.index', $idMapel)->with('success', 'Bab berhasil dihapus.');
     }
 }
-
