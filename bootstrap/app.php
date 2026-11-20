@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,15 +13,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'role' => RoleMiddleware::class,
+        ]);
+
         $middleware->redirectTo(
             guests: '/login',
-            users: function ($request) {
-                $user = $request->user();
-                if (! $user) return '/login';
-                return match ($user->role) {
-                    'admin'    => '/dashboard/admin',
-                    'pengajar' => '/dashboard/tugas-pengajar',
-                    default    => '/dashboard/tugas-siswa',
+            users: function (Request $request) {
+                return match ($request->user()?->role) {
+                    'admin'    => route('admin.dashboard'),
+                    'pengajar' => route('pengajar.dashboard'),
+                    default    => route('siswa.dashboard'),
                 };
             }
         );

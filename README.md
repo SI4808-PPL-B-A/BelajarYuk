@@ -1,148 +1,168 @@
-# BelajarYuk - Modul Penugasan dan Evaluasi
+#  BelajarYuk — Platform Pembelajaran Terpadu (Integrated Learning Platform)
 
-Dokumentasi implementasi fitur **Penugasan dan Evaluasi** pada aplikasi **BelajarYuk**.
+[![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat&logo=php)](https://php.net)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![SDG](https://img.shields.io/badge/SDG%204-Quality%20Education-E5243B?style=flat)](https://sdgs.un.org/goals/goal4)
 
-- **Nama Pengembang:** Bayu Samudera
-  **NIM:** 102022400251
-- **Branch:** `BAYU`
-
----
-
-##  Daftar Product Backlog Item (PBI)
-
-| Kode PBI | Nama PBI | Deskripsi Ringkas | Status |
-|---|---|---|---|
-| **PBI-10** | **Membuat dan Mengelola Tugas** | Pengajar membuat, mengedit, menutup/membuka, memperpanjang, mengunggah berkas lampiran, dan menghapus tugas. Siswa dapat membaca daftar tugas dan mengunduh berkas materi. | **70% (Tinggal Edit UI)** |
-| **PBI-11** | **Pengumpulan Jawaban Tugas** | Siswa mengirim berkas atau teks jawaban dengan stempel waktu; pengajar memeriksa dan menilai jawaban. | ⏳ *Roadmap (Sprint Berikutnya)* |
-| **PBI-12** | **Kuis dan Ujian** | Pembuatan kuis dari bank soal, ujian daring dengan batas waktu, serta rekap penilaian otomatis dan manual. | ⏳ *Roadmap (Sprint Berikutnya)* |
+> **BelajarYuk** adalah platform sistem informasi pembelajaran berbasis web yang mengintegrasikan ekosistem kegiatan belajar-mengajar lembaga bimbingan belajar dan kelas pendamping. Platform ini menyatukan administrasi data akademik, diseminasi materi, bank soal, penugasan, kuis dengan penilaian otomatis, rekap presensi dan nilai, interaksi konsultasi dua arah, hingga informasi beasiswa dalam satu pintu (*single-window solution*).
 
 ---
 
-##  Fitur Unggulan PBI-10 (Tugas)
+##  Latar Belakang & Tujuan (SDG 4: Quality Education)
 
-### 1. Pembuatan Tugas (Create Assignment)
-- Pengajar dapat membuat tugas baru dengan data:
-  - **Judul Tugas**
-  - **Kelas Penerima:** Pilihan lengkap jenjang SMP (`7A`, `7B`, `7C`, `8A`, `8B`, `8C`, `9A`, `9B`, `9C`)
-  - **Batas Waktu (Deadline):** Tanggal dan jam penutupan
-  - **Deskripsi / Petunjuk Pengerjaan**
-  - **Lampiran Dokumen:** Upload file materi/lembar soal (PDF, Word, Excel, PowerPoint, Gambar PNG/JPG, ZIP) hingga 10MB
-- Menyimpan tugas otomatis memicu notifikasi kepada seluruh siswa di kelas terkait.
+Dalam praktiknya, pengelolaan pembelajaran di lembaga bimbingan sering terpecah di berbagai kanal (WhatsApp untuk tugas, Google Drive untuk materi, Excel terpisah untuk nilai dan presensi). Hal ini membebani pengajar secara administratif dan memperlambat umpan balik (*feedback*) belajar siswa.
 
-### 2. Pengelolaan Tugas (Manage Assignment)
-- **Ubah Informasi Tugas:** Mengedit judul, kelas penerima, deskripsi, serta mengganti berkas lampiran tugas.
-- **Buka / Tutup Status Tugas:** Mengubah status tugas secara instan antara `Aktif` dan `Ditutup`.
-- **Perpanjang Batas Waktu:** Menyesuaikan tenggat waktu baru. Tugas yang sebelumnya ditutup akan otomatis diaktifkan kembali.
-- **Proteksi Penghapusan Tugas (Business Rule):**
-  - Jika **belum ada pengumpulan siswa**, tugas akan dihapus secara permanen beserta berkas lampirannya.
-  - Jika **sudah ada pengumpulan siswa**, sistem **menolak penghapusan** dan secara otomatis mengalihkan status tugas menjadi **Ditutup** untuk menjaga integritas data riwayat belajar siswa.
-
-### 3. Tampilan Siswa (Student View)
-- Siswa membaca daftar tugas yang ditugaskan kepada kelasnya.
-- Siswa dapat melihat tenggat waktu, status aktif/selesai, serta mengunduh dokumen lampiran tugas.
+**BelajarYuk** hadir untuk:
+1. **Memusatkan Pengelolaan Pembelajaran:** Mengintegrasikan seluruh siklus belajar-mengajar dalam satu platform terpadu.
+2. **Mengurangi Beban Administratif Pengajar:** Otomasi penilaian kuis objektif (*auto-grading*), rekapitulasi nilai, dan presensi digital.
+3. **Mendukung Pemantauan & Umpan Balik Cepat:** Siswa mengetahui pemahaman secara seketika dan riwayat perkembangan terdokumentasi terstruktur.
+4. **Tata Kelola Aman Berbasis Peran:** Penerapan *Role-Based Access Control* (RBAC) untuk 3 aktor utama (Admin, Pengajar, Siswa).
+5. **Memperluas Akses Peluang Belajar:** Menjembatani informasi beasiswa, program pendidikan lanjutan, serta kanal testimoni mutu layanan.
 
 ---
 
-## Akun Uji Coba (Test Users)
+##  Tim Pengembang & Pembagian Modul (21 PBI)
 
-Semua akun berikut dapat langsung digunakan untuk menguji fungsionalitas sistem:
-
-| Peran (Role) | Nama Pengguna | Email | Kata Sandi (Password) | Hak Akses |
-|---|---|---|---|---|
-| **Pengajar** | Bayu Samudera | `bayusamudera403@gmail.com` | `password123` | Akses penuh CRUD PBI-10 Tugas & dashboard pengajar |
-| **Pengajar** | Guru BelajarYuk | `guru@belajaryuk.id` | `password123` | Akses penuh CRUD PBI-10 Tugas & dashboard pengajar |
-| **Siswa** | Siswa A (Kelas 8A) | `siswa@belajaryuk.id` | `password123` | Membaca daftar tugas & unduh lampiran |
-| **Admin** | Admin Ganteng | `adminganteng123@gmail.com` | `admin123` | Akses panel administrasi |
-
-
-> **Catatan Autentikasi:** Sistem juga mendukung **Google OAuth (Single Sign-On)** menggunakan akun Google yang terdaftar.
+| No | NIM | Nama Pengembang | Modul Tanggung Jawab | Product Backlog Items (PBI) |
+|:---:|:---:|:---|:---|:---|
+| 1 | **102022400230** | **Tiara Nurul Islami** | **Manajemen Pengguna** | • **PBI-01:** Data Siswa<br>• **PBI-02:** Profil Pengajar<br>• **PBI-03:** Bidang Keahlian Pengajar<br>• **INF-02:** Tata Kelola Peran & Hak Akses |
+| 2 | **102022400319** | **Ramdani Cahyo Bagaskara** | **Data Induk Akademik** | • **PBI-04:** Jenjang Pendidikan (SD, SMP, SMA)<br>• **PBI-05:** Mata Pelajaran<br>• **PBI-06:** Kelas Pembelajaran & Anggota |
+| 3 | **102022400285** | **Muhammad Manhal Syariffudin** | **Konten Pembelajaran** | • **PBI-07:** Materi Belajar (PDF, Video, Teks)<br>• **PBI-08:** Bab dan Topik<br>• **PBI-09:** Bank Soal & Kunci Jawaban |
+| 4 | **102022400251** | **Bayu Samudera** | **Penugasan & Evaluasi** | • **PBI-10:** Membuat & Mengelola Tugas<br>• **PBI-11:** Pengumpulan Jawaban Tugas<br>• **PBI-12:** Kuis Daring & Ujian |
+| 5 | **102022400280** | **Hans Dhika Slamet** | **Penilaian & Pemantauan** | • **PBI-13:** Nilai Siswa & Rekapitulasi<br>• **PBI-14:** Absensi & Presensi Pertemuan<br>• **PBI-15:** Catatan Perkembangan Belajar |
+| 6 | **102022400033** | **Ahmad Dzakki Nafiis Naaaifah** | **Interaksi & Konsultasi** | • **PBI-16:** Forum Diskusi Publik Kelas<br>• **PBI-17:** Percakapan Pribadi Siswa-Pengajar<br>• **PBI-18:** Penjadwalan Bimbingan / Konsultasi |
+| 7 | **102022430021** | **M Zacky Dhaffary** | **Informasi Publik & Evaluasi** | • **PBI-19:** Manajemen Pengumuman<br>• **PBI-20:** Informasi Beasiswa & Program<br>• **PBI-21:** Testimoni, Rating & Moderasi<br>• **INF-01:** Autentikasi, Sesi & Google OAuth |
 
 ---
 
-## Panduan Instalasi & Menjalankan Proyek
+##  Karakteristik Pengguna & Hak Akses
 
-### 1. Kloning Repositori & Masuk ke Branch
-```bash
-git clone https://github.com/SI4808-PPL-B-A/BelajarYuk.git
-cd BelajarYuk
-git checkout BAYU
 ```
-
-### 2. Install Dependensi PHP
-```bash
-composer install
+              ┌────────────────────────────────────────────────────────┐
+              │                   Aplikasi BelajarYuk                  │
+              └───────────────────────────┬────────────────────────────┘
+                                          │
+            ┌─────────────────────────────┼────────────────────────────┐
+            ▼                             ▼                            ▼
+      ┌───────────┐                 ┌───────────┐                ┌───────────┐
+      │   ADMIN   │                 │  PENGAJAR │                │   SISWA   │
+      └─────┬─────┘                 └─────┬─────┘                └─────┬─────┘
+            │                             │                            │
+   • Kelola Akun & Siswa          • Kelola Kelas & Anggota     • Akses Materi Belajar
+   • Kelola Profil & Keahlian     • Unggah Materi & Bab/Topik  • Kerjakan Tugas & Kuis
+   • Kelola Jenjang & Mapel       • Bank Soal & Kunci Jawaban  • Lihat Nilai & Presensi
+   • Kelola Pengumuman            • Buat Tugas & Kuis Daring   • Forum Diskusi Kelas
+   • Kelola Info Beasiswa         • Input Nilai & Absensi      • Chat Privat ke Pengajar
+   • Moderasi Testimoni & Audit   • Balas Diskusi & Bimbingan  • Ajukan Jadwal Bimbingan
 ```
-
-### 3. Salin Environment & Generate App Key
-```bash
-cp .env.example .env
-php artisan key:generate
-```
-
-### 4. Jalankan Migrasi Database & Seeder
-```bash
-php artisan migrate
-php artisan db:seed --class=UserSeeder
-php artisan db:seed --class=TugasSeeder
-php artisan storage:link
-```
-
-### 5. Jalankan Server Lokal
-```bash
-php artisan serve
-```
-Akses aplikasi melalui browser di: [http://localhost:8000](http://localhost:8000)
 
 ---
 
-## Pengujian Otomatis (Automated Testing)
+##  Arsitektur Sistem & Spesifikasi Teknis
 
-Fitur PBI-10 telah dilengkapi dengan *Automated Feature Tests* menggunakan PHPUnit:
+BelajarYuk mengadopsi arsitektur **Monolithic MVC** dengan framework Laravel yang terbagi menjadi empat lapisan:
+
+1. **User Layer (Client Browser):** Antarmuka responsif pada Desktop, Tablet, dan Smartphone.
+2. **Presentation Layer:** Blade Template Engine + Tailwind CSS / Responsive CSS dengan Alpine.js untuk interaktivitas dinamis.
+3. **Application Layer (Laravel Backend):**
+   - **Autentikasi & Otorisasi:** Laravel Session, Policy/Gate (RBAC), dan Google OAuth (Socialite Stateless).
+   - **Service Layer:** `AutoGradingService` untuk penilaian kuis otomatis, `NotificationService`, dan `SchedulerService`.
+   - **Storage & Upload:** Laravel Filesystem untuk manajemen dokumen (PDF, Word, Gambar, ZIP) batas 10MB.
+4. **Data Layer:** Relational Database Engine (MySQL 8.x / SQLite) yang mengelola 32 entitas basis data terstruktur.
+
+---
+
+##  Panduan Instalasi & Menjalankan Proyek
+
+### Prasyarat Sistem
+- **PHP:** Versi 8.2 atau lebih baru (ekstensi: `pdo_sqlite`, `pdo_mysql`, `mbstring`, `fileinfo`)
+- **Composer:** Versi 2.x
+- **Node.js & NPM:** Versi 18+ *(opsional bila mengompilasi aset)*
+- **Web Server / DB:** Apache/Nginx, MySQL 8 / SQLite
+
+### Langkah-Langkah Instalasi
+
+1. **Kloning Repositori:**
+   ```bash
+   git clone https://github.com/SI4808-PPL-B-A/BelajarYuk.git
+   cd BelajarYuk
+   ```
+
+2. **Install Dependensi Vendor:**
+   ```bash
+   composer install
+   ```
+
+3. **Konfigurasi Environment File:**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   *Pastikan parameter database dan Google OAuth pada `.env` telah disesuaikan:*
+   ```env
+   APP_URL=http://localhost:8000
+   DB_CONNECTION=sqlite
+   
+   GOOGLE_CLIENT_ID=your-google-client-id
+   GOOGLE_CLIENT_SECRET=your-google-client-secret
+   GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
+   ```
+
+4. **Jalankan Migrasi Database & Seeder:**
+   ```bash
+   php artisan migrate
+   php artisan db:seed --class=UserSeeder
+   php artisan db:seed --class=TugasSeeder
+   php artisan storage:link
+   ```
+
+5. **Jalankan Aplikasi:**
+   ```bash
+   php artisan serve
+   ```
+   Buka peramban pada alamat: [http://localhost:8000](http://localhost:8000)
+
+---
+
+##  Kredensial Uji Coba (Ready to Test)
+
+Aplikasi telah dilengkapi seeder data awal untuk pengujian instan:
+
+| Peran (Role) | Nama Pengguna | Alamat Email | Kata Sandi | Dashboard Default |
+|:---|:---|:---|:---:|:---|
+| **Pengajar** | Bayu Samudera | `bayusamudera403@gmail.com` | `password123` | `/dashboard/pengajar` |
+| **Pengajar** | Guru BelajarYuk | `guru@belajaryuk.id` | `password123` | `/dashboard/pengajar` |
+| **Siswa** | Siswa A (Kelas 8A) | `siswa@belajaryuk.id` | `password123` | `/dashboard/siswa` |
+| **Admin** | Admin Ganteng | `adminganteng123@gmail.com` | `admin123` | `/dashboard/admin` |
+
+*(Pengguna juga dapat masuk langsung menggunakan **Google OAuth / SSO**)*.
+
+---
+
+##  Pengujian Perangkat Lunak (Automated Testing)
+
+Pengujian unit dan integrasi fitur dibangun menggunakan **PHPUnit**:
 
 ```bash
+# Menjalankan seluruh test suite
+php artisan test
+
+# Menjalankan test modul penugasan (PBI-10)
 php artisan test --filter=Pbi10TugasTest
 ```
 
-### Skenario Pengujian yang Lulus (100% Green):
-- `✓ pengajar bisa melihat daftar tugas yang dibuatnya`
-- `✓ pengajar bisa membuat tugas baru`
-- `✓ pengajar bisa mengubah informasi tugas`
-- `✓ pengajar bisa memperpanjang batas waktu`
-- `✓ pengajar bisa membuka dan menutup tugas`
-- `✓ tugas tidak dihapus jika sudah ada pengumpulan melainkan ditutup`
-- `✓ tugas terhapus jika belum ada pengumpulan`
-- `✓ siswa bisa membaca daftar tugas`
+---
+
+##  Tautan Lampiran Resmi Proyek
+
+-  **Prototipe & Mockup Desain (Figma):** [Figma BelajarYuk Mockup](https://www.figma.com/design/fjkC49nhOchVzngq1p0FqZ/BelajarYuk---Mockup?node-id=0-1&t=Lg9qWRVvJ6eyMBJx-1)
+-  **Repositori Berkas & Dokumen (Google Drive):** [Google Drive Kelompok D](https://drive.google.com/drive/folders/12BE5LSzNAM_LUHQ7YwqCw0vXNBqG7ik2?usp=sharing)
+-  **Video Presentasi Produk:** [YouTube Video Kelompok D](https://youtu.be/tmeJSj-dz4c)
 
 ---
 
-## Struktur Berkas Terkait Modul Penugasan
-
-```text
-BelajarYuk/
-├── app/
-│   ├── Http/Controllers/
-│   │   ├── Auth/
-│   │   │   ├── LoginController.php     # Autentikasi session 3 role
-│   │   │   └── GoogleController.php    # Autentikasi Google OAuth stateless
-│   │   └── TugasController.php         # Controller CRUD PBI-10 Tugas
-│   └── Models/
-│       ├── User.php                    # Model Pengguna & relasi tugas
-│       ├── Tugas.php                   # Model Tugas & relasi pengumpulan
-│       └── PengumpulanTugas.php        # Model Pengumpulan Tugas
-├── database/
-│   ├── migrations/
-│   │   ├── ..._create_tugas_and_pengumpulan_tables.php
-│   │   └── ..._add_lampiran_to_tugas_table.php
-│   └── seeders/
-│       ├── UserSeeder.php              # Seeder 4 user uji coba
-│       └── TugasSeeder.php             # Seeder contoh data tugas PBI-10
-├── resources/views/
-│   └── dashboard/
-│       ├── pengajar.blade.php          # Dashboard Pengajar & UI PBI-10 Tugas
-│       └── siswa.blade.php             # Dashboard Siswa baca tugas
-└── tests/Feature/
-    └── Pbi10TugasTest.php              # Automated test suite PBI-10
-```
-
----
-*BelajarYuk © 2026 - Tim PPL B-A*
+<p align="center">
+  <b>BelajarYuk © 2026</b><br>
+  <i>Kelompok D — Mata Kuliah Proyek Perangkat Lunak (PPL)<br>Program Studi Sistem Informasi, Telkom University</i>
+</p>

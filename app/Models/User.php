@@ -22,9 +22,22 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'google_id',
         'role',
+        'google_id',
     ];
+
+    public function attendances()
+{
+    return $this->hasMany(Attendance::class);
+}
+
+    /**
+     * Relasi ke pengumuman yang dibuat oleh user ini.
+     */
+    public function pengumuman()
+    {
+        return $this->hasMany(Pengumuman::class, 'id_pembuat', 'id');
+    }
 
     /**
      * The attributes that should be hidden for serialization.

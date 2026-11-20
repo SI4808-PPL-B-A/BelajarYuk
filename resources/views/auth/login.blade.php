@@ -82,7 +82,7 @@
       Masuk dengan Google
     </a>
 
-    <p class="footer">Belum punya akun? Hubungi admin.</p>
+    <p class="footer">Belum punya akun? <a href="{{ route('register') }}" class="link">Daftar sekarang</a></p>
   </main>
 </body>
 </html>
