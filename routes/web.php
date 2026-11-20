@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -67,4 +68,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/admin', fn () => redirect()->route('admin.dashboard'))->name('dashboard.admin');
     Route::get('/dashboard/pengajar', fn () => redirect()->route('pengajar.dashboard'))->name('dashboard.pengajar');
     Route::get('/dashboard/siswa', fn () => redirect()->route('siswa.dashboard'))->name('dashboard.siswa');
+
+    // PBI-14: Attendance
+    Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+    Route::post('/attendance/store', [AttendanceController::class, 'store'])->name('attendance.store');
+    Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
 });

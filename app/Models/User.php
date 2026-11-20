@@ -26,6 +26,11 @@ class User extends Authenticatable
         'google_id',
     ];
 
+    public function attendances()
+{
+    return $this->hasMany(Attendance::class);
+}
+
     /**
      * Relasi ke pengumuman yang dibuat oleh user ini.
      */
