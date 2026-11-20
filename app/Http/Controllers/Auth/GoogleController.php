@@ -36,7 +36,7 @@ class GoogleController extends Controller
         Auth::login($user, true);
         request()->session()->regenerate();
 
-        return redirect()->intended(route($this->dashboardRoute($user->role)));
+        return redirect()->route($this->dashboardRoute($user->role));
     }
 
     private function dashboardRoute(string $role): string

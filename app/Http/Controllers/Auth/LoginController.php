@@ -32,7 +32,7 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route($this->dashboardRoute($request->user()->role)));
+        return redirect()->route($this->dashboardRoute($request->user()->role));
     }
 
     private function dashboardRoute(string $role): string
