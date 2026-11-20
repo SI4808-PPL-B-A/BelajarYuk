@@ -79,6 +79,23 @@ class KelasController extends Controller
     }
 
     /**
+     * Ubah status aktif/nonaktif kelas.
+     *
+     * PATCH /kelas/{id}/status
+     */
+    public function toggleStatus(int $id): JsonResponse
+    {
+        $kelas = Kelas::findOrFail($id);
+        $kelas->update(['status_aktif' => !$kelas->status_aktif]);
+        $statusText = $kelas->status_aktif ? 'diaktifkan' : 'dinonaktifkan';
+
+        return response()->json([
+            'message' => "Kelas berhasil {$statusText}.",
+            'data'    => $kelas,
+        ]);
+    }
+
+    /**
      * Nonaktifkan atau hapus kelas sesuai ketentuan sistem.
      * Kelas dengan status aktif akan dinonaktifkan terlebih dahulu.
      *

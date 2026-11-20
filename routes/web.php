@@ -20,6 +20,7 @@ Route::apiResource('mapel', MataPelajaranController::class, [
 ]);
 
 // PBI-06 – Kelas Pembelajaran
+Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus']);
 Route::apiResource('kelas', KelasController::class, [
     'parameters' => ['kelas' => 'id'],
 ]);

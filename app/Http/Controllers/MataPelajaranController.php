@@ -13,9 +13,17 @@ class MataPelajaranController extends Controller
      *
      * GET /mapel
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $mapel = MataPelajaran::with('jenjang')->orderBy('nama')->get();
+        $query = MataPelajaran::with('jenjang')->orderBy('nama');
+
+        if ($request->filled('id_jenjang')) {
+            $query->where('id_jenjang', $request->query('id_jenjang'));
+        } elseif ($request->filled('jenjang')) {
+            $query->where('id_jenjang', $request->query('jenjang'));
+        }
+
+        $mapel = $query->get();
 
         return response()->json($mapel);
     }
