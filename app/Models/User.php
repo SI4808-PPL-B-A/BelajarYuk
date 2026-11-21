@@ -7,11 +7,119 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::created(function (User $user) {
+            if (! Schema::hasTable('pengguna')) {
+                return;
+            }
+
+            $role = $user->role ?: 'siswa';
+
+            if (! DB::table('pengguna')->where('id_pengguna', $user->id)->exists()
+                && ! DB::table('pengguna')->where('email', $user->email)->exists()) {
+                DB::table('pengguna')->insert([
+                    'id_pengguna' => $user->id,
+                    'nama'        => $user->name,
+                    'email'       => $user->email,
+                    'kata_sandi'  => $user->password,
+                    'peran'       => $role,
+                    'dibuat_pada' => now(),
+                ]);
+            }
+
+            if ($role === 'pengajar' && Schema::hasTable('pengajar')
+                && ! DB::table('pengajar')->where('id_pengguna', $user->id)->exists()) {
+                DB::table('pengajar')->insert([
+                    'id_pengajar'         => $user->id,
+                    'id_pengguna'         => $user->id,
+                    'nidn'                => str_pad((string) (102022000000 + $user->id), 12, '0', STR_PAD_LEFT),
+                    'biografi'            => null,
+                    'pendidikan_terakhir' => null,
+                ]);
+            }
+
+            if ($role === 'siswa' && Schema::hasTable('siswa')
+                && ! DB::table('siswa')->where('id_pengguna', $user->id)->exists()) {
+                DB::table('siswa')->insert([
+                    'id_pengguna' => $user->id,
+                    'nis'         => str_pad((string) (2026000000 + $user->id), 10, '0', STR_PAD_LEFT),
+                ]);
+            }
+        });
+    }
+
+    public function getIdPenggunaAttribute(): int
+    {
+        return (int) $this->id;
+    }
+
+    public function getPeranAttribute(): string
+    {
+        return (string) ($this->role ?? 'siswa');
+    }
+
+    public function getNamaAttribute(): string
+    {
+        return (string) $this->name;
+    }
+
+    public function getFotoProfilAttribute(): ?string
+    {
+        if (! Schema::hasTable('pengguna')) {
+            return null;
+        }
+
+        return DB::table('pengguna')->where('id_pengguna', $this->id)->value('foto_profil');
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->peran === 'admin';
+    }
+
+    public function isPengajar(): bool
+    {
+        return $this->peran === 'pengajar';
+    }
+
+    public function isSiswa(): bool
+    {
+        return $this->peran === 'siswa';
+    }
+
+    public function siswa()
+    {
+        return $this->hasOne(Siswa::class, 'id_pengguna', 'id');
+    }
+
+    public function pengajar()
+    {
+        return $this->hasOne(Pengajar::class, 'id_pengguna', 'id');
+    }
+
+    public function notifikasi()
+    {
+        return $this->hasMany(Notifikasi::class, 'id_penerima', 'id');
+    }
+
+    public function logAudit()
+    {
+        return $this->hasMany(LogAudit::class, 'id_pengguna', 'id');
+    }
+
+    public function testimoni()
+    {
+        return $this->hasMany(Testimoni::class, 'id_pengguna', 'id');
+    }
 
     /**
      * The attributes that are mass assignable.

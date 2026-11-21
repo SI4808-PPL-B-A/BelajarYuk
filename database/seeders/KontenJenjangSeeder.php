@@ -73,23 +73,6 @@ class KontenJenjangSeeder extends Seeder
                 }
             }
         }
-
-        // Slot bimbingan dibuka pengajar; siswa hanya memilih, tidak menentukan status.
-        foreach ([
-            ['sari@belajaryuk.test', 'Bimbingan mengerjakan tugas barisan', 1, '19:00', 3],
-            ['sari@belajaryuk.test', 'Diskusi persiapan kuis statistika', 3, '15:30', 2],
-            ['bimo@belajaryuk.test', 'Konsultasi laporan praktikum', 2, '10:00', 4],
-            ['bimo@belajaryuk.test', 'Slot yang sudah lewat', -1, '13:00', 1],
-        ] as [$email, $topik, $hari, $jam, $kuota]) {
-            $waktu = now()->addDays($hari)->setTime(...array_map('intval', explode(':', $jam)));
-            $slot = ['id_pengajar' => $pengajar[$email], 'slot_waktu' => $waktu->toDateTimeString(), 'topik' => $topik];
-            if (DB::table('slot_bimbingan')->where($slot)->exists()) {
-                continue;
-            }
-            DB::table('slot_bimbingan')->insert($slot + [
-                'kuota' => $kuota, 'status' => $hari > 0 ? 'terbuka' : 'terkunci', 'dibuat_pada' => now(),
-            ]);
-        }
     }
 
     /** Cari baris dari kunci pencariannya; bila belum ada, buat dan kembalikan id-nya. */

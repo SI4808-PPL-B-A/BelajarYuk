@@ -39,7 +39,7 @@
       <div class="text-3xl font-black mt-2">{{ \App\Models\User::count() }}</div>
       <div class="text-xs text-gray-600 mt-1">Admin, Pengajar, & Siswa terdaftar</div>
       <a href="{{ route('admin.pengguna.index') }}" class="inline-block mt-4 text-xs font-bold underline hover:text-blue-600">
-        Kelola Siswa & Pengajar (PBI-01, 02, 03) &rarr;
+        Kelola Siswa &amp; Pengajar (PBI-01, 02) &rarr;
       </a>
     </div>
 

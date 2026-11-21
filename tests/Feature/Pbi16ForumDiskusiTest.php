@@ -41,7 +41,7 @@ class Pbi16ForumDiskusiTest extends TestCase
         $this->assertDatabaseHas('topik_diskusi', [
             'id_pembuat' => $siswa->id,
             'judul' => 'Diskusi Hukum Newton 2',
-            'status' => 'terbuka',
+            'status' => 'buka',
         ]);
     }
 

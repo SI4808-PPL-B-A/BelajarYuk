@@ -43,7 +43,7 @@ class TopikDiskusi extends Model
 
     public function pembuat()
     {
-        return $this->belongsTo(User::class, 'id_pembuat', 'id');
+        return $this->belongsTo(Pengguna::class, 'id_pembuat', 'id_pengguna');
     }
 
     public function balasan()

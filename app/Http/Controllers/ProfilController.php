@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pengguna;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -14,9 +16,18 @@ class ProfilController extends Controller
 {
     private const DIREKTORI = 'uploads/profil';
 
+    private function penggunaAktif(Request $request): Pengguna
+    {
+        $user = $request->user();
+
+        return $user instanceof Pengguna
+            ? $user
+            : Pengguna::findOrFail($user->id_pengguna);
+    }
+
     public function edit(Request $request)
     {
-        $pengguna = $request->user();
+        $pengguna = $this->penggunaAktif($request);
 
         return view('profil.index', [
             'judul' => 'Profil Saya',
@@ -28,7 +39,7 @@ class ProfilController extends Controller
 
     public function update(Request $request)
     {
-        $pengguna = $request->user();
+        $pengguna = $this->penggunaAktif($request);
 
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:150'],
@@ -45,6 +56,11 @@ class ProfilController extends Controller
 
         $pengguna->save();
 
+        User::where('id', $pengguna->id_pengguna)->update([
+            'name' => $pengguna->nama,
+            'email' => $pengguna->email,
+        ]);
+
         $ini = match ($pengguna->peran) {
             'siswa' => $pengguna->siswa,
             'pengajar' => $pengguna->pengajar,
@@ -60,7 +76,7 @@ class ProfilController extends Controller
 
     public function gantiSandi(Request $request)
     {
-        $pengguna = $request->user();
+        $pengguna = $this->penggunaAktif($request);
 
         $data = $request->validate([
             'sandi_lama' => ['required', 'string'],
@@ -71,15 +87,18 @@ class ProfilController extends Controller
             return redirect()->route('profil.edit')->with('gagal', 'Kata sandi lama tidak cocok.');
         }
 
-        $pengguna->kata_sandi = bcrypt($data['sandi_baru']);
+        $hash = bcrypt($data['sandi_baru']);
+        $pengguna->kata_sandi = $hash;
         $pengguna->save();
+
+        User::where('id', $pengguna->id_pengguna)->update(['password' => $hash]);
 
         return redirect()->route('profil.edit')->with('sukses', 'Kata sandi berhasil diganti.');
     }
 
     public function hapusFoto(Request $request)
     {
-        $pengguna = $request->user();
+        $pengguna = $this->penggunaAktif($request);
 
         $this->hapusBerkas($pengguna->foto_profil);
         $pengguna->foto_profil = null;

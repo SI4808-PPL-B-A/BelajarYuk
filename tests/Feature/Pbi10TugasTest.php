@@ -63,7 +63,7 @@ class Pbi10TugasTest extends TestCase
             'judul'   => 'Tugas Baru Matematika',
             'kelas'   => '8B',
             'user_id' => $this->pengajar->id,
-            'status'  => 'aktif',
+            'status'  => 'terbit',
         ]);
     }
 
@@ -85,9 +85,9 @@ class Pbi10TugasTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('tugas', [
-            'id'    => $tugas->id,
-            'judul' => 'Judul Diperbarui',
-            'kelas' => '9A',
+            'id_tugas' => $tugas->id_tugas,
+            'judul'    => 'Judul Diperbarui',
+            'kelas'    => '9A',
         ]);
     }
 
@@ -153,8 +153,8 @@ class Pbi10TugasTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('tugas', [
-            'id'     => $tugas->id,
-            'status' => 'ditutup',
+            'id_tugas' => $tugas->id_tugas,
+            'status'   => 'tutup',
         ]);
     }
 
@@ -172,7 +172,7 @@ class Pbi10TugasTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseMissing('tugas', [
-            'id' => $tugas->id,
+            'id_tugas' => $tugas->id_tugas,
         ]);
     }
 

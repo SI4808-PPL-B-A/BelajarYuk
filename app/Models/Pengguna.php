@@ -16,6 +16,21 @@ class Pengguna extends Authenticatable
 
     protected $authPasswordName = 'kata_sandi';
 
+    public function getIdAttribute(): int
+    {
+        return (int) $this->id_pengguna;
+    }
+
+    public function getRoleAttribute(): string
+    {
+        return (string) $this->peran;
+    }
+
+    public function getNameAttribute(): string
+    {
+        return (string) $this->nama;
+    }
+
     public function isAdmin(): bool
     {
         return $this->peran === 'admin';

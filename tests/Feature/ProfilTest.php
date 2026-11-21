@@ -45,6 +45,13 @@ class ProfilTest extends TestCase
         return Pengguna::where('email', $surel)->firstOrFail();
     }
 
+    private function fakePng(string $nama): UploadedFile
+    {
+        $png1x1 = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+
+        return UploadedFile::fake()->createWithContent($nama, $png1x1);
+    }
+
     public function test_siswa_mengubah_data_diri_dan_unggah_foto(): void
     {
         $siswa = $this->akun('nadia@belajaryuk.test');
@@ -56,7 +63,7 @@ class ProfilTest extends TestCase
             'email' => 'nadia@belajaryuk.test',
             'tanggal_lahir' => '2007-05-16',
             'alamat' => 'Jalan Cikutra 12',
-            'foto' => UploadedFile::fake()->image('nadia.png', 200, 200),
+            'foto' => $this->fakePng('nadia.png'),
         ])->assertRedirect('/profil')->assertSessionHas('sukses');
 
         $siswa->refresh();
@@ -80,7 +87,7 @@ class ProfilTest extends TestCase
             'email' => $pengajar->email,
             'biografi' => 'Mengajar jaringan dan basis data.',
             'pendidikan_terakhir' => 'S-2 Ilmu Komputer',
-            'foto' => UploadedFile::fake()->image('sari.png'),
+            'foto' => $this->fakePng('sari.png'),
         ])->assertRedirect('/profil');
 
         $pengajar->refresh();

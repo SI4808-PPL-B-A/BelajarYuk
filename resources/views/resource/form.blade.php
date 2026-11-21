@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @php
-    $s = $res['slug'];
+    $s = $res['route_prefix'] ?? $res['slug'];
     $baru = is_null($row);
     $adaBerkas = collect($medan ?? $res['fields'])->contains(fn ($f) => ($f['type'] ?? '') === 'file');
 @endphp
@@ -21,6 +21,7 @@
     <form class="panel panel-form" method="post" enctype="multipart/form-data"
           action="{{ $baru ? route($s.'.store') : route($s.'.update', $row->{$row->getKeyName()}) }}">
         @csrf
+        <input type="hidden" name="_resource" value="1">
         @unless($baru) @method('PUT') @endunless
 
         <div class="form-kepala">

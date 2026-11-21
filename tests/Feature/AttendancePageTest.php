@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AttendancePageTest extends TestCase
 {
+    use RefreshDatabase;
     public function test_attendance_page_loads(): void
     {
         $response = $this->get('/attendance');

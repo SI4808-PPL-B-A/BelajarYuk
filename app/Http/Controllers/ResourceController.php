@@ -462,7 +462,7 @@ class ResourceController extends Controller
         $this->audit($row, 'buat');
         $this->notifikasi($res, $row);
 
-        return redirect()->route($res['slug'].'.show', $row->{$this->pk($res)})
+        return redirect()->route(($res['route_prefix'] ?? $res['slug']).'.show', $row->{$this->pk($res)})
             ->with('sukses', $res['satu'].' berhasil dibuat.');
     }
 
@@ -591,7 +591,7 @@ class ResourceController extends Controller
 
         $this->audit($row, $sebagian ? 'ubah_sebagian' : 'ubah');
 
-        return redirect()->route($res['slug'].'.show', $id)->with('sukses', $sebagian
+        return redirect()->route(($res['route_prefix'] ?? $res['slug']).'.show', $id)->with('sukses', $sebagian
             ? 'Sebagian data berhasil diperbarui.'
             : 'Seluruh data berhasil diperbarui.');
     }
@@ -618,7 +618,7 @@ class ResourceController extends Controller
         }
         $row->delete();
 
-        return redirect()->route($res['slug'].'.index')
+        return redirect()->route(($res['route_prefix'] ?? $res['slug']).'.index')
             ->with('sukses', $res['satu'].' berhasil dihapus.');
     }
 

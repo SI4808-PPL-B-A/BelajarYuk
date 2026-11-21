@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\JenjangPendidikan;
-use App\Models\KeahlianPengajar;
 use App\Models\Pengajar;
 use App\Models\Pengguna;
 use App\Models\Siswa;
@@ -18,14 +17,12 @@ class PenggunaController extends Controller
     public function index(): View
     {
         $siswaList = Siswa::with(['pengguna', 'jenjang'])->get();
-        $pengajarList = Pengajar::with(['pengguna', 'keahlian'])->get();
-        $keahlianList = KeahlianPengajar::with('pengajar.pengguna')->get();
+        $pengajarList = Pengajar::with('pengguna')->get();
         $jenjangList = JenjangPendidikan::orderBy('urutan')->get();
 
         return view('admin.pengguna.index', compact(
             'siswaList',
             'pengajarList',
-            'keahlianList',
             'jenjangList'
         ));
     }
@@ -43,7 +40,6 @@ class PenggunaController extends Controller
         ]);
 
         DB::transaction(function () use ($validated) {
-            // Create user
             $user = User::create([
                 'name'     => $validated['nama'],
                 'email'    => $validated['email'],
@@ -51,25 +47,18 @@ class PenggunaController extends Controller
                 'role'     => 'siswa',
             ]);
 
-            // Sync with pengguna table
-            $pengguna = Pengguna::create([
-                'nama'       => $validated['nama'],
-                'email'      => $validated['email'],
-                'kata_sandi' => Hash::make($validated['password']),
-                'peran'      => 'siswa',
-            ]);
-
-            // Create Siswa profile
-            Siswa::create([
-                'id_pengguna'   => $pengguna->id_pengguna,
-                'nis'           => $validated['nis'],
-                'id_jenjang'    => $validated['id_jenjang'] ?? null,
-                'tanggal_lahir' => $validated['tanggal_lahir'] ?? null,
-                'alamat'        => $validated['alamat'] ?? null,
-            ]);
+            Siswa::updateOrCreate(
+                ['id_pengguna' => $user->id],
+                [
+                    'nis'           => $validated['nis'],
+                    'id_jenjang'    => $validated['id_jenjang'] ?? null,
+                    'tanggal_lahir' => $validated['tanggal_lahir'] ?? null,
+                    'alamat'        => $validated['alamat'] ?? null,
+                ]
+            );
         });
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Data siswa (PBI-01) berhasil ditambahkan.');
+        return redirect()->route('admin.pengguna.index')->with('success', 'Data siswa berhasil ditambahkan.');
     }
 
     public function storePengajar(Request $request)
@@ -81,7 +70,6 @@ class PenggunaController extends Controller
             'nidn'                => ['required', 'string', 'max:20', 'unique:pengajar,nidn'],
             'pendidikan_terakhir' => ['nullable', 'string', 'max:100'],
             'biografi'            => ['nullable', 'string', 'max:500'],
-            'keahlian_ids'        => ['nullable', 'array'],
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -92,39 +80,17 @@ class PenggunaController extends Controller
                 'role'     => 'pengajar',
             ]);
 
-            $pengguna = Pengguna::create([
-                'nama'       => $validated['nama'],
-                'email'      => $validated['email'],
-                'kata_sandi' => Hash::make($validated['password']),
-                'peran'      => 'pengajar',
-            ]);
-
-            $pengajar = Pengajar::create([
-                'id_pengguna'         => $pengguna->id_pengguna,
-                'nidn'                => $validated['nidn'],
-                'biografi'            => $validated['biografi'] ?? null,
-                'pendidikan_terakhir' => $validated['pendidikan_terakhir'] ?? null,
-            ]);
-
-            if (!empty($validated['keahlian_ids'])) {
-                $pengajar->keahlian()->sync($validated['keahlian_ids']);
-            }
+            Pengajar::updateOrCreate(
+                ['id_pengguna' => $user->id],
+                [
+                    'nidn'                => $validated['nidn'],
+                    'biografi'            => $validated['biografi'] ?? null,
+                    'pendidikan_terakhir' => $validated['pendidikan_terakhir'] ?? null,
+                ]
+            );
         });
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Profil pengajar (PBI-02) berhasil ditambahkan.');
-    }
-
-    public function storeKeahlian(Request $request)
-    {
-        $validated = $request->validate([
-            'kode'        => ['required', 'string', 'min:3', 'max:20', 'unique:keahlian_pengajar,kode'],
-            'nama_bidang' => ['required', 'string', 'max:150'],
-            'deskripsi'   => ['nullable', 'string', 'max:500'],
-        ]);
-
-        KeahlianPengajar::create($validated);
-
-        return redirect()->route('admin.pengguna.index')->with('success', 'Bidang keahlian pengajar (PBI-03) berhasil ditambahkan.');
+        return redirect()->route('admin.pengguna.index')->with('success', 'Profil pengajar berhasil ditambahkan.');
     }
 
     public function destroySiswa($id)
@@ -148,7 +114,6 @@ class PenggunaController extends Controller
     {
         $pengajar = Pengajar::findOrFail($id);
         $idPengguna = $pengajar->id_pengguna;
-        $pengajar->keahlian()->detach();
         $pengajar->delete();
 
         if ($idPengguna) {
@@ -160,14 +125,5 @@ class PenggunaController extends Controller
         }
 
         return redirect()->route('admin.pengguna.index')->with('success', 'Data pengajar berhasil dihapus.');
-    }
-
-    public function destroyKeahlian($id)
-    {
-        $keahlian = KeahlianPengajar::findOrFail($id);
-        $keahlian->pengajar()->detach();
-        $keahlian->delete();
-
-        return redirect()->route('admin.pengguna.index')->with('success', 'Bidang keahlian berhasil dihapus.');
     }
 }

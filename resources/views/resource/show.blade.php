@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @php
-    $s = $res['slug'];
+    $s = $res['route_prefix'] ?? $res['slug'];
     $pk = $row->getKeyName();
     $id = $row->{$pk};
     $kolom = App\Support\Tampilan::kolomDaftar($res);

@@ -2,323 +2,358 @@
 
 namespace Database\Seeders;
 
-use App\Models\Attendance;
-use App\Models\JenjangPendidikan;
-use App\Models\Kelas;
-use App\Models\MataPelajaran;
-use App\Models\Pengumuman;
-use App\Models\TopikDiskusi;
-use App\Models\Tugas;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Data contoh Sprint 1 (INF-01, INF-02, PBI-01, 02, 04, 05, 06, 07, 08, 10, 14, 16, 19).
+ *
+ * Password semua akun demo: password
+ */
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // -------------------------------------------------------------
-        // 1. Akun Pengguna Utama (INF-01: Admin, Pengajar, Siswa)
-        // -------------------------------------------------------------
-        $admin = User::firstOrCreate(
-            ['email' => 'admin@belajaryuk.com'],
-            [
-                'name'     => 'Admin BelajarYuk',
-                'password' => Hash::make('password'),
-                'role'     => 'admin',
-            ]
-        );
+        $sandi = Hash::make('password');
 
-        $pengajar = User::firstOrCreate(
-            ['email' => 'pengajar@belajaryuk.com'],
-            [
-                'name'     => 'Budi Santoso, M.Pd.',
-                'password' => Hash::make('password'),
-                'role'     => 'pengajar',
-            ]
-        );
-
-        $siswa = User::firstOrCreate(
-            ['email' => 'siswa@belajaryuk.com'],
-            [
-                'name'     => 'Zacky Siswa Teladan',
-                'password' => Hash::make('password'),
-                'role'     => 'siswa',
-            ]
-        );
-
-        // Sinkronisasi ke tabel entitas relational (pengguna, pengajar, siswa)
-        if (Schema::hasTable('pengguna')) {
-            $userList = [$admin, $pengajar, $siswa];
-            foreach ($userList as $u) {
-                DB::table('pengguna')->updateOrInsert(
-                    ['id_pengguna' => $u->id],
-                    [
-                        'nama'        => $u->name,
-                        'email'       => $u->email,
-                        'kata_sandi'  => $u->password,
-                        'peran'       => $u->role,
-                        'dibuat_pada' => now(),
-                    ]
-                );
-            }
-
-            if (Schema::hasTable('pengajar')) {
-                DB::table('pengajar')->updateOrInsert(
-                    ['id_pengajar' => $pengajar->id],
-                    [
-                        'id_pengguna'         => $pengajar->id,
-                        'nidn'                => '1020220001',
-                        'biografi'            => 'Tutor Pengajar Matematika & Sains',
-                        'pendidikan_terakhir' => 'S1 Pendidikan Matematika',
-                    ]
-                );
-
-                if (Schema::hasTable('keahlian_pengajar')) {
-                    $k1 = DB::table('keahlian_pengajar')->updateOrInsert(
-                        ['kode' => 'KHL-MTK'],
-                        ['nama_bidang' => 'Aljabar & Kalkulus Dasar', 'deskripsi' => 'Penguasaan materi konsep aljabar linear dan kalkulus dasar.']
-                    );
-                    $idK1 = DB::table('keahlian_pengajar')->where('kode', 'KHL-MTK')->value('id_keahlian');
-                    if (Schema::hasTable('pengajar_keahlian') && $idK1) {
-                        DB::table('pengajar_keahlian')->updateOrInsert(
-                            ['id_pengajar' => $pengajar->id, 'id_keahlian' => $idK1],
-                            []
-                        );
-                    }
-                }
-            }
-
-            if (Schema::hasTable('siswa')) {
-                DB::table('siswa')->updateOrInsert(
-                    ['id_pengguna' => $siswa->id],
-                    [
-                        'nis' => 'NIS00001',
-                    ]
-                );
-            }
-        }
-
-        // -------------------------------------------------------------
-        // 2. Data Induk Akademik (PBI-04, PBI-05, PBI-06 - Bagas)
-        // -------------------------------------------------------------
-        $sd = JenjangPendidikan::firstOrCreate(
-            ['nama' => 'SD'],
-            ['deskripsi' => 'Kelas 1 sampai 6 Sekolah Dasar', 'urutan' => 1]
-        );
-
-        $smp = JenjangPendidikan::firstOrCreate(
-            ['nama' => 'SMP'],
-            ['deskripsi' => 'Kelas 7 sampai 9 Sekolah Menengah Pertama', 'urutan' => 2]
-        );
-
-        $sma = JenjangPendidikan::firstOrCreate(
-            ['nama' => 'SMA'],
-            ['deskripsi' => 'Kelas 10 sampai 12 Sekolah Menengah Atas', 'urutan' => 3]
-        );
-
-        $mtk = MataPelajaran::firstOrCreate(
-            ['kode' => 'MTK-SMP'],
-            ['nama' => 'Matematika SMP', 'id_jenjang' => $smp->id_jenjang]
-        );
-
-        $ipa = MataPelajaran::firstOrCreate(
-            ['kode' => 'IPA-SD'],
-            ['nama' => 'Ilmu Pengetahuan Alam', 'id_jenjang' => $sd->id_jenjang]
-        );
-
-        $bing = MataPelajaran::firstOrCreate(
-            ['kode' => 'ING-SMA'],
-            ['nama' => 'Bahasa Inggris', 'id_jenjang' => $sma->id_jenjang]
-        );
-
-        $kelas8A = Kelas::firstOrCreate(
-            ['nama' => 'Matematika SMP 8A'],
-            [
-                'id_mapel'     => $mtk->id_mapel,
-                'id_pengajar'  => $pengajar->id,
-                'tahun_ajaran' => '2026-2027',
-                'kuota'        => 30,
-                'status_aktif' => true,
-            ]
-        );
-
-        Kelas::firstOrCreate(
-            ['nama' => 'Matematika SMP 8B'],
-            [
-                'id_mapel'     => $mtk->id_mapel,
-                'id_pengajar'  => $pengajar->id,
-                'tahun_ajaran' => '2026-2027',
-                'kuota'        => 30,
-                'status_aktif' => true,
-            ]
-        );
-
-        // -------------------------------------------------------------
-        // 2b. Konten Pembelajaran (PBI-07 & PBI-08 - Manhal)
-        // -------------------------------------------------------------
-        if (Schema::hasTable('bab')) {
-            $bab1 = DB::table('bab')->where('judul', 'Bab 1: Persamaan dan Pertidaksamaan Linear')->first();
-            if (!$bab1) {
-                $idBab1 = DB::table('bab')->insertGetId([
-                    'id_mapel' => $mtk->id_mapel,
-                    'judul'    => 'Bab 1: Persamaan dan Pertidaksamaan Linear',
-                    'urutan'   => 1,
+        // 1. Akun demo utama (disinkronkan ke tabel `users` dan `pengguna` dengan ID identik)
+        $pengguna = [];
+        foreach ([
+            ['Admin Pusat', 'admin@belajaryuk.test', 'admin'],
+            ['Sari Wulandari', 'sari@belajaryuk.test', 'pengajar'],
+            ['Bimo Prasetyo', 'bimo@belajaryuk.test', 'pengajar'],
+            ['Nadia Rahmawati', 'nadia@belajaryuk.test', 'siswa'],
+            ['Rizky Ananda', 'rizky@belajaryuk.test', 'siswa'],
+            ['Tiara Kusuma', 'tiara@belajaryuk.test', 'siswa'],
+            ['Fajar Nugroho', 'fajar@belajaryuk.test', 'siswa'],
+            ['Maya Anggraini', 'maya@belajaryuk.test', 'siswa'],
+            ['Admin BelajarYuk', 'admin@belajaryuk.com', 'admin'],
+            ['Budi Santoso, M.Pd.', 'pengajar@belajaryuk.com', 'pengajar'],
+            ['Zacky Siswa Teladan', 'siswa@belajaryuk.com', 'siswa'],
+        ] as [$nama, $email, $peran]) {
+            $id = DB::table('pengguna')->where('email', $email)->value('id_pengguna');
+            if (! $id) {
+                $id = DB::table('pengguna')->insertGetId([
+                    'nama' => $nama,
+                    'email' => $email,
+                    'kata_sandi' => $sandi,
+                    'peran' => $peran,
+                    'dibuat_pada' => now(),
                 ]);
-
-                if (Schema::hasTable('topik')) {
-                    $idTopik1 = DB::table('topik')->insertGetId([
-                        'id_bab'  => $idBab1,
-                        'judul'   => 'Topik 1.1: Konsep Dasar PLSV',
-                        'urutan'  => 1,
-                    ]);
-
-                    if (Schema::hasTable('materi')) {
-                        DB::table('materi')->insert([
-                            [
-                                'id_topik'    => $idTopik1,
-                                'id_pengajar' => $pengajar->id,
-                                'tipe'        => 'pdf',
-                                'judul'       => 'Modul Panduan Mandiri PLSV.pdf',
-                                'isi_teks'    => 'Modul bacaan dan latihan mandiri mengenai persamaan linear satu variabel.',
-                                'tautan'      => null,
-                                'path_berkas' => 'materi/contoh-plsv.pdf',
-                                'unggah_pada' => now()->toDateTimeString(),
-                            ],
-                            [
-                                'id_topik'    => $idTopik1,
-                                'id_pengajar' => $pengajar->id,
-                                'tipe'        => 'video',
-                                'judul'       => 'Video Pembahasan Trik Cepat Aljabar',
-                                'isi_teks'    => 'Video rekaman konsep pindah ruas aljabar.',
-                                'tautan'      => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-                                'path_berkas' => null,
-                                'unggah_pada' => now()->toDateTimeString(),
-                            ],
-                        ]);
-                    }
-                }
             }
-        }
+            $pengguna[$email] = $id;
 
-        // -------------------------------------------------------------
-        // 3. Pengumuman Resmi (PBI-19 - Zacky)
-        // -------------------------------------------------------------
-        Pengumuman::firstOrCreate(
-            ['judul' => 'Libur Akhir Pekan'],
-            [
-                'id_pembuat'     => $admin->id,
-                'isi'            => "Diberitahukan kepada seluruh siswa dan pengajar bahwa kegiatan bimbingan belajar diliburkan pada hari Sabtu dan Minggu.",
-                'tanggal_tayang' => now()->subDays(2),
-                'peran_sasaran'  => 'semua',
-                'status'         => 'tayang',
-            ]
-        );
-
-        Pengumuman::firstOrCreate(
-            ['judul' => 'Jadwal Ujian Tengah Semester'],
-            [
-                'id_pembuat'     => $admin->id,
-                'isi'            => "Jadwal pelaksanaan kuis dan evaluasi berkala dapat dilihat pada menu kuis masing-masing kelas mulai pekan depan.",
-                'tanggal_tayang' => now()->subHours(5),
-                'peran_sasaran'  => 'siswa',
-                'status'         => 'tayang',
-            ]
-        );
-
-        Pengumuman::firstOrCreate(
-            ['judul' => 'Koordinasi Kurikulum Baru Pengajar'],
-            [
-                'id_pembuat'     => $admin->id,
-                'isi'            => "Seluruh pengajar diharap mengunggah modul dan bank soal terbaru untuk semester genap di menu Konten.",
-                'tanggal_tayang' => now()->subHours(3),
-                'peran_sasaran'  => 'pengajar',
-                'status'         => 'tayang',
-            ]
-        );
-
-        // -------------------------------------------------------------
-        // 4. Manajemen Tugas (PBI-10 - Bayu)
-        // -------------------------------------------------------------
-        if (Schema::hasTable('tugas')) {
-            Tugas::firstOrCreate(
-                ['judul' => 'Latihan Aljabar Bab 2'],
-                [
-                    'user_id'     => $pengajar->id,
-                    'deskripsi'   => 'Kerjakan soal latihan 1 sampai 10 di buku paket Matematika hal 45.',
-                    'kelas'       => '8A',
-                    'batas_waktu' => now()->addDays(3)->setTime(23, 59),
-                    'status'      => 'aktif',
-                ]
-            );
-
-            Tugas::firstOrCreate(
-                ['judul' => 'Tugas Mandiri Persamaan Linier'],
-                [
-                    'user_id'     => $pengajar->id,
-                    'deskripsi'   => 'Selesaikan tugas mandiri dan kumpulkan tepat waktu sebelum batas akhir.',
-                    'kelas'       => '8A',
-                    'batas_waktu' => now()->addDays(5)->setTime(17, 0),
-                    'status'      => 'aktif',
-                ]
-            );
-        }
-
-        // -------------------------------------------------------------
-        // 5. Presensi Kehadiran (PBI-14 - Hans)
-        // -------------------------------------------------------------
-        if (Schema::hasTable('attendances')) {
-            Attendance::firstOrCreate(
-                ['user_id' => $siswa->id, 'date' => now()->toDateString()],
-                [
-                    'clock_in'  => '08:00:00',
-                    'clock_out' => '10:00:00',
-                    'status'    => 'Hadir',
-                    'notes'     => 'Pertemuan 1 - Pembukaan Kelas Matematika',
-                ]
-            );
-
-            Attendance::firstOrCreate(
-                ['user_id' => $pengajar->id, 'date' => now()->toDateString()],
-                [
-                    'clock_in'  => '07:45:00',
-                    'clock_out' => '10:15:00',
-                    'status'    => 'Hadir',
-                    'notes'     => 'Pengajar Kelas 8A',
-                ]
-            );
-        }
-
-        // -------------------------------------------------------------
-        // 6. Forum Diskusi Publik (PBI-16 - Dzakki)
-        // -------------------------------------------------------------
-        if (Schema::hasTable('topik_diskusi')) {
-            $topik = TopikDiskusi::firstOrCreate(
-                ['judul' => 'Cara Cepat Menyelesaikan Persamaan Kuadrat'],
-                [
-                    'id_pembuat'  => $siswa->id,
-                    'id_kelas'    => $kelas8A->id_kelas,
-                    'isi'         => 'Halo teman-teman dan Pak Guru, apakah ada tips atau trik rumus cepat memfaktorkan persamaan kuadrat jika koefisien a lebih dari 1?',
-                    'status'      => 'terbuka',
-                    'dibuat_pada' => now()->subHours(4),
-                ]
-            );
-
-            if (Schema::hasTable('balasan_diskusi')) {
-                DB::table('balasan_diskusi')->updateOrInsert(
-                    ['id_topik_diskusi' => $topik->id_topik_diskusi, 'id_penulis' => $pengajar->id],
+            if (Schema::hasTable('users')) {
+                DB::table('users')->updateOrInsert(
+                    ['id' => $id],
                     [
-                        'isi'               => 'Bagus sekali pertanyaannya Zacky. Gunakan metode ac: kalikan koefisien a dan c, lalu cari dua bilangan yang hasil kalinya ac dan jumlahnya b.',
-                        'diterima_sebagai_jawaban_utama' => true,
-                        'dibuat_pada'       => now()->subHours(2),
+                        'name' => $nama,
+                        'email' => $email,
+                        'password' => $sandi,
+                        'role' => $peran,
+                        'created_at' => now(),
+                        'updated_at' => now(),
                     ]
                 );
             }
         }
+
+        // 2. Jenjang Pendidikan (PBI-04)
+        foreach ([
+            ['Sekolah Dasar', 'Jenjang pendidikan dasar sembilan tahun tahap pertama.', 1],
+            ['Sekolah Menengah Pertama', 'Jenjang lanjutan dari sekolah dasar.', 2],
+            ['Sekolah Menengah Atas', 'Jenjang akhir pendidikan menengah.', 3],
+        ] as [$nama, $deskripsi, $urutan]) {
+            if (! DB::table('jenjang_pendidikan')->where('nama', $nama)->exists()) {
+                DB::table('jenjang_pendidikan')->insert(compact('nama', 'deskripsi', 'urutan'));
+            }
+        }
+        $jenjang = DB::table('jenjang_pendidikan')->pluck('id_jenjang', 'nama');
+
+        // 3. Mata Pelajaran (PBI-05)
+        foreach ([
+            ['MTK-SMA', 'Matematika', 'Sekolah Menengah Atas'],
+            ['BIOSMA', 'Biologi', 'Sekolah Menengah Atas'],
+            ['BING-SMA', 'Bahasa Inggris', 'Sekolah Menengah Atas'],
+            ['MTK-SMP', 'Matematika', 'Sekolah Menengah Pertama'],
+        ] as [$kode, $nama, $jj]) {
+            if (! DB::table('mata_pelajaran')->where('kode', $kode)->exists()) {
+                DB::table('mata_pelajaran')->insert([
+                    'kode' => $kode,
+                    'nama' => $nama,
+                    'id_jenjang' => $jenjang[$jj],
+                ]);
+            }
+        }
+        $mapel = DB::table('mata_pelajaran')->pluck('id_mapel', 'kode');
+
+        // 4. Profil Pengajar (PBI-02)
+        foreach ([
+            ['sari@belajaryuk.test', '198803120001', 'D3 Teknik Informatika', 'Pengajar Matematika dan Pemrograman.'],
+            ['bimo@belajaryuk.test', '199007250002', 'S1 Pendidikan Matematika', 'Pengajar Biologi dan Sains.'],
+            ['pengajar@belajaryuk.com', '199105100003', 'S1 Pendidikan Matematika', 'Tutor Matematika SMP dan SMA.'],
+        ] as [$email, $nidn, $pendidikan, $biografi]) {
+            if (! DB::table('pengajar')->where('id_pengguna', $pengguna[$email])->exists()) {
+                DB::table('pengajar')->insert([
+                    'id_pengajar' => $pengguna[$email],
+                    'id_pengguna' => $pengguna[$email],
+                    'nidn' => $nidn,
+                    'biografi' => $biografi,
+                    'pendidikan_terakhir' => $pendidikan,
+                ]);
+            }
+        }
+        $pengajar = DB::table('pengajar')
+            ->join('pengguna', 'pengguna.id_pengguna', '=', 'pengajar.id_pengguna')
+            ->pluck('pengajar.id_pengajar', 'pengguna.email');
+
+        // 5. Data Siswa (PBI-01)
+        foreach ([
+            ['nadia@belajaryuk.test', '2026100001'],
+            ['rizky@belajaryuk.test', '2026100002'],
+            ['tiara@belajaryuk.test', '2026100003'],
+            ['fajar@belajaryuk.test', '2026100004'],
+            ['maya@belajaryuk.test', '2026100005'],
+            ['siswa@belajaryuk.com', '2026100006'],
+        ] as [$email, $nis]) {
+            if (! DB::table('siswa')->where('id_pengguna', $pengguna[$email])->exists()) {
+                DB::table('siswa')->insert([
+                    'id_pengguna' => $pengguna[$email],
+                    'nis' => $nis,
+                    'id_jenjang' => $jenjang['Sekolah Menengah Atas'],
+                    'tanggal_lahir' => '2008-04-12',
+                    'alamat' => 'Bandung, Jawa Barat',
+                ]);
+            }
+        }
+        $siswa = DB::table('siswa')
+            ->join('pengguna', 'pengguna.id_pengguna', '=', 'siswa.id_pengguna')
+            ->pluck('siswa.id_siswa', 'pengguna.email');
+
+        $siswaUtama = ['nadia@belajaryuk.test', 'rizky@belajaryuk.test', 'tiara@belajaryuk.test', 'fajar@belajaryuk.test', 'maya@belajaryuk.test'];
+
+        // 6. Kelas Pembelajaran (PBI-06)
+        foreach ([
+            ['XII RPL 1 — Matematika', 'MTK-SMA', 'sari@belajaryuk.test', 30],
+            ['XII RPL 1 — Biologi', 'BIOSMA', 'bimo@belajaryuk.test', 30],
+            ['XI RPL 2 — Bahasa Inggris', 'BING-SMA', 'sari@belajaryuk.test', 28],
+            ['Matematika SMP 8A', 'MTK-SMP', 'pengajar@belajaryuk.com', 30],
+        ] as [$nama, $mk, $dosen, $kuota]) {
+            $id = DB::table('kelas')->where('nama', $nama)->value('id_kelas');
+            if (! $id) {
+                $id = DB::table('kelas')->insertGetId([
+                    'nama' => $nama,
+                    'id_mapel' => $mapel[$mk],
+                    'id_pengajar' => $pengajar[$dosen],
+                    'tahun_ajaran' => '2026/2027',
+                    'kuota' => $kuota,
+                    'status_aktif' => true,
+                ]);
+            }
+            if ($dosen === 'pengajar@belajaryuk.com') {
+                DB::table('anggota_kelas')->updateOrInsert(
+                    ['id_kelas' => $id, 'id_siswa' => $siswa['siswa@belajaryuk.com']],
+                    ['bergabung_pada' => now()]
+                );
+            } else {
+                $daftar = array_slice($siswaUtama, 0, $mk === 'BING-SMA' ? 3 : 5);
+                foreach ($daftar as $email) {
+                    DB::table('anggota_kelas')->updateOrInsert(
+                        ['id_kelas' => $id, 'id_siswa' => $siswa[$email]],
+                        ['bergabung_pada' => now()]
+                    );
+                }
+            }
+        }
+        $kelas = DB::table('kelas')->pluck('id_kelas', 'nama');
+
+        // 7. Bab, Topik & Materi Belajar (PBI-07 & PBI-08)
+        foreach ([
+            ['XII RPL 1 — Matematika', 'Barisan dan Deret', ['Barisan Aritmetika', 'Deret Geometri']],
+            ['XII RPL 1 — Biologi', 'Genetika Dasar', ['Pewarisan Sifat', 'Mutasi']],
+        ] as [$namaKelas, $judulBab, $daftarTopik]) {
+            $idMapel = DB::table('kelas')->where('nama', $namaKelas)->value('id_mapel');
+            $idBab = DB::table('bab')->where(['id_mapel' => $idMapel, 'judul' => $judulBab])->value('id_bab');
+            if (! $idBab) {
+                $idBab = DB::table('bab')->insertGetId([
+                    'id_mapel' => $idMapel,
+                    'judul' => $judulBab,
+                    'urutan' => 1,
+                ]);
+            }
+            foreach ($daftarTopik as $i => $judulTopik) {
+                $idTopik = DB::table('topik')->where(['id_bab' => $idBab, 'judul' => $judulTopik])->value('id_topik');
+                if (! $idTopik) {
+                    $idTopik = DB::table('topik')->insertGetId([
+                        'id_bab' => $idBab,
+                        'judul' => $judulTopik,
+                        'urutan' => $i + 1,
+                    ]);
+                }
+                if (! DB::table('materi')->where('id_topik', $idTopik)->exists()) {
+                    DB::table('materi')->insert([
+                        'id_topik' => $idTopik,
+                        'id_pengajar' => DB::table('kelas')->where('nama', $namaKelas)->value('id_pengajar'),
+                        'tipe' => $i % 2 === 0 ? 'pdf' : 'teks',
+                        'judul' => $judulTopik.' — modul belajar',
+                        'isi_teks' => 'Ringkasan materi '.$judulTopik.' beserta contoh soalnya.',
+                        'tautan' => null,
+                        'path_berkas' => 'materi/'.$idTopik.'.pdf',
+                        'unggah_pada' => now()->subDays($i + 1),
+                    ]);
+                }
+            }
+        }
+
+        // 8. Tugas (PBI-10)
+        if (! DB::table('tugas')->where('judul', 'Latihan Barisan dan Deret')->exists()) {
+            DB::table('tugas')->insert([
+                'id_kelas' => $kelas['XII RPL 1 — Matematika'],
+                'id_pengajar' => $pengajar['sari@belajaryuk.test'],
+                'user_id' => $pengguna['sari@belajaryuk.test'],
+                'kelas' => 'XII RPL 1',
+                'judul' => 'Latihan Barisan dan Deret',
+                'deskripsi' => 'Kerjakan soal 1–10 dan kumpulkan sebelum tenggat.',
+                'metode_pengumpulan' => 'berkas',
+                'batas_waktu' => now()->addDays(3),
+                'status' => 'terbit',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        if (! DB::table('tugas')->where('judul', 'Latihan Aljabar Bab 2')->exists()) {
+            DB::table('tugas')->insert([
+                'id_kelas' => $kelas['Matematika SMP 8A'],
+                'id_pengajar' => $pengajar['pengajar@belajaryuk.com'],
+                'user_id' => $pengguna['pengajar@belajaryuk.com'],
+                'kelas' => '8A',
+                'judul' => 'Latihan Aljabar Bab 2',
+                'deskripsi' => 'Kerjakan soal latihan 1 sampai 10 di buku paket Matematika.',
+                'metode_pengumpulan' => 'berkas',
+                'batas_waktu' => now()->addDays(4),
+                'status' => 'terbit',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        // 9. Pencatatan Kehadiran (PBI-14)
+        if (! DB::table('absensi')->exists()) {
+            foreach ($siswaUtama as $i => $email) {
+                DB::table('absensi')->insert([
+                    'id_kelas' => $kelas['XII RPL 1 — Matematika'],
+                    'id_siswa' => $siswa[$email],
+                    'tanggal_pertemuan' => now()->subDays($i + 1)->toDateString(),
+                    'status' => ['hadir', 'hadir', 'izin', 'hadir', 'sakit'][$i % 5],
+                    'keterangan' => null,
+                ]);
+            }
+        }
+
+        if (Schema::hasTable('attendances') && ! DB::table('attendances')->exists()) {
+            DB::table('attendances')->insert([
+                [
+                    'user_id' => $pengguna['siswa@belajaryuk.com'],
+                    'date' => now()->toDateString(),
+                    'clock_in' => '08:00:00',
+                    'clock_out' => '10:00:00',
+                    'status' => 'Hadir',
+                    'notes' => 'Pertemuan 1 - Pembukaan Kelas Matematika',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'user_id' => $pengguna['pengajar@belajaryuk.com'],
+                    'date' => now()->toDateString(),
+                    'clock_in' => '07:45:00',
+                    'clock_out' => '10:15:00',
+                    'status' => 'Hadir',
+                    'notes' => 'Pengajar Kelas 8A',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
+        }
+
+        // 10. Forum Diskusi Publik (PBI-16)
+        if (! DB::table('topik_diskusi')->exists()) {
+            $idForum = DB::table('topik_diskusi')->insertGetId([
+                'id_kelas' => $kelas['XII RPL 1 — Matematika'],
+                'id_pembuat' => $pengguna['tiara@belajaryuk.test'],
+                'judul' => 'Beda rasio pada deret geometri',
+                'isi' => 'Bagaimana menentukan rasio bila hanya diketahui dua suku?',
+                'status' => 'buka',
+                'dibuat_pada' => now()->subHours(6),
+            ]);
+            foreach ([
+                ['sari@belajaryuk.test', 'Bagi suku kedua dengan suku pertama.', true],
+                ['rizky@belajaryuk.test', 'Saya masih bingung kalau sukunya tidak berurutan.', false],
+            ] as [$email, $isi, $utama]) {
+                DB::table('balasan_diskusi')->insert([
+                    'id_topik_diskusi' => $idForum,
+                    'id_penulis' => $pengguna[$email],
+                    'isi' => $isi,
+                    'diterima_sebagai_jawaban_utama' => $utama,
+                    'dibuat_pada' => now()->subHours(3),
+                ]);
+            }
+        }
+
+        // 11. Pengumuman (PBI-19)
+        if (! DB::table('pengumuman')->exists()) {
+            foreach ([
+                ['Jadwal Ujian Akhir Semester ganjil', 'UAS dilaksanakan pada pekan 15. Siswa wajib mencetak kartu ujian.', 'semua', 'tayang'],
+                ['Pembukaan kelas pendampingan baru', 'Pendaftaran kelas pendampingan dibuka sampai akhir bulan.', 'siswa', 'tayang'],
+                ['Rapat koordinasi pengajar', 'Rapat pengajar dilaksanakan daring pada Jumat.', 'pengajar', 'draf'],
+            ] as [$judul, $isi, $sasaran, $status]) {
+                DB::table('pengumuman')->insert([
+                    'id_pembuat' => $pengguna['admin@belajaryuk.test'],
+                    'judul' => $judul,
+                    'isi' => $isi,
+                    'tanggal_tayang' => now(),
+                    'peran_sasaran' => $sasaran,
+                    'status' => $status,
+                ]);
+            }
+        }
+
+        // 12. Notifikasi & Log Audit
+        if (! DB::table('notifikasi')->exists()) {
+            foreach ([
+                ['nadia@belajaryuk.test', 'tugas', 'Tugas baru: Latihan Barisan dan Deret'],
+                ['rizky@belajaryuk.test', 'tugas', 'Tugas baru: Latihan Barisan dan Deret'],
+                ['tiara@belajaryuk.test', 'tugas', 'Tugas baru: Latihan Barisan dan Deret'],
+                ['sari@belajaryuk.test', 'tugas', 'Tugas Latihan Barisan dan Deret telah terbit.'],
+                ['bimo@belajaryuk.test', 'pengumuman', 'Pengumuman baru dari Admin Pusat.'],
+                ['admin@belajaryuk.test', 'pengumuman', 'Ringkasan sistem BelajarYuk Sprint 1 siap dipantau.'],
+                ['admin@belajaryuk.com', 'pengumuman', 'Selamat datang di BelajarYuk!'],
+                ['pengajar@belajaryuk.com', 'tugas', 'Kelas Matematika SMP 8A siap dikelola.'],
+                ['siswa@belajaryuk.com', 'tugas', 'Selamat datang di Kelas Matematika SMP 8A!'],
+            ] as [$email, $tipe, $isi]) {
+                DB::table('notifikasi')->insert([
+                    'id_penerima' => $pengguna[$email],
+                    'tipe' => $tipe,
+                    'isi' => $isi,
+                    'dikirim_pada' => now()->subDay(),
+                    'dibaca_pada' => null,
+                ]);
+            }
+        }
+
+        if (! DB::table('log_audit')->exists()) {
+            DB::table('log_audit')->insert([
+                'id_pengguna' => $pengguna['admin@belajaryuk.test'],
+                'aksi' => 'masuk',
+                'tabel_terdampak' => 'pengguna',
+                'id_baris' => $pengguna['admin@belajaryuk.test'],
+                'waktu' => now(),
+                'alamat_ip' => '127.0.0.1',
+            ]);
+        }
+
+        $this->call(KontenJenjangSeeder::class);
     }
 }

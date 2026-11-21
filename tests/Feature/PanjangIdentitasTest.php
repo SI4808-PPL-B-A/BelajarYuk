@@ -82,19 +82,6 @@ class PanjangIdentitasTest extends TestCase
         $this->assertSame('2026900042', $siswa->refresh()->nis);
     }
 
-    public function test_kode_bidang_keahlian_dibatasi_tiga_sampai_dua_puluh_karakter(): void
-    {
-        $this->actingAs($this->admin)->post('/keahlian', [
-            'kode' => 'TK',
-            'nama_bidang' => 'Teknik Komputer',
-        ])->assertSessionHasErrors('kode');
-
-        $this->assertStringContainsString(
-            'minimal 3 karakter',
-            session('errors')->first('kode')
-        );
-    }
-
     public function test_penghitung_isian_menampilkan_label_asli(): void
     {
         $pengajar = Pengajar::firstOrFail();

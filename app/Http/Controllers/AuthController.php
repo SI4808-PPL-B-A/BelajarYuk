@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pengguna;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * INF-01: registrasi, masuk, keluar, dan pemeliharaan sesi.
@@ -22,19 +24,17 @@ class AuthController extends Controller
             'kata_sandi' => ['required', 'string'],
         ], [], ['email' => 'Email', 'kata_sandi' => 'Kata sandi']);
 
-        $coba = Auth::attempt([
-            'email' => $kredensial['email'],
-            'password' => $kredensial['kata_sandi'],
-        ], $request->boolean('ingat'));
+        $pengguna = Pengguna::where('email', $kredensial['email'])->first();
 
-        if (! $coba) {
+        if (! $pengguna || ! Hash::check($kredensial['kata_sandi'], $pengguna->kata_sandi)) {
             return back()->withInput()->with('gagal', 'Email atau kata sandi tidak cocok.');
         }
 
+        Auth::login($pengguna, $request->boolean('ingat'));
         $request->session()->regenerate();
 
         return redirect()->intended(route('beranda'))
-            ->with('sukses', 'Selamat datang kembali, '.auth()->user()->nama.'.');
+            ->with('sukses', 'Selamat datang kembali, '.$pengguna->nama.'.');
     }
 
     public function keluar(Request $request)
@@ -43,6 +43,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('sukses', 'Sesi Anda telah diakhiri.');
+        return redirect('/masuk')->with('sukses', 'Sesi Anda telah diakhiri.');
     }
 }

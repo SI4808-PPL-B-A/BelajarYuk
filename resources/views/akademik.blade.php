@@ -1,41 +1,11 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>BelajarYuk - Dashboard Akademik</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-    </style>
-</head>
-<body class="bg-gray-50 text-gray-900 min-h-screen">
-    <div class="flex min-h-screen">
-        <!-- Sidebar -->
-        <aside class="w-64 bg-white border-r border-gray-200 p-8 flex flex-col justify-between shrink-0">
-            <div>
-                <a href="{{ url('/') }}" class="text-2xl font-black tracking-tight mb-8 block text-black">BelajarYuk</a>
-                <nav class="space-y-4 text-base">
-                    <a href="{{ url('/') }}" class="block text-gray-500 hover:text-black transition">Dashboard</a>
-                    <a href="{{ url('/akademik') }}" class="block font-bold text-black underline underline-offset-4">Akademik</a>
-                    <a href="{{ url('/admin/pengumuman') }}" class="block text-gray-500 hover:text-black transition">Pengumuman</a>
-                    <a href="{{ url('/attendance') }}" class="block text-gray-500 hover:text-black transition">Presensi</a>
-                    <a href="{{ url('/forum-diskusi') }}" class="block text-gray-500 hover:text-black transition">Forum Diskusi</a>
-                </nav>
-            </div>
-            <div class="text-xs text-gray-400">
-                BelajarYuk &copy; 2026<br>Sprint 1 - Data Induk Akademik
-            </div>
-        </aside>
+@extends('layouts.app')
 
-        <!-- Main Content Area -->
-        <main class="flex-1 p-8 lg:p-12 overflow-y-auto">
-            <div class="max-w-5xl mx-auto space-y-8">
-                <!-- Header / Alert Notification Area -->
-                <div id="alertBox" class="hidden rounded-xl p-4 text-sm font-medium"></div>
+@section('title', 'Data Induk Akademik · BelajarYuk')
+
+@section('content')
+<div class="max-w-5xl mx-auto space-y-8">
+    <!-- Header / Alert Notification Area -->
+    <div id="alertBox" class="hidden rounded-xl p-4 text-sm font-medium"></div>
 
                 <!-- ========================================== -->
                 <!-- PBI-04 Card: Jenjang Pendidikan            -->
@@ -247,9 +217,7 @@
                         </table>
                     </div>
                 </section>
-            </div>
-        </main>
-    </div>
+</div>
 
     <!-- ========================================== -->
     <!-- Modal: Tambah / Ubah Jenjang (PBI-04)       -->
@@ -818,5 +786,4 @@
             alert(`PBI-08 Keanggotaan Siswa (${namaKelas}):\nFitur alokasi pendaftaran siswa ke rombel kelas dijadwalkan pada modul lanjutan keanggotaan kelas.`);
         }
     </script>
-</body>
-</html>
+@endsection

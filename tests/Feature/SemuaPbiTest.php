@@ -114,27 +114,28 @@ class SemuaPbiTest extends TestCase
     public function test_pivot_menautkan_dan_melepas_serta_penjaga_penghapusan(): void
     {
         $admin = $this->akun('admin');
-        $keahlian = \App\Models\KeahlianPengajar::firstOrFail();
-        $pengajar = \App\Models\Pengajar::firstOrFail();
+        $kelas = \App\Models\Kelas::firstOrFail();
+        $siswa = \App\Models\Siswa::firstOrFail();
 
-        \Illuminate\Support\Facades\DB::table('pengajar_keahlian')
-            ->where(['id_keahlian' => $keahlian->id_keahlian, 'id_pengajar' => $pengajar->id_pengajar])->delete();
+        \Illuminate\Support\Facades\DB::table('anggota_kelas')
+            ->where(['id_kelas' => $kelas->id_kelas, 'id_siswa' => $siswa->id_siswa])->delete();
 
-        $this->actingAs($admin)->post("/keahlian/{$keahlian->id_keahlian}/tautan",
-            ['target' => $pengajar->id_pengajar])->assertRedirect();
-        $this->assertTrue(\Illuminate\Support\Facades\DB::table('pengajar_keahlian')
-            ->where(['id_keahlian' => $keahlian->id_keahlian, 'id_pengajar' => $pengajar->id_pengajar])->exists(),
+        $this->actingAs($admin)->post("/kelas/{$kelas->id_kelas}/tautan",
+            ['target' => $siswa->id_siswa])->assertRedirect();
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('anggota_kelas')
+            ->where(['id_kelas' => $kelas->id_kelas, 'id_siswa' => $siswa->id_siswa])->exists(),
             'POST tautan tidak menyimpan baris pivot');
 
-        // PBI-03: keahlian yang masih ditautkan pengajar tidak boleh dihapus.
-        $this->actingAs($admin)->delete("/keahlian/{$keahlian->id_keahlian}")->assertRedirect();
-        $this->assertNotNull(\App\Models\KeahlianPengajar::find($keahlian->id_keahlian),
+        // PBI-04: jenjang yang masih dipakai siswa/mapel tidak boleh dihapus.
+        $jenjang = \App\Models\JenjangPendidikan::firstOrFail();
+        $this->actingAs($admin)->delete("/jenjang/{$jenjang->id_jenjang}")->assertRedirect();
+        $this->assertNotNull(\App\Models\JenjangPendidikan::find($jenjang->id_jenjang),
             'Penghapusan seharusnya ditolak karena masih dipakai');
 
-        $this->actingAs($admin)->delete("/keahlian/{$keahlian->id_keahlian}/tautan",
-            ['target' => $pengajar->id_pengajar])->assertRedirect();
-        $this->assertFalse(\Illuminate\Support\Facades\DB::table('pengajar_keahlian')
-            ->where(['id_keahlian' => $keahlian->id_keahlian, 'id_pengajar' => $pengajar->id_pengajar])->exists(),
+        $this->actingAs($admin)->delete("/kelas/{$kelas->id_kelas}/tautan",
+            ['target' => $siswa->id_siswa])->assertRedirect();
+        $this->assertFalse(\Illuminate\Support\Facades\DB::table('anggota_kelas')
+            ->where(['id_kelas' => $kelas->id_kelas, 'id_siswa' => $siswa->id_siswa])->exists(),
             'DELETE tautan tidak melepas baris pivot');
     }
 
@@ -173,7 +174,7 @@ class SemuaPbiTest extends TestCase
     public function test_cakupan_baris_mengisi_daftar_setiap_peran(): void
     {
         $pengajar = Pengguna::where('email', 'sari@belajaryuk.test')->firstOrFail();
-        foreach (['kelas', 'materi', 'tugas', 'nilai', 'absensi', 'perkembangan', 'pengumpulan', 'testimoni', 'notifikasi'] as $slug) {
+        foreach (['kelas', 'materi', 'tugas', 'absensi', 'notifikasi'] as $slug) {
             $this->assertGreaterThan(
                 0,
                 $this->actingAs($pengajar)->get('/'.$slug)->assertOk()->viewData('rows')->total(),
@@ -182,7 +183,7 @@ class SemuaPbiTest extends TestCase
         }
 
         $siswa = $this->akun('siswa');
-        foreach (['kelas', 'materi', 'tugas', 'nilai', 'absensi', 'perkembangan', 'testimoni', 'notifikasi'] as $slug) {
+        foreach (['kelas', 'materi', 'tugas', 'absensi', 'notifikasi'] as $slug) {
             $this->assertGreaterThan(
                 0,
                 $this->actingAs($siswa)->get('/'.$slug)->assertOk()->viewData('rows')->total(),
@@ -203,15 +204,15 @@ class SemuaPbiTest extends TestCase
         $punyaSaya = $siswa->siswa->id_siswa;
         $milikOrangLain = \App\Models\Siswa::where('id_siswa', '!=', $punyaSaya)->value('id_siswa');
 
-        $this->actingAs($siswa)->get('/nilai')->assertOk();
+        $this->actingAs($siswa)->get('/absensi')->assertOk();
 
-        $idOrangLain = \App\Models\Nilai::where('id_siswa', $milikOrangLain)->value('id_nilai');
+        $idOrangLain = \App\Models\Absensi::where('id_siswa', $milikOrangLain)->value('id_absensi');
         $this->assertNotNull($idOrangLain, 'Data contoh tidak lengkap');
-        $this->actingAs($siswa)->get('/nilai/'.$idOrangLain)->assertNotFound();
+        $this->actingAs($siswa)->get('/absensi/'.$idOrangLain)->assertNotFound();
 
-        $idSaya = \App\Models\Nilai::where('id_siswa', $punyaSaya)->value('id_nilai');
+        $idSaya = \App\Models\Absensi::where('id_siswa', $punyaSaya)->value('id_absensi');
         if ($idSaya) {
-            $this->actingAs($siswa)->get('/nilai/'.$idSaya)->assertOk();
+            $this->actingAs($siswa)->get('/absensi/'.$idSaya)->assertOk();
         }
     }
 

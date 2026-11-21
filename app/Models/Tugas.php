@@ -39,8 +39,46 @@ class Tugas extends Model
             if (empty($tugas->id_pengajar)) {
                 $tugas->id_pengajar = $tugas->user_id ?? auth()->id() ?? 1;
             }
+            if (\Illuminate\Support\Facades\Schema::hasTable('pengajar')
+                && ! \Illuminate\Support\Facades\DB::table('pengajar')->where('id_pengajar', $tugas->id_pengajar)->exists()) {
+                $user = User::find($tugas->id_pengajar);
+                if ($user) {
+                    if (! \Illuminate\Support\Facades\DB::table('pengguna')->where('id_pengguna', $user->id)->exists()) {
+                        \Illuminate\Support\Facades\DB::table('pengguna')->insert([
+                            'id_pengguna' => $user->id,
+                            'nama'        => $user->name,
+                            'email'       => $user->email,
+                            'kata_sandi'  => $user->password,
+                            'peran'       => $user->role ?: 'pengajar',
+                            'dibuat_pada' => now(),
+                        ]);
+                    }
+                    \Illuminate\Support\Facades\DB::table('pengajar')->insert([
+                        'id_pengajar' => $user->id,
+                        'id_pengguna' => $user->id,
+                        'nidn'        => str_pad((string) (102022000000 + $user->id), 12, '0', STR_PAD_LEFT),
+                    ]);
+                }
+            }
             if (empty($tugas->id_kelas)) {
-                $tugas->id_kelas = Kelas::first()?->id_kelas ?? 1;
+                $kelasId = Kelas::first()?->id_kelas;
+                if (! $kelasId) {
+                    $jenjang = JenjangPendidikan::firstOrCreate(['nama' => 'SMP'], ['urutan' => 1]);
+                    $mapel = MataPelajaran::firstOrCreate(
+                        ['kode' => 'UMUM'],
+                        ['nama' => 'Umum', 'id_jenjang' => $jenjang->id_jenjang]
+                    );
+                    $kelas = Kelas::create([
+                        'nama'         => $tugas->kelas ?: 'Kelas Umum',
+                        'id_mapel'     => $mapel->id_mapel,
+                        'id_pengajar'  => $tugas->id_pengajar,
+                        'tahun_ajaran' => '2026/2027',
+                        'kuota'        => 30,
+                        'status_aktif' => true,
+                    ]);
+                    $kelasId = $kelas->id_kelas;
+                }
+                $tugas->id_kelas = $kelasId;
             }
         });
     }

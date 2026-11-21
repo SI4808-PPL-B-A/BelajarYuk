@@ -3,17 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Pengguna;
-use App\Models\SlotBimbingan;
-use App\Models\Tugas;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Mengunci perbaikan yang diminta pengguna: data hanya terlihat pada kelas yang
- * benar, dropdown memakai nama, jam gaya Indonesia 24 jam, cara pengumpulan
- * ditentukan pengajar, dan percakapan ditampilkan sebagai ruang obrolan.
+ * Mengunci perbaikan tampilan Sprint 1: data hanya terlihat pada kelas yang
+ * benar, dropdown memakai nama, jam gaya Indonesia 24 jam, dan sidebar bersih.
  */
 class PerbaikanTampilanTest extends TestCase
 {
@@ -63,10 +59,9 @@ class PerbaikanTampilanTest extends TestCase
         $pengajar = $this->akun('sari@belajaryuk.test');
         $nadia = $this->akun('nadia@belajaryuk.test');
 
-        $form = $this->actingAs($pengajar)->get('/perkembangan/baru');
+        $form = $this->actingAs($pengajar)->get('/absensi/baru');
         $form->assertOk()->assertSee($nadia->nama);
 
-        // NIS tetap kolom data, tetapi tidak dipakai sebagai teks pilihan dropdown.
         $opsi = collect(explode("\n", $form->content()))
             ->filter(fn ($l) => str_contains($l, '<option value='))->implode("\n");
         $this->assertStringNotContainsString($nadia->siswa->nis, $opsi);
@@ -92,92 +87,5 @@ class PerbaikanTampilanTest extends TestCase
 
         $this->assertStringNotContainsString('class="pbi"', $html);
         $this->assertDoesNotMatchRegularExpression('/PBI-\d+|INF-\d+/', $html);
-    }
-
-    public function test_cara_pengumpulan_dari_pengajar_dipaksakan_pada_siswa(): void
-    {
-        $tugas = Tugas::firstOrFail();
-        DB::table('tugas')->where('id_tugas', $tugas->id_tugas)->update(['metode_pengumpulan' => 'ketikan']);
-        $siswa = $this->akun('tiara@belajaryuk.test');
-
-        $this->actingAs($siswa)->post('/pengumpulan', [
-            'id_tugas' => $tugas->id_tugas,
-            'status' => 'terkirim',
-            'tautan' => 'https://youtu.be/contoh',
-        ])->assertSessionHasErrors('isi_teks');
-
-        $this->assertFalse(DB::table('pengumpulan_tugas')->where('id_tugas', $tugas->id_tugas)
-            ->where('id_siswa', $siswa->siswa->id_siswa)->exists());
-    }
-
-    public function test_siswa_dapat_mengunggah_berkas_dan_versi_naik_otomatis(): void
-    {
-        $tugas = Tugas::firstOrFail();
-        DB::table('tugas')->where('id_tugas', $tugas->id_tugas)->update(['metode_pengumpulan' => 'berkas']);
-        $siswa = $this->akun('tiara@belajaryuk.test');
-
-        $this->actingAs($siswa)->post('/pengumpulan', [
-            'id_tugas' => $tugas->id_tugas,
-            'status' => 'terkirim',
-            'path_berkas' => UploadedFile::fake()->create('jawaban.pdf', 30, 'application/pdf'),
-        ])->assertSessionHasNoErrors();
-
-        $baru = DB::table('pengumpulan_tugas')
-            ->where('id_siswa', $siswa->siswa->id_siswa)->orderByDesc('id_pengumpulan')->first();
-
-        $this->assertNotNull($baru);
-        $this->assertStringStartsWith('uploads/pengumpulan/', $baru->path_berkas);
-        $this->assertSame(1, (int) $baru->versi);
-
-        $this->actingAs($siswa)->put('/pengumpulan/'.$baru->id_pengumpulan, [
-            'id_tugas' => $tugas->id_tugas,
-            'status' => 'terkirim',
-        ])->assertSessionHasNoErrors();
-
-        $ini = DB::table('pengumpulan_tugas')->where('id_pengumpulan', $baru->id_pengumpulan)->first();
-        $this->assertSame(2, (int) $ini->versi, 'Versi naik otomatis saat jawaban diperbarui.');
-    }
-
-    public function test_percakapan_ditampilkan_sebagai_ruang_obrolan(): void
-    {
-        $nadia = $this->akun('nadia@belajaryuk.test');
-        $id = DB::table('percakapan_pribadi')->where('id_siswa', $nadia->siswa->id_siswa)->value('id_percakapan');
-
-        $halaman = $this->actingAs($nadia)->get('/percakapan/'.$id);
-        $halaman->assertOk()
-            ->assertSee('gelembung-saya', false)
-            ->assertSee('gelembung-lawan', false)
-            ->assertSee('Percakapan dengan Sari Wulandari');
-
-        $dibaca = DB::table('pesan_pribadi')->where('id_percakapan', $id)
-            ->where('id_pengguna_pengirim', $this->akun('sari@belajaryuk.test')->id_pengguna)
-            ->whereNotNull('dibaca_pada')->count();
-        $this->assertGreaterThan(0, $dibaca, 'Pesan masuk ditandai dibaca saat percakapan dibuka.');
-    }
-
-    public function test_siswa_memesan_slot_dan_pengajar_yang_menentukan_status(): void
-    {
-        $slot = SlotBimbingan::where('status', 'terbuka')->firstOrFail();
-        $siswa = $this->akun('rizky@belajaryuk.test');
-
-        $this->actingAs($siswa)->get('/bimbingan/baru')->assertOk()->assertDontSee('name="status"', false);
-
-        $this->actingAs($siswa)->post('/bimbingan', [
-            'id_slot' => $slot->id_slot,
-            'catatan_siswa' => 'Saya ingin membahas tugas terakhir.',
-        ])->assertSessionHasNoErrors();
-
-        $pesan = DB::table('permintaan_bimbingan')->where('id_siswa', $siswa->siswa->id_siswa)
-            ->orderByDesc('id_bimbingan')->firstOrFail();
-        $this->assertSame((int) $slot->id_slot, (int) $pesan->id_slot);
-        $this->assertSame((int) $slot->id_pengajar, (int) $pesan->id_pengajar,
-            'Pengajar ikut dari slot, bukan dipilih siswa.');
-        $this->assertSame('menunggu', $pesan->status);
-
-        $this->actingAs($this->akun('sari@belajaryuk.test'))
-            ->patch('/bimbingan/'.$pesan->id_bimbingan, ['status' => 'disetujui']);
-
-        $this->assertSame('disetujui', DB::table('permintaan_bimbingan')
-            ->where('id_bimbingan', $pesan->id_bimbingan)->value('status'));
     }
 }

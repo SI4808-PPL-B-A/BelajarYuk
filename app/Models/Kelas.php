@@ -31,6 +31,37 @@ class Kelas extends Model
         'kuota'        => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Kelas $kelas) {
+            if (! empty($kelas->id_pengajar) && \Illuminate\Support\Facades\Schema::hasTable('pengajar')) {
+                $exists = \Illuminate\Support\Facades\DB::table('pengajar')
+                    ->where('id_pengajar', $kelas->id_pengajar)
+                    ->exists();
+                if (! $exists) {
+                    $user = User::find($kelas->id_pengajar);
+                    if ($user) {
+                        if (! \Illuminate\Support\Facades\DB::table('pengguna')->where('id_pengguna', $user->id)->exists()) {
+                            \Illuminate\Support\Facades\DB::table('pengguna')->insert([
+                                'id_pengguna' => $user->id,
+                                'nama'        => $user->name,
+                                'email'       => $user->email,
+                                'kata_sandi'  => $user->password,
+                                'peran'       => $user->role ?: 'pengajar',
+                                'dibuat_pada' => now(),
+                            ]);
+                        }
+                        \Illuminate\Support\Facades\DB::table('pengajar')->insert([
+                            'id_pengajar' => $user->id,
+                            'id_pengguna' => $user->id,
+                            'nidn'        => str_pad((string) (102022000000 + $user->id), 12, '0', STR_PAD_LEFT),
+                        ]);
+                    }
+                }
+            }
+        });
+    }
+
     /**
      * Mata pelajaran yang diampu kelas ini.
      */
@@ -44,7 +75,7 @@ class Kelas extends Model
      */
     public function pengajar(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'id_pengajar');
+        return $this->belongsTo(Pengajar::class, 'id_pengajar', 'id_pengajar');
     }
 
     /**

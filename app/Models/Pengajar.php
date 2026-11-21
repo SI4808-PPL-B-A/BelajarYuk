@@ -12,6 +12,11 @@ class Pengajar extends Model
     public $incrementing = true;
     protected $fillable = ['id_pengguna', 'nidn', 'biografi', 'pendidikan_terakhir'];
 
+    public function getNameAttribute(): ?string
+    {
+        return $this->pengguna?->nama;
+    }
+
     public function pengguna()
     {
         return $this->belongsTo(Pengguna::class, 'id_pengguna');
