@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Pengguna (PBI-01, PBI-02, PBI-03) - BelajarYuk')
+@section('title', 'Manajemen Pengguna (PBI-01, PBI-02 & INF-02) - BelajarYuk')
 
 @section('content')
 <div class="space-y-8">
   <!-- Header -->
   <div class="bg-white border-thick rounded-brutal p-6 md:p-8 shadow-brutal flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
-      <span class="px-2.5 py-1 text-xs font-bold uppercase rounded-md bg-black text-white">Modul Manajemen Pengguna</span>
+      <span class="px-2.5 py-1 text-xs font-bold uppercase rounded-md bg-black text-white">Modul Manajemen Pengguna · Sprint 1 (PBI-01, PBI-02 &amp; INF-02)</span>
       <h1 class="text-3xl font-black tracking-tight mt-2">Manajemen Siswa &amp; Pengajar</h1>
       <p class="text-sm text-gray-600 mt-1">
-        Kelola data pokok siswa (PBI-01) dan profil pengajar (PBI-02) — Tiara Nurul Islami.
+        Cakupan Sprint 1: <b>PBI-01</b> Data Siswa, <b>PBI-02</b> Profil Pengajar, <b>INF-02</b> Tata Kelola Peran &amp; Hak Akses — Penanggung Jawab: <b>Tiara Nurul Islami</b>.
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
@@ -39,8 +39,25 @@
     </div>
   @endif
 
+  <!-- Toolbar Pencarian Pengguna -->
+  <div class="bg-white border-thick rounded-brutal p-4 shadow-brutal flex items-center gap-3">
+    <input type="search" id="cariPenggunaLive" oninput="saringTabelPengguna(this.value)"
+           placeholder="Cari nama siswa/pengajar, NIS, NIDN, email, jenjang, atau alamat…"
+           class="w-full border-2 border-black rounded-lg px-3.5 py-2 text-sm font-semibold focus:outline-none">
+  </div>
+
   <!-- SECTION 1: PBI-01 DATA SISWA -->
-  <div class="bg-white border-thick rounded-brutal p-6 shadow-brutal space-y-4">
+  <details class="drill-panel panel-pengguna-drill" open>
+    <summary class="drill-kepala">
+      <div class="drill-kepala-kiri">
+        <span>PBI-01: Data Siswa</span>
+        <span class="drill-sublencana">PIC: Tiara Nurul Islami (PBI-01, PBI-02 &amp; INF-02)</span>
+      </div>
+      <div class="drill-kepala-kanan">
+        <span class="drill-panah">▾</span>
+      </div>
+    </summary>
+  <div class="bg-white p-6 space-y-4">
     <div class="flex items-center justify-between border-b-2 border-black pb-3">
       <div>
         <h2 class="text-xl font-black">PBI-01: Data Siswa</h2>
@@ -92,9 +109,20 @@
       </table>
     </div>
   </div>
+  </details>
 
   <!-- SECTION 2: PBI-02 PROFIL PENGAJAR -->
-  <div class="bg-white border-thick rounded-brutal p-6 shadow-brutal space-y-4">
+  <details class="drill-panel panel-pengguna-drill" open>
+    <summary class="drill-kepala">
+      <div class="drill-kepala-kiri">
+        <span>PBI-02: Profil Pengajar</span>
+        <span class="drill-sublencana">PIC: Tiara Nurul Islami (PBI-01, PBI-02 &amp; INF-02)</span>
+      </div>
+      <div class="drill-kepala-kanan">
+        <span class="drill-panah">▾</span>
+      </div>
+    </summary>
+  <div class="bg-white p-6 space-y-4">
     <div class="flex items-center justify-between border-b-2 border-black pb-3">
       <div>
         <h2 class="text-xl font-black">PBI-02: Profil Pengajar</h2>
@@ -140,6 +168,7 @@
       </table>
     </div>
   </div>
+  </details>
 </div>
 
 <!-- MODAL TAMBAH SISWA (PBI-01) -->
@@ -243,6 +272,17 @@
   }
   function closeModal(id) {
     document.getElementById(id).classList.add('hidden');
+  }
+  function togglePanelPengguna(buka) {
+    document.querySelectorAll('details.panel-pengguna-drill').forEach(d => { d.open = buka; });
+  }
+  function saringTabelPengguna(nilai) {
+    const q = (nilai || '').trim().toLowerCase();
+    document.querySelectorAll('details.panel-pengguna-drill tbody tr').forEach(tr => {
+      if (tr.children.length < 2) return;
+      tr.style.display = (!q || tr.textContent.toLowerCase().includes(q)) ? '' : 'none';
+    });
+    if (q) togglePanelPengguna(true);
   }
 </script>
 @endsection

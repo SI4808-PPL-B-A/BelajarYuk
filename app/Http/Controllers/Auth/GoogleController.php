@@ -49,6 +49,30 @@ class GoogleController extends Controller
         Auth::login($user, true);
         request()->session()->regenerate();
 
+        // Pastikan akun Google yang baru masuk juga langsung terhubung ke kelas contoh jika belum punya kelas
+        if ($user->role === 'siswa' && $user->siswa) {
+            $idSiswa = $user->siswa->id_siswa;
+            $sudahPunyaKelas = \Illuminate\Support\Facades\DB::table('anggota_kelas')->where('id_siswa', $idSiswa)->exists();
+            if (! $sudahPunyaKelas) {
+                $kelasContoh = \Illuminate\Support\Facades\DB::table('kelas')->limit(6)->pluck('id_kelas');
+                foreach ($kelasContoh as $idKls) {
+                    \Illuminate\Support\Facades\DB::table('anggota_kelas')->updateOrInsert(
+                        ['id_kelas' => $idKls, 'id_siswa' => $idSiswa],
+                        ['bergabung_pada' => now()]
+                    );
+                }
+                if ($kelasContoh->isNotEmpty()) {
+                    \Illuminate\Support\Facades\DB::table('absensi')->insert([
+                        'id_kelas' => $kelasContoh->first(),
+                        'id_siswa' => $idSiswa,
+                        'tanggal_pertemuan' => now()->toDateString(),
+                        'status' => 'hadir',
+                        'keterangan' => 'Kehadiran perdana siswa',
+                    ]);
+                }
+            }
+        }
+
         return redirect()->route($this->dashboardRoute($user->role));
     }
 

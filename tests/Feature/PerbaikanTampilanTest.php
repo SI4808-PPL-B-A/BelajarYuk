@@ -81,11 +81,26 @@ class PerbaikanTampilanTest extends TestCase
         $this->assertStringNotContainsString('PM', $html);
     }
 
-    public function test_menu_samping_tidak_menampilkan_kode_pbi(): void
+    public function test_menu_samping_menampilkan_pbi_sprint_1_dan_penanggung_jawab(): void
     {
         $html = $this->actingAs($this->akun('admin@belajaryuk.test'))->get('/beranda')->content();
 
-        $this->assertStringNotContainsString('class="pbi"', $html);
-        $this->assertDoesNotMatchRegularExpression('/PBI-\d+|INF-\d+/', $html);
+        // Pastikan PBI Sprint 1 beserta penanggung jawabnya tampil di menu drill-down
+        foreach ([
+            'PBI-01', 'PBI-02', 'INF-02', 'Tiara Nurul Islami',
+            'PBI-04', 'PBI-05', 'PBI-06', 'Ramdani Cahyo Bagaskara',
+            'PBI-07', 'PBI-08', 'Muhammad Manhal Syariffudin',
+            'PBI-10', 'Bayu Samudera',
+            'PBI-14', 'Hans Dhika Slamet',
+            'PBI-16', 'Ahmad Dzakki Nafiis Naaaifah',
+            'PBI-19', 'INF-01', 'Zacky Dhaffary',
+        ] as $teksSprint1) {
+            $this->assertStringContainsString($teksSprint1, $html);
+        }
+
+        // Pastikan PBI Sprint 2 tidak ada di menu
+        foreach (['PBI-03', 'PBI-09', 'PBI-11', 'PBI-12', 'PBI-13', 'PBI-15', 'PBI-17', 'PBI-18', 'PBI-20', 'PBI-21'] as $pbiSprint2) {
+            $this->assertStringNotContainsString($pbiSprint2, $html);
+        }
     }
 }

@@ -6,8 +6,8 @@
     $adaBerkas = collect($medan ?? $res['fields'])->contains(fn ($f) => ($f['type'] ?? '') === 'file');
 @endphp
 
-@section('judul', ($baru ? 'Tambah ' : 'Ubah ') . $res['satu'])
-@section('sub', $res['kelompok'])
+@section('judul', ($baru ? 'Tambah ' : 'Ubah ') . $res['satu'] . (!empty($res['pbi']) ? ' (' . $res['pbi'] . ')' : ''))
+@section('sub', $res['kelompok'].(!empty($res['cakupan_modul']) ? ' ('.$res['cakupan_modul'].')' : '').(!empty($res['pic']) ? ' · Penanggung Jawab: '.$res['pic'].' (Sprint 1)' : ''))
 @section('kelas-body', 'hal-form')
 
 @section('navigasi')

@@ -12,6 +12,7 @@ return [
 
     // ─── Tiara Nurul Islami (Manajemen Pengguna) ───────────────────────────
     'PBI-01' => [
+        'pbi' => 'PBI-01', 'cakupan_modul' => 'PBI-01, PBI-02 & INF-02', 'pic' => 'Tiara Nurul Islami',
         'slug' => 'siswa', 'model' => App\Models\Siswa::class, 'kelompok' => 'Manajemen Pengguna',
         'label' => 'Data Siswa', 'satu' => 'Siswa',
         'manage' => ['admin'], 'read' => ['admin', 'pengajar'], 'own' => null,
@@ -26,6 +27,7 @@ return [
     ],
 
     'PBI-02' => [
+        'pbi' => 'PBI-02', 'cakupan_modul' => 'PBI-01, PBI-02 & INF-02', 'pic' => 'Tiara Nurul Islami',
         'slug' => 'pengajar', 'model' => App\Models\Pengajar::class, 'kelompok' => 'Manajemen Pengguna',
         'label' => 'Profil Pengajar', 'satu' => 'Pengajar',
         'manage' => ['admin'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => null,
@@ -41,6 +43,7 @@ return [
 
     // ─── Ramdani Cahyo Bagaskara (Data Induk Akademik) ─────────────────────
     'PBI-04' => [
+        'pbi' => 'PBI-04', 'cakupan_modul' => 'PBI-04 s/d PBI-06', 'pic' => 'Ramdani Cahyo Bagaskara',
         'slug' => 'jenjang', 'model' => App\Models\JenjangPendidikan::class, 'kelompok' => 'Data Induk Akademik',
         'label' => 'Jenjang Pendidikan', 'satu' => 'Jenjang',
         'manage' => ['admin'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => null,
@@ -54,6 +57,7 @@ return [
     ],
 
     'PBI-05' => [
+        'pbi' => 'PBI-05', 'cakupan_modul' => 'PBI-04 s/d PBI-06', 'pic' => 'Ramdani Cahyo Bagaskara',
         'slug' => 'mapel', 'model' => App\Models\MataPelajaran::class, 'kelompok' => 'Data Induk Akademik',
         'label' => 'Mata Pelajaran', 'satu' => 'Mata Pelajaran',
         'manage' => ['admin'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => null,
@@ -67,6 +71,7 @@ return [
     ],
 
     'PBI-06' => [
+        'pbi' => 'PBI-06', 'cakupan_modul' => 'PBI-04 s/d PBI-06', 'pic' => 'Ramdani Cahyo Bagaskara',
         'slug' => 'kelas', 'model' => App\Models\Kelas::class, 'kelompok' => 'Data Induk Akademik',
         'label' => 'Kelas Pembelajaran', 'satu' => 'Kelas',
         'manage' => ['pengajar', 'admin'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'anggota',
@@ -84,15 +89,17 @@ return [
         ],
     ],
 
-    // ─── Muhammad Manhal Syariffudin (Konten Pembelajaran) ─────────────────
+    // ─── Muhammad Manhal Syariffudin (Konten Pembelajaran: Bab > Topik > Materi) ───
     'PBI-07' => [
+        'pbi' => 'PBI-08 & PBI-07', 'cakupan_modul' => 'PBI-08 Bab & Topik ➔ PBI-07 Materi Belajar', 'pic' => 'Muhammad Manhal Syariffudin',
         'slug' => 'materi', 'model' => App\Models\Materi::class, 'kelompok' => 'Konten Pembelajaran',
-        'label' => 'Materi Belajar', 'satu' => 'Materi',
+        'label' => 'Bab, Topik & Materi Belajar', 'satu' => 'Materi',
         'manage' => ['pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'kelas',
         'lewat_kelas' => ['topik.bab', 'id_mapel'],
+        'dengan' => ['topik.bab.mataPelajaran'],
         'columns' => ['judul', 'tipe', 'topik.judul', 'unggah_pada'],
         'fields' => [
-            ['name' => 'id_topik', 'label' => 'Topik', 'type' => 'source', 'source' => App\Models\Topik::class, 'label_col' => 'judul', 'rules' => 'required'],
+            ['name' => 'id_topik', 'label' => 'Topik', 'type' => 'source', 'source' => App\Models\Topik::class, 'label_col' => 'judul', 'label_tambahan' => 'bab.judul', 'rules' => 'required'],
             ['name' => 'id_pengajar', 'label' => 'Pengajar', 'type' => 'source', 'source' => App\Models\Pengajar::class, 'label_col' => 'pengguna.nama', 'auto' => 'pengajar', 'rules' => 'nullable'],
             ['name' => 'tipe', 'label' => 'Tipe', 'type' => 'choice', 'options' => ['pdf' => 'PDF', 'video' => 'Video', 'teks' => 'Teks'], 'rules' => 'required'],
             ['name' => 'judul', 'label' => 'Judul', 'type' => 'text', 'rules' => 'required'],
@@ -103,8 +110,9 @@ return [
     ],
 
     'PBI-08' => [
+        'pbi' => 'PBI-08', 'cakupan_modul' => 'PBI-08 Bab & Topik ➔ PBI-07 Materi Belajar', 'pic' => 'Muhammad Manhal Syariffudin',
         'slug' => 'bab', 'model' => App\Models\Bab::class, 'kelompok' => 'Konten Pembelajaran',
-        'label' => 'Bab dan Topik', 'satu' => 'Bab',
+        'label' => 'Bab dan Topik', 'satu' => 'Bab', 'hide_menu' => true,
         'manage' => ['pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => null,
         'columns' => ['judul', 'mataPelajaran.nama', 'urutan'],
         'block_delete_if_used' => ['topik' => 'id_bab'],
@@ -116,6 +124,7 @@ return [
     ],
 
     'PBI-08b' => [
+        'pbi' => 'PBI-08', 'cakupan_modul' => 'PBI-07 s/d PBI-08', 'pic' => 'Muhammad Manhal Syariffudin',
         'slug' => 'topik', 'model' => App\Models\Topik::class, 'kelompok' => 'Konten Pembelajaran',
         'label' => 'Topik', 'satu' => 'Topik', 'hide_menu' => true,
         'manage' => ['pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => null,
@@ -130,6 +139,7 @@ return [
 
     // ─── Bayu Samudera (Penugasan dan Evaluasi) ────────────────────────────
     'PBI-10' => [
+        'pbi' => 'PBI-10', 'cakupan_modul' => 'PBI-10', 'pic' => 'Bayu Samudera',
         'slug' => 'tugas', 'model' => App\Models\Tugas::class, 'kelompok' => 'Penugasan dan Evaluasi',
         'label' => 'Tugas', 'satu' => 'Tugas',
         'manage' => ['pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'kelas',
@@ -150,6 +160,7 @@ return [
 
     // ─── Hans Dhika Slamet (Penilaian dan Pemantauan) ──────────────────────
     'PBI-14' => [
+        'pbi' => 'PBI-14', 'cakupan_modul' => 'PBI-14', 'pic' => 'Hans Dhika Slamet',
         'slug' => 'absensi', 'model' => App\Models\Absensi::class, 'kelompok' => 'Penilaian dan Pemantauan',
         'label' => 'Kehadiran', 'satu' => 'Absensi',
         'manage' => ['pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'siswa',
@@ -165,6 +176,7 @@ return [
 
     // ─── Ahmad Dzakki Nafiis Naaaifah (Interaksi dan Konsultasi) ───────────
     'PBI-16' => [
+        'pbi' => 'PBI-16', 'cakupan_modul' => 'PBI-16', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah',
         'slug' => 'forum', 'route_prefix' => 'pbi_forum', 'model' => App\Models\TopikDiskusi::class, 'kelompok' => 'Interaksi dan Konsultasi',
         'label' => 'Forum Diskusi Publik', 'satu' => 'Topik diskusi',
         'manage' => ['siswa', 'pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => null,
@@ -185,6 +197,7 @@ return [
 
     // ─── M. Zacky Dhaffary (Informasi Publik) ──────────────────────────────
     'PBI-19' => [
+        'pbi' => 'PBI-19', 'cakupan_modul' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary',
         'slug' => 'pengumuman', 'model' => App\Models\Pengumuman::class, 'kelompok' => 'Informasi Publik',
         'label' => 'Pengumuman', 'satu' => 'Pengumuman',
         'manage' => ['admin'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => null,
@@ -201,6 +214,7 @@ return [
 
     // ─── Infrastruktur pendukung (notifikasi lonceng & jejak audit) ────────
     'INF-03a' => [
+        'pbi' => 'INF-01', 'cakupan_modul' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary',
         'slug' => 'notifikasi', 'model' => App\Models\Notifikasi::class, 'kelompok' => 'Infrastruktur',
         'label' => 'Notifikasi', 'satu' => 'Notifikasi', 'hide_menu' => true,
         'manage' => ['admin'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'penerima',
@@ -214,6 +228,7 @@ return [
     ],
 
     'INF-03b' => [
+        'pbi' => 'INF-02', 'cakupan_modul' => 'PBI-01, PBI-02 & INF-02', 'pic' => 'Tiara Nurul Islami',
         'slug' => 'audit', 'model' => App\Models\LogAudit::class, 'kelompok' => 'Infrastruktur',
         'label' => 'Log Audit', 'satu' => 'Catatan audit', 'hide_menu' => true,
         'manage' => [], 'read' => ['admin'], 'own' => null, 'read_only' => true,

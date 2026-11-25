@@ -273,9 +273,26 @@
       <div class="pbi-card">
         <div class="card-header">
           <div>
+            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Modul Penugasan dan Evaluasi · Sprint 1 (PBI-10) · PIC: Bayu Samudera</span>
             <h2 class="card-title">PBI-10 Tugas Siswa</h2>
-            <p class="card-subtitle">Daftar tugas yang harus kamu kerjakan. Unduh berkas materi atau lembar soal dan perhatikan batas waktu.</p>
+            <p class="card-subtitle">Penanggung Jawab: <b>Bayu Samudera</b> · Daftar tugas yang harus kamu kerjakan pada Kelas 7A–12D.</p>
           </div>
+        </div>
+
+        <!-- Drill-Down Filter Kelas (7A-12D) & Pencarian Tugas Siswa -->
+        <div style="margin-bottom:16px; padding:12px; border:2px solid #18181b; border-radius:10px; background:#fafafa; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+          <input type="search" id="cariTugasSiswa" oninput="filterTabelTugasSiswa()" placeholder="Cari judul tugas atau kelas (7A–12D)…" style="max-width:340px; padding:7px 11px; font-size:13px; border:2px solid #18181b; border-radius:8px; background:#fff;">
+          <select id="filterKelasTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:210px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+            <option value="">Semua Kelas (7A–12D)</option>
+            @foreach([7, 8, 9, 10, 11, 12] as $tk)
+              <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
+                <option value="{{ $tk }}">Semua Kelas {{ $tk }}</option>
+                @foreach(['A', 'B', 'C', 'D'] as $hrf)
+                  <option value="{{ $tk }}{{ $hrf }}">Kelas {{ $tk }}{{ $hrf }}</option>
+                @endforeach
+              </optgroup>
+            @endforeach
+          </select>
         </div>
 
         <div class="table-wrap">
@@ -364,6 +381,19 @@
 </div>
 
 <script>
+  function filterTabelTugasSiswa() {
+    const q = (document.getElementById('cariTugasSiswa')?.value || '').trim().toLowerCase();
+    const kls = (document.getElementById('filterKelasTugasSiswa')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('.pbi-table tbody tr').forEach(tr => {
+      if (tr.children.length < 2) return;
+      const teks = tr.textContent.toLowerCase();
+      const kolomKls = (tr.children[1]?.textContent || '').trim().toLowerCase();
+      const cocokQ = !q || teks.includes(q);
+      const cocokKls = !kls || kolomKls.includes(kls);
+      tr.style.display = (cocokQ && cocokKls) ? '' : 'none';
+    });
+  }
+
   /* Kalender Indonesia JS */
   const namaBulan = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",

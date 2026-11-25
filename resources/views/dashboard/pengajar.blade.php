@@ -394,12 +394,31 @@
       <div class="pbi-card">
         <div class="card-header">
           <div>
+            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Modul Penugasan dan Evaluasi · Sprint 1 (PBI-10) · PIC: Bayu Samudera</span>
             <h2 class="card-title">PBI-10 Kelola Tugas</h2>
-            <p class="card-subtitle">Buat tugas baru, edit informasi, perpanjang batas waktu, atau tutup tugas kelas.</p>
+            <p class="card-subtitle">Penanggung Jawab: <b>Bayu Samudera</b> · Buat tugas baru, edit informasi, perpanjang batas waktu, atau tutup tugas kelas (Kelas 7A–12D).</p>
           </div>
           <button type="button" class="btn-black" onclick="openModal('modalCreate')">
             + Buat Tugas
           </button>
+        </div>
+
+        <!-- Drill-Down Filter Kelas (7A-12D) & Pencarian Tugas -->
+        <div style="margin-bottom:16px; padding:12px; border:2px solid #18181b; border-radius:10px; background:#fafafa;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px;">
+            <input type="search" id="cariTugasPengajar" oninput="filterTabelTugasPengajar()" placeholder="Cari judul tugas, deskripsi, atau kelas (mis. 8A, 12D)…" style="max-width:340px; padding:7px 11px; font-size:13px; border:2px solid #18181b; border-radius:8px; background:#fff;">
+            <select id="filterKelasTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:210px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+              <option value="">Semua Kelas (7A–12D)</option>
+              @foreach([7, 8, 9, 10, 11, 12] as $tk)
+                <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
+                  <option value="{{ $tk }}">Semua Kelas {{ $tk }}</option>
+                  @foreach(['A', 'B', 'C', 'D'] as $hrf)
+                    <option value="{{ $tk }}{{ $hrf }}">Kelas {{ $tk }}{{ $hrf }}</option>
+                  @endforeach
+                </optgroup>
+              @endforeach
+            </select>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -525,15 +544,13 @@
       <div class="form-group">
         <label for="create_kelas">Kelas Penerima *</label>
         <select id="create_kelas" name="kelas" required>
-          <option value="7A">7A</option>
-          <option value="7B">7B</option>
-          <option value="7C">7C</option>
-          <option value="8A">8A</option>
-          <option value="8B">8B</option>
-          <option value="8C">8C</option>
-          <option value="9A">9A</option>
-          <option value="9B">9B</option>
-          <option value="9C">9C</option>
+          @foreach([7, 8, 9, 10, 11, 12] as $tk)
+            <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
+              @foreach(['A', 'B', 'C', 'D'] as $hrf)
+                <option value="{{ $tk }}{{ $hrf }}">Kelas {{ $tk }}{{ $hrf }}</option>
+              @endforeach
+            </optgroup>
+          @endforeach
         </select>
       </div>
 
@@ -578,15 +595,13 @@
       <div class="form-group">
         <label for="edit_kelas">Kelas Penerima *</label>
         <select id="edit_kelas" name="kelas" required>
-          <option value="7A">7A</option>
-          <option value="7B">7B</option>
-          <option value="7C">7C</option>
-          <option value="8A">8A</option>
-          <option value="8B">8B</option>
-          <option value="8C">8C</option>
-          <option value="9A">9A</option>
-          <option value="9B">9B</option>
-          <option value="9C">9C</option>
+          @foreach([7, 8, 9, 10, 11, 12] as $tk)
+            <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
+              @foreach(['A', 'B', 'C', 'D'] as $hrf)
+                <option value="{{ $tk }}{{ $hrf }}">Kelas {{ $tk }}{{ $hrf }}</option>
+              @endforeach
+            </optgroup>
+          @endforeach
         </select>
       </div>
 
@@ -634,6 +649,19 @@
 <script>
   function openModal(id) {
     document.getElementById(id).classList.add('active');
+  }
+
+  function filterTabelTugasPengajar() {
+    const q = (document.getElementById('cariTugasPengajar')?.value || '').trim().toLowerCase();
+    const kls = (document.getElementById('filterKelasTugasPengajar')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('.pbi-table tbody tr').forEach(tr => {
+      if (tr.children.length < 2) return;
+      const teks = tr.textContent.toLowerCase();
+      const kolomKls = (tr.children[1]?.textContent || '').trim().toLowerCase();
+      const cocokQ = !q || teks.includes(q);
+      const cocokKls = !kls || kolomKls.includes(kls);
+      tr.style.display = (cocokQ && cocokKls) ? '' : 'none';
+    });
   }
 
   function closeModal(id) {

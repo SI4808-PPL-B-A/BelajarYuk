@@ -121,15 +121,234 @@ h4 { font-size: 14px; margin: 18px 0 8px; }
     background: #111; color: #fff; box-shadow: 3px 3px 0 #71717a;
 }
 .poV { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; opacity: .75; }
-.menu-grup { margin-bottom: 18px; }
+.menu-grup { margin-bottom: 12px; }
 .menu-grup h4 {
     margin: 0 0 6px; padding: 0 10px; font-size: 10.5px; letter-spacing: .1em;
     text-transform: uppercase; color: #71717a; font-weight: 800;
 }
+.sidebar-cari-bungkus {
+    margin-bottom: 14px; padding-bottom: 12px; border-bottom: 2px solid var(--garis-halus);
+}
+.sidebar-cari-kotak { position: relative; }
+.sidebar-cari {
+    width: 100%; padding: 8px 11px; font-size: 12.8px; font-weight: 600;
+    border: 2px solid #111; border-radius: 8px; background: #fafafa;
+    box-shadow: 2px 2px 0 #111;
+}
+.sidebar-cari:focus { background: #fff; box-shadow: 3px 3px 0 #111; }
+.sidebar-kosong {
+    font-size: 12.5px; font-weight: 700; color: var(--muted);
+    text-align: center; padding: 12px 8px; margin: 0 0 12px;
+    border: 1.5px dashed #111; border-radius: 8px; background: #fafafa;
+}
+
+/* ── Sidebar Drill-Down Accordion ── */
+details.menu-drilldown {
+    border: 1.5px solid #111; border-radius: 10px; background: #fff;
+    margin-bottom: 10px; overflow: hidden; box-shadow: 2px 2px 0 #111;
+}
+details.menu-drilldown > summary.menu-grup-kepala {
+    list-style: none; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 11px; font-size: 11px;
+    color: #111; font-weight: 900;
+    background: #f4f4f5; border-bottom: 1.5px solid transparent;
+    transition: background .12s;
+}
+.menu-grup-info {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.menu-grup-judul {
+    font-size: 11px; letter-spacing: .07em; text-transform: uppercase; font-weight: 900; color: #111;
+}
+.menu-grup-meta {
+    font-size: 10.5px; font-weight: 700; color: #52525b; letter-spacing: 0; text-transform: none; line-height: 1.25;
+}
+.menu-label {
+    min-width: 0; display: flex; flex-direction: column; gap: 1px;
+}
+.menu-label b {
+    font-weight: 700; font-size: 13px; line-height: 1.25;
+}
+.menu-item-pic {
+    font-size: 10.8px; font-weight: 600; color: #71717a; line-height: 1.2;
+}
+.menu-item.aktif .menu-item-pic {
+    color: #d4d4d8;
+}
+details.menu-drilldown > summary.menu-grup-kepala::-webkit-details-marker { display: none; }
+details.menu-drilldown > summary.menu-grup-kepala:hover { background: #e4e4e7; }
+details.menu-drilldown[open] > summary.menu-grup-kepala { border-bottom-color: #111; }
+.menu-grup-kanan { display: inline-flex; align-items: center; gap: 6px; }
+.menu-grup-panah {
+    display: inline-block; font-size: 12px; line-height: 1;
+    transition: transform .15s ease;
+}
+details.menu-drilldown:not([open]) > summary .menu-grup-panah,
+details.sub-drilldown:not([open]) > summary .menu-grup-panah,
+details.sub-drill-tingkat:not([open]) > summary .menu-grup-panah {
+    transform: rotate(-90deg);
+}
+.menu-grup-isi {
+    padding: 6px 7px 7px; display: flex; flex-direction: column; gap: 2px;
+}
+
+/* ── Sub-Drilldown Kelas 7A–12D di Sidebar ── */
+details.sub-drilldown {
+    margin: 3px 2px 4px 8px; padding-left: 8px;
+    border-left: 2px solid #111;
+}
+details.sub-drilldown > summary.sub-drill-kepala {
+    list-style: none; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 8px; font-size: 11.8px; font-weight: 800; color: #111;
+    background: #f4f4f5; border: 1.5px solid #111; border-radius: 6px;
+}
+details.sub-drilldown > summary.sub-drill-kepala::-webkit-details-marker { display: none; }
+details.sub-drilldown > summary.sub-drill-kepala:hover { background: #e4e4e7; }
+.sub-drill-isi { margin-top: 5px; display: grid; gap: 4px; }
+details.sub-drill-tingkat {
+    border: 1.5px solid #d4d4d8; border-radius: 6px; background: #fafafa; overflow: hidden;
+}
+details.sub-drill-tingkat[open] { border-color: #111; background: #fff; }
+details.sub-drill-tingkat > summary.sub-drill-tingkat-kepala {
+    list-style: none; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 8px; font-size: 11.8px; font-weight: 800; color: #111;
+}
+details.sub-drill-tingkat > summary.sub-drill-tingkat-kepala::-webkit-details-marker { display: none; }
+details.sub-drill-tingkat > summary.sub-drill-tingkat-kepala small {
+    font-weight: 700; color: var(--muted); font-size: 10.5px;
+}
+.sub-drill-rombel {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
+    padding: 4px 6px 6px; border-top: 1px dashed #d4d4d8;
+}
+.rombel-pil {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 3px 4px; font-size: 11px; font-weight: 800;
+    border: 1.5px solid #111; border-radius: 5px; background: #fff; color: #111;
+    text-align: center; transition: .1s; cursor: pointer;
+}
+.rombel-pil:hover, .rombel-pil.aktif {
+    background: #111; color: #fff;
+}
+
+/* ── Drill-Down & Live Search pada Halaman Modul ── */
+.drill-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    padding: 12px 14px; background: #fff; border: 2px solid #111;
+    border-radius: 10px; box-shadow: 3px 3px 0 #111;
+}
+.drill-toolbar-kiri {
+    display: flex; align-items: center; gap: 8px; flex: 1; min-width: 220px;
+}
+.drill-toolbar-kanan {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.drill-input-instan {
+    max-width: 340px; padding: 7px 11px; font-size: 13px; font-weight: 600;
+    border: 2px solid #111; border-radius: 8px; background: #fafafa;
+}
+.drill-input-instan:focus { background: #fff; }
+.drill-daftar { display: grid; gap: 14px; margin-bottom: 20px; }
+details.drill-panel {
+    background: #fff; border: 2px solid #111; border-radius: 12px;
+    box-shadow: 4px 4px 0 #111; overflow: hidden;
+}
+details.drill-panel > summary.drill-kepala {
+    list-style: none; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 18px; background: #f4f4f5; border-bottom: 2px solid transparent;
+    font-weight: 800; font-size: 14.5px; color: #111; transition: background .12s;
+}
+details.drill-panel > summary.drill-kepala::-webkit-details-marker { display: none; }
+details.drill-panel > summary.drill-kepala:hover { background: #e4e4e7; }
+details.drill-panel[open] > summary.drill-kepala { border-bottom-color: #111; background: #fff; }
+.drill-kepala-kiri { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.drill-kepala-kanan { display: flex; align-items: center; gap: 10px; }
+.drill-lencana {
+    display: inline-flex; align-items: center; padding: 2px 10px;
+    border-radius: 999px; font-size: 11.5px; font-weight: 800;
+    background: #111; color: #fff; border: 1.5px solid #111;
+}
+.drill-sublencana {
+    display: inline-flex; align-items: center; padding: 2px 9px;
+    border-radius: 6px; font-size: 11.5px; font-weight: 700;
+    background: #f4f4f5; color: #111; border: 1.5px solid #111;
+}
+.drill-panah {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border: 1.5px solid #111; border-radius: 6px;
+    background: #fff; font-size: 13px; font-weight: 900; transition: transform .15s ease;
+}
+details.drill-panel:not([open]) > summary.drill-kepala .drill-panah {
+    transform: rotate(-90deg);
+}
+.drill-isi { padding: 0; overflow-x: auto; }
+
+/* ── Hierarki 3-Level Konten Pembelajaran: Bab ➔ Topik ➔ Materi Belajar ── */
+.alur-konten-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    padding: 12px 16px; background: #fff; border: 2px solid #111;
+    border-radius: 10px; box-shadow: 3px 3px 0 #111;
+}
+.alur-langkah {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-size: 13px; font-weight: 800;
+}
+.alur-tahap {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border: 1.5px solid #111; border-radius: 7px;
+    background: #f4f4f5; color: #111;
+}
+.alur-tahap b {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #111; color: #fff; font-size: 11px;
+}
+.alur-panah { font-weight: 900; color: #111; }
+.drill-topik-wadah {
+    padding: 14px 16px; display: grid; gap: 12px; background: #fafafa;
+}
+details.drill-subpanel {
+    background: #fff; border: 2px solid #111; border-radius: 10px;
+    box-shadow: 2px 2px 0 #111; overflow: hidden;
+}
+details.drill-subpanel > summary.drill-subkepala {
+    list-style: none; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; background: #f4f4f5; border-bottom: 1.5px solid transparent;
+    font-weight: 800; font-size: 13.5px; color: #111;
+}
+details.drill-subpanel > summary.drill-subkepala::-webkit-details-marker { display: none; }
+details.drill-subpanel > summary.drill-subkepala:hover { background: #e4e4e7; }
+details.drill-subpanel[open] > summary.drill-subkepala { border-bottom-color: #111; background: #fff; }
+details.drill-subpanel:not([open]) > summary.drill-subkepala .drill-panah {
+    transform: rotate(-90deg);
+}
+.drill-aksi-cepat {
+    display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.kelas-filter-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
+    padding: 12px 14px; background: #fff; border: 2px solid #111;
+    border-radius: 10px; box-shadow: 3px 3px 0 #111; align-items: center;
+}
+.kelas-filter-grup {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 6px; border: 1.5px solid #111; border-radius: 8px; background: #fafafa;
+}
+.kelas-filter-label {
+    font-size: 11.5px; font-weight: 900; padding: 2px 6px; color: #111;
+}
+
 .menu-item {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 8px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 600;
-    color: #27272a; border: 1.5px solid transparent; margin-bottom: 2px;
+    padding: 7px 10px; border-radius: 8px; font-size: 13.2px; font-weight: 600;
+    color: #27272a; border: 1.5px solid transparent; margin-bottom: 1px;
     transition: .1s;
 }
 .menu-item:hover { background: #f4f4f5; border-color: #111; color: #111; }
@@ -137,7 +356,6 @@ h4 { font-size: 14px; margin: 18px 0 8px; }
     background: #111; color: #fff; border-color: #111; font-weight: 700;
     box-shadow: 2px 2px 0 #71717a;
 }
-.menu-label { min-width: 0; }
 .menu-bawah { margin-top: 20px; padding-top: 14px; border-top: 2px solid var(--garis-halus); }
 
 .isi { flex: 1; min-width: 0; padding: 24px 30px 44px; }
@@ -173,40 +391,6 @@ h4 { font-size: 14px; margin: 18px 0 8px; }
     margin-bottom: 16px; padding: 12px 14px; border: 2px solid #111; border-left-width: 5px;
     background: #fafafa; border-radius: 8px; font-size: 13.5px; color: var(--ink);
 }
-
-/* ── percakapan pribadi ────────────────────────────────────────────────── */
-.chat-kemasan { display: flex; flex-direction: column; height: calc(100vh - 190px); min-height: 420px; padding: 0; overflow: hidden; }
-.chat-kepala {
-    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
-    border-bottom: 2px solid var(--garis); background: #fff;
-}
-.chat-kepala small { display: block; color: var(--muted); font-size: 12px; }
-.chat-riwayat {
-    flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px;
-    background: #f4f4f5;
-}
-.chat-hari {
-    align-self: center; font-size: 11.5px; font-weight: 700; color: #111;
-    background: #fff; border: 1.5px solid #111; padding: 3px 11px; border-radius: 999px;
-}
-.gelembung {
-    max-width: 72%; padding: 10px 14px 7px; border-radius: 12px; font-size: 14px;
-    border: 2px solid #111;
-}
-.gelembung p { margin: 0; white-space: pre-wrap; word-break: break-word; }
-.gelembung small { display: block; text-align: right; font-size: 10.5px; color: var(--muted); margin-top: 4px; }
-.gelembung .dibaca { color: #111; font-weight: 700; }
-.gelembung-lawan { align-self: flex-start; background: #fff; border-bottom-left-radius: 3px; box-shadow: 2px 2px 0 #111; }
-.gelembung-saya { align-self: flex-end; background: #111; color: #fff; border-bottom-right-radius: 3px; box-shadow: 2px 2px 0 #71717a; }
-.gelembung-saya small, .gelembung-saya .dibaca { color: rgba(255, 255, 255, .78); }
-.chat-composer { display: flex; gap: 10px; align-items: flex-end; padding: 12px 16px; border-top: 2px solid var(--garis); background: #fff; }
-.chat-composer textarea { flex: 1; margin: 0; }
-.chat-baca { padding: 12px 18px; }
-.chat-baris { display: flex; gap: 12px; align-items: center; padding: 12px 16px; text-decoration: none; color: inherit; border-bottom: 1.5px solid var(--garis-halus); }
-.chat-baris:hover { background: #f4f4f5; }
-.chat-baris b { display: block; font-size: 14px; }
-.chat-baris span { display: block; color: var(--muted); font-size: 12.5px; }
-.chat-baris .waktu { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; font-weight: 600; }
 
 /* ── tombol, chip, pesan ───────────────────────────────────────────────── */
 .tombol {
@@ -602,8 +786,6 @@ input[type="file"] {
     .halaman-aksi { width: 100%; }
     .cari { width: 100%; }
     .cari input { width: auto; flex: 1; min-width: 0; }
-    .chat-kemasan { height: calc(100dvh - 150px); }
-    .gelembung { max-width: 86%; }
     .akun-demo tr {
         display: flex; align-items: center; justify-content: space-between;
         gap: 6px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--garis-halus);

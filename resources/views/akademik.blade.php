@@ -3,14 +3,40 @@
 @section('title', 'Data Induk Akademik · BelajarYuk')
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-8">
+<div class="max-w-5xl mx-auto space-y-6">
     <!-- Header / Alert Notification Area -->
     <div id="alertBox" class="hidden rounded-xl p-4 text-sm font-medium"></div>
+
+    <!-- Info Modul & Global Search untuk Data Induk Akademik -->
+    <div class="bg-white border-2 border-black rounded-2xl p-4 lg:p-5 shadow-brutal space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-black">
+            <div>
+                <span class="px-2.5 py-1 text-xs font-extrabold uppercase rounded-md bg-black text-white">Modul Data Induk Akademik · Sprint 1</span>
+                <h1 class="text-2xl font-black text-black mt-1.5">Data Induk Akademik (PBI-04 s/d PBI-06)</h1>
+                <p class="text-xs sm:text-sm font-semibold text-gray-600">Penanggung Jawab: <b class="text-black">Ramdani Cahyo Bagaskara</b> · Cakupan: PBI-04 Jenjang Pendidikan, PBI-05 Mata Pelajaran, PBI-06 Kelas Pembelajaran</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <input type="search" id="cariAkademikGlobal" oninput="saringAkademikGlobal(this.value)"
+                   placeholder="Cari jenjang, mata pelajaran, pengajar, atau kelas (mis. Kelas 7A, 8B, 12D)…"
+                   class="w-full border-2 border-black rounded-xl px-4 py-2 text-sm font-semibold focus:outline-none">
+        </div>
+    </div>
 
                 <!-- ========================================== -->
                 <!-- PBI-04 Card: Jenjang Pendidikan            -->
                 <!-- ========================================== -->
-                <section class="bg-white border-2 border-black rounded-3xl p-6 lg:p-8 shadow-sm">
+                <details class="drill-panel panel-akademik-drill" open>
+                    <summary class="drill-kepala">
+                        <div class="drill-kepala-kiri">
+                            <span>PBI-04 Jenjang Pendidikan</span>
+                            <span class="drill-sublencana">PIC: Ramdani Cahyo Bagaskara (PBI-04 s/d PBI-06)</span>
+                        </div>
+                        <div class="drill-kepala-kanan">
+                            <span class="drill-panah">▾</span>
+                        </div>
+                    </summary>
+                <section class="bg-white p-6 lg:p-8">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-200">
                         <div>
                             <h2 class="text-xl font-bold text-black">PBI-04 Jenjang Pendidikan</h2>
@@ -64,11 +90,22 @@
                         </table>
                     </div>
                 </section>
+                </details>
 
                 <!-- ========================================== -->
                 <!-- PBI-05 Card: Mata Pelajaran               -->
                 <!-- ========================================== -->
-                <section class="bg-white border-2 border-black rounded-3xl p-6 lg:p-8 shadow-sm">
+                <details class="drill-panel panel-akademik-drill" open>
+                    <summary class="drill-kepala">
+                        <div class="drill-kepala-kiri">
+                            <span>PBI-05 Mata Pelajaran</span>
+                            <span class="drill-sublencana">PIC: Ramdani Cahyo Bagaskara (PBI-04 s/d PBI-06)</span>
+                        </div>
+                        <div class="drill-kepala-kanan">
+                            <span class="drill-panah">▾</span>
+                        </div>
+                    </summary>
+                <section class="bg-white p-6 lg:p-8">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-200">
                         <div>
                             <h2 class="text-xl font-bold text-black">PBI-05 Mata Pelajaran</h2>
@@ -136,21 +173,54 @@
                         </table>
                     </div>
                 </section>
+                </details>
 
                 <!-- ========================================== -->
                 <!-- PBI-06 Card: Kelas Pembelajaran           -->
                 <!-- ========================================== -->
-                <section class="bg-white border-2 border-black rounded-3xl p-6 lg:p-8 shadow-sm">
+                <details class="drill-panel panel-akademik-drill" open>
+                    <summary class="drill-kepala">
+                        <div class="drill-kepala-kiri">
+                            <span>PBI-06 Kelas Pembelajaran</span>
+                            <span class="drill-sublencana">PIC: Ramdani Cahyo Bagaskara · Kelas 7, 8, 9, 10, 11, 12 (A–D)</span>
+                        </div>
+                        <div class="drill-kepala-kanan">
+                            <span class="drill-panah">▾</span>
+                        </div>
+                    </summary>
+                <section class="bg-white p-6 lg:p-8">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-200">
                         <div>
                             <h2 class="text-xl font-bold text-black">PBI-06 Kelas Pembelajaran</h2>
                             <p class="text-xs sm:text-sm text-gray-500 mt-1">
-                                Nama rombel, mapel, tahun ajaran, dan anggota siswa. Kelas yang sudah berisi aktivitas hanya dinonaktifkan.
+                                Kelas 7, 8, 9, 10, 11, 12 (masing-masing rombel A, B, C, D), mapel, tahun ajaran, dan anggota siswa.
                             </p>
                         </div>
                         <button onclick="openCreateKelasModal()" class="inline-flex items-center justify-center bg-black hover:bg-neutral-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition shadow">
                             + Buat Kelas
                         </button>
+                    </div>
+
+                    <!-- Drill-Down Filter Tingkat (7-12) & Rombel (A-D) -->
+                    <div class="mt-4 p-3.5 bg-gray-50 border-2 border-black rounded-2xl space-y-2.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-xs font-extrabold uppercase mr-1">Tingkat:</span>
+                            <button type="button" onclick="setFilterKelasTingkat('')" data-tk-btn="" class="rombel-pil aktif px-2.5 py-1">Semua (7–12)</button>
+                            @foreach([7, 8, 9, 10, 11, 12] as $tk)
+                                <button type="button" onclick="setFilterKelasTingkat('{{ $tk }}')" data-tk-btn="{{ $tk }}" class="rombel-pil px-2.5 py-1">
+                                    Kelas {{ $tk }}
+                                </button>
+                            @endforeach
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-xs font-extrabold uppercase mr-1">Rombel:</span>
+                            <button type="button" onclick="setFilterKelasRombel('')" data-rb-btn="" class="rombel-pil aktif px-2.5 py-1">Semua (A–D)</button>
+                            @foreach(['A', 'B', 'C', 'D'] as $hrf)
+                                <button type="button" onclick="setFilterKelasRombel('{{ $hrf }}')" data-rb-btn="{{ $hrf }}" class="rombel-pil px-2.5 py-1">
+                                    Rombel {{ $hrf }}
+                                </button>
+                            @endforeach
+                        </div>
                     </div>
 
                     <!-- Data Table Kelas -->
@@ -169,7 +239,12 @@
                             </thead>
                             <tbody id="kelasTableBody" class="divide-y divide-gray-200">
                                 @forelse($kelasList as $kelas)
-                                    <tr id="row-kelas-{{ $kelas->id_kelas }}" class="hover:bg-gray-50/75 transition">
+                                    @php
+                                        preg_match('/\b(1[0-2]|[7-9])\s*([A-D])\b/i', $kelas->nama, $mKls);
+                                        $tkKls = $mKls[1] ?? '';
+                                        $rbKls = isset($mKls[2]) ? strtoupper($mKls[2]) : '';
+                                    @endphp
+                                    <tr id="row-kelas-{{ $kelas->id_kelas }}" data-tingkat="{{ $tkKls }}" data-rombel="{{ $rbKls }}" class="kelas-row hover:bg-gray-50/75 transition">
                                         <td class="py-3.5 px-3 font-semibold text-gray-900">{{ $kelas->nama }}</td>
                                         <td class="py-3.5 px-3 text-gray-700">
                                             {{ $kelas->mataPelajaran->nama ?? '-' }}
@@ -217,6 +292,7 @@
                         </table>
                     </div>
                 </section>
+                </details>
 </div>
 
     <!-- ========================================== -->
@@ -318,9 +394,27 @@
             <div id="modalKelasError" class="hidden mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl"></div>
             <form id="kelasForm" onsubmit="handleKelasFormSubmit(event)" class="space-y-4">
                 <input type="hidden" id="kelasId">
+                <div class="grid grid-cols-2 gap-3 p-3 bg-gray-50 border-2 border-black rounded-xl">
+                    <div>
+                        <label class="block text-xs font-bold text-black mb-1" for="pilihTingkatKelas">Pilih Tingkat (7–12)</label>
+                        <select id="pilihTingkatKelas" onchange="isiNamaKelasOtomatis()" class="w-full border-2 border-black rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                            @foreach([7, 8, 9, 10, 11, 12] as $tk)
+                                <option value="{{ $tk }}">Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-black mb-1" for="pilihRombelKelas">Pilih Rombel (A–D)</label>
+                        <select id="pilihRombelKelas" onchange="isiNamaKelasOtomatis()" class="w-full border-2 border-black rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                            @foreach(['A', 'B', 'C', 'D'] as $hrf)
+                                <option value="{{ $hrf }}">Rombel {{ $hrf }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
                 <div>
                     <label class="block text-sm font-semibold text-black mb-1.5" for="inputKelasNama">Nama kelas / rombel</label>
-                    <input type="text" id="inputKelasNama" required placeholder="Contoh: Matematika SMP 8A"
+                    <input type="text" id="inputKelasNama" required placeholder="Contoh: Kelas 7A"
                         class="w-full border-2 border-black rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black">
                 </div>
                 <div>
@@ -652,14 +746,70 @@
         function openCreateKelasModal() {
             document.getElementById('modalKelasTitle').innerText = 'Buat Kelas Pembelajaran';
             document.getElementById('kelasId').value = '';
-            document.getElementById('inputKelasNama').value = '';
+            document.getElementById('pilihTingkatKelas').value = '7';
+            document.getElementById('pilihRombelKelas').value = 'A';
+            document.getElementById('inputKelasNama').value = 'Kelas 7A';
             document.getElementById('inputKelasMapel').value = '';
             document.getElementById('inputKelasPengajar').value = '';
-            document.getElementById('inputKelasTahun').value = '2026-2027';
-            document.getElementById('inputKelasKuota').value = '30';
+            document.getElementById('inputKelasTahun').value = '2026/2027';
+            document.getElementById('inputKelasKuota').value = '32';
             document.getElementById('inputKelasStatus').value = '1';
             document.getElementById('modalKelasError').classList.add('hidden');
             document.getElementById('modalKelasBackdrop').classList.remove('hidden');
+        }
+
+        function isiNamaKelasOtomatis() {
+            const tk = document.getElementById('pilihTingkatKelas')?.value || '7';
+            const rb = document.getElementById('pilihRombelKelas')?.value || 'A';
+            document.getElementById('inputKelasNama').value = `Kelas ${tk}${rb}`;
+        }
+
+        let filterTingkatAktif = '';
+        let filterRombelAktif = '';
+
+        function setFilterKelasTingkat(tk) {
+            filterTingkatAktif = tk;
+            document.querySelectorAll('[data-tk-btn]').forEach(btn => {
+                btn.classList.toggle('aktif', btn.getAttribute('data-tk-btn') === tk);
+            });
+            terapkanFilterKelasTabel();
+        }
+
+        function setFilterKelasRombel(rb) {
+            filterRombelAktif = rb;
+            document.querySelectorAll('[data-rb-btn]').forEach(btn => {
+                btn.classList.toggle('aktif', btn.getAttribute('data-rb-btn') === rb);
+            });
+            terapkanFilterKelasTabel();
+        }
+
+        function terapkanFilterKelasTabel() {
+            const qGlobal = (document.getElementById('cariAkademikGlobal')?.value || '').trim().toLowerCase();
+            document.querySelectorAll('.kelas-row').forEach(row => {
+                const tk = row.getAttribute('data-tingkat') || '';
+                const rb = row.getAttribute('data-rombel') || '';
+                const teks = row.textContent.toLowerCase();
+                const cocokTk = !filterTingkatAktif || tk === filterTingkatAktif;
+                const cocokRb = !filterRombelAktif || rb === filterRombelAktif;
+                const cocokCari = !qGlobal || teks.includes(qGlobal);
+                row.style.display = (cocokTk && cocokRb && cocokCari) ? '' : 'none';
+            });
+        }
+
+        function toggleSemuaPanelAkademik(buka) {
+            document.querySelectorAll('details.panel-akademik-drill').forEach(d => { d.open = buka; });
+        }
+
+        function saringAkademikGlobal(nilai) {
+            const q = (nilai || '').trim().toLowerCase();
+            document.querySelectorAll('#jenjangTableBody tr, #mapelTableBody tr').forEach(tr => {
+                if (tr.id && tr.id.startsWith('empty')) return;
+                tr.style.display = (!q || tr.textContent.toLowerCase().includes(q)) ? '' : 'none';
+            });
+            terapkanFilterKelasTabel();
+            if (q) {
+                toggleSemuaPanelAkademik(true);
+            }
         }
 
         function openEditKelasModal(id, nama, id_mapel, id_pengajar, tahun_ajaran, kuota, status_aktif) {

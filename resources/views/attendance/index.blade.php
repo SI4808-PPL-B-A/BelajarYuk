@@ -103,10 +103,23 @@
 <div class="att-wrap">
     <section class="panel">
         <div class="panel-header">
-            <h2>{{ $absensi['title'] }}</h2>
+            <div>
+                <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#111; color:#fff; border-radius:6px; margin-bottom:6px;">Modul Penilaian dan Pemantauan · Sprint 1 (PBI-14) · PIC: Hans Dhika Slamet</span>
+                <h2>{{ $absensi['title'] }}</h2>
+            </div>
             <button type="button" onclick="openForm()" class="primary-btn open-form">+ Catat Absensi</button>
         </div>
-        <p class="muted">{{ $absensi['description'] }}</p>
+        <p class="muted">Penanggung Jawab: <b>Hans Dhika Slamet</b> · {{ $absensi['description'] }}</p>
+        <div style="margin-bottom:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
+            <input type="search" id="cariAbsensiLive" oninput="saringAbsensiLive()" placeholder="Cari nama siswa, pertemuan, atau status kehadiran…" style="max-width:340px; padding:8px 12px; font-size:13.5px; border:2px solid #111; border-radius:8px;">
+            <select id="filterStatusAbsensi" onchange="saringAbsensiLive()" style="max-width:190px; padding:8px 12px; font-size:13.5px; font-weight:700; border:2px solid #111; border-radius:8px;">
+                <option value="">Semua Status</option>
+                <option value="hadir">Hadir</option>
+                <option value="izin">Izin</option>
+                <option value="sakit">Sakit</option>
+                <option value="alpha">Alpha</option>
+            </select>
+        </div>
         <div class="panel-tabel">
             <table>
                 <thead>
@@ -208,6 +221,18 @@
                 backdrop.style.display = 'none';
             }
         });
+
+        window.saringAbsensiLive = () => {
+            const q = (document.getElementById('cariAbsensiLive')?.value || '').trim().toLowerCase();
+            const st = (document.getElementById('filterStatusAbsensi')?.value || '').trim().toLowerCase();
+            document.querySelectorAll('.att-wrap tbody tr').forEach(tr => {
+                const teks = tr.textContent.toLowerCase();
+                const kolomStatus = (tr.children[2]?.textContent || '').trim().toLowerCase();
+                const cocokQ = !q || teks.includes(q);
+                const cocokSt = !st || kolomStatus.includes(st);
+                tr.style.display = (cocokQ && cocokSt) ? '' : 'none';
+            });
+        };
     </script>
 </div>
 @endsection

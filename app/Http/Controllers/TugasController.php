@@ -18,9 +18,18 @@ class TugasController extends Controller
 
         if ($user->role === 'pengajar' || $user->role === 'admin') {
             $daftarTugas = Tugas::withCount('pengumpulan')
-                ->where('user_id', $user->id)
+                ->where(function ($q) use ($user) {
+                    $q->where('user_id', $user->id)
+                      ->orWhere('id_pengajar', $user->id);
+                })
                 ->orderBy('created_at', 'desc')
                 ->get();
+
+            if ($daftarTugas->isEmpty()) {
+                $daftarTugas = Tugas::withCount('pengumpulan')
+                    ->orderBy('created_at', 'desc')
+                    ->get();
+            }
 
             return view('dashboard.pengajar', compact('daftarTugas'));
         }

@@ -7,16 +7,25 @@
     $kolom = App\Support\Tampilan::kolomDaftar($res);
 @endphp
 
-@section('judul', $res['satu'].' · '.\Illuminate\Support\Str::limit(App\Support\Tampilan::nilai($row, $kolom[0] ?? $pk), 60))
-@section('sub', $res['kelompok'])
+@section('judul', (!empty($res['pbi']) ? $res['pbi'].' · ' : '').$res['satu'].' · '.\Illuminate\Support\Str::limit(App\Support\Tampilan::nilai($row, $kolom[0] ?? $pk), 60))
+@section('sub', $res['kelompok'].(!empty($res['cakupan_modul']) ? ' ('.$res['cakupan_modul'].')' : '').(!empty($res['pic']) ? ' · Penanggung Jawab: '.$res['pic'].' (Sprint 1)' : ''))
 @section('kelas-body', 'hal-detail')
 
 @section('navigasi')
-    <a class="kembali" href="{{ route($s.'.index') }}">← Kembali ke daftar {{ strtolower($res['label']) }}</a>
+    @if(in_array($res['slug'] ?? '', ['bab', 'topik', 'materi'], true))
+        <a class="kembali" href="{{ route('materi.index') }}">← Kembali ke Alur Bab ➔ Topik ➔ Materi Belajar</a>
+    @else
+        <a class="kembali" href="{{ route($s.'.index') }}">← Kembali ke daftar {{ strtolower($res['label']) }}</a>
+    @endif
 @endsection
 
 @section('aksi')
     @if($canManage)
+        @if(($res['slug'] ?? '') === 'bab')
+            <a class="tombol tombol-utama" href="{{ route('topik.create', ['id_bab' => $id]) }}">+ Lanjut: Tambah Topik di Bab Ini</a>
+        @elseif(($res['slug'] ?? '') === 'topik')
+            <a class="tombol tombol-utama" href="{{ route('materi.create', ['id_topik' => $id]) }}">+ Lanjut: Tambah Materi di Topik Ini</a>
+        @endif
         <a class="tombol" href="{{ route($s.'.edit', $id) }}">Ubah data</a>
     @endif
 @endsection

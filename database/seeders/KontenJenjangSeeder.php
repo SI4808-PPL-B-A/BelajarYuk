@@ -6,8 +6,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Konten contoh untuk seluruh jenjang (SD, SMP, SMA) supaya modul konten
- * tidak hanya berisi materi SMA, ditambah slot bimbingan yang dapat dipesan siswa.
+ * Konten contoh untuk jenjang SMP (Kelas 7, 8, 9) dan SMA (Kelas 10, 11, 12)
+ * dengan pembagian kelas 7A–7D, 8A–8D, 9A–9D, 10A–10D, 11A–11D, 12A–12D.
  */
 class KontenJenjangSeeder extends Seeder
 {
@@ -16,20 +16,16 @@ class KontenJenjangSeeder extends Seeder
         $jenjang = DB::table('jenjang_pendidikan')->pluck('id_jenjang', 'nama');
         $pengajar = DB::table('pengajar')->join('pengguna', 'pengguna.id_pengguna', '=', 'pengajar.id_pengguna')
             ->pluck('pengajar.id_pengajar', 'pengguna.email');
-        $siswa = DB::table('siswa')->join('pengguna', 'pengguna.id_pengguna', '=', 'siswa.id_pengguna')
-            ->pluck('siswa.id_siswa', 'pengguna.email');
 
         foreach ([
-            ['MTK-SD', 'Matematika', 'Sekolah Dasar', 'sari@belajaryuk.test', 'Bilangan dan Pecahan',
-             ['Mengenal Pecahan', 'Operasi Hitung Campuran'], 'Kelas 5 — Matematika'],
-            ['BINDO-SD', 'Bahasa Indonesia', 'Sekolah Dasar', 'bimo@belajaryuk.test', 'Teks Narasi',
-             ['Menceritakan Pengalaman', 'Struktur Cerita Rakyat'], 'Kelas 5 — Bahasa Indonesia'],
-            ['MTK-SMP', 'Matematika', 'Sekolah Menengah Pertama', 'bimo@belajaryuk.test', 'Himpunan dan Relasi',
-             ['Anggota Himpunan', 'Relasi dan Fungsi'], 'VII A — Matematika'],
-            ['IPA-SMP', 'Ilmu Pengetahuan Alam', 'Sekolah Menengah Pertama', 'sari@belajaryuk.test', 'Zat dan Perubahannya',
-             ['Wujud Zat', 'Perubahan Fisika dan Kimia'], 'VII B — IPA'],
-            ['MTK-SMA', 'Matematika', 'Sekolah Menengah Atas', 'sari@belajaryuk.test', 'Statistika',
-             ['Penyajian Data', 'Ukuran Pemusatan Data'], null],
+            ['MTK-SMP', 'Matematika SMP', 'Sekolah Menengah Pertama', 'bimo@belajaryuk.test', 'Himpunan dan Relasi',
+             ['Anggota Himpunan', 'Relasi dan Fungsi'], 'Kelas 7A'],
+            ['IPA-SMP', 'Ilmu Pengetahuan Alam (IPA)', 'Sekolah Menengah Pertama', 'sari@belajaryuk.test', 'Zat dan Perubahannya',
+             ['Wujud Zat', 'Perubahan Fisika dan Kimia'], 'Kelas 7B'],
+            ['BING-SMP', 'Bahasa Inggris SMP', 'Sekolah Menengah Pertama', 'sari@belajaryuk.test', 'Greeting and Introduction',
+             ['Formal Greeting', 'Self Introduction'], 'Kelas 8C'],
+            ['BINDO-SMP', 'Bahasa Indonesia SMP', 'Sekolah Menengah Pertama', 'bimo@belajaryuk.test', 'Teks Laporan Percobaan',
+             ['Struktur Teks Laporan', 'Kaidah Kebahasaan'], 'Kelas 9D'],
         ] as [$kode, $namaMapel, $namaJenjang, $email, $judulBab, $daftarTopik, $namaKelas]) {
             $idMapel = $this->idAS('mata_pelajaran', 'id_mapel', ['kode' => $kode], [
                 'nama' => $namaMapel, 'id_jenjang' => $jenjang[$namaJenjang],
@@ -38,7 +34,7 @@ class KontenJenjangSeeder extends Seeder
             if ($namaKelas) {
                 $this->idAS('kelas', 'id_kelas', ['nama' => $namaKelas], [
                     'id_mapel' => $idMapel, 'id_pengajar' => $pengajar[$email],
-                    'tahun_ajaran' => '2026/2027', 'kuota' => 28, 'status_aktif' => true,
+                    'tahun_ajaran' => '2026/2027', 'kuota' => 32, 'status_aktif' => true,
                 ]);
             }
 
@@ -60,17 +56,6 @@ class KontenJenjangSeeder extends Seeder
                     'isi_teks' => 'Ringkasan '.$judulTopik.' untuk jenjang '.$namaJenjang.', dilengkapi contoh dan latihan.',
                     'unggah_pada' => now()->subDays($i + 1),
                 ]);
-            }
-        }
-
-        // Kelas SD dan SMP diisi siswa agar konten tiap jenjang terlihat dari sudut pandang siswa.
-        foreach (['Kelas 5 — Matematika', 'Kelas 5 — Bahasa Indonesia', 'VII A — Matematika', 'VII B — IPA'] as $i => $nama) {
-            $idKelas = DB::table('kelas')->where('nama', $nama)->value('id_kelas');
-            foreach (array_slice($siswa->keys()->all(), $i * 2, 2) as $email) {
-                $anggota = ['id_kelas' => $idKelas, 'id_siswa' => $siswa[$email]];
-                if (! DB::table('anggota_kelas')->where($anggota)->exists()) {
-                    DB::table('anggota_kelas')->insert($anggota + ['bergabung_pada' => now()]);
-                }
             }
         }
     }

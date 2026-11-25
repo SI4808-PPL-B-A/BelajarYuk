@@ -6,8 +6,9 @@
 <div class="max-w-5xl mx-auto">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
             <div>
-                <h2 class="text-2xl font-black text-[#111]">Forum Diskusi Publik Kelas</h2>
-                <p class="text-zinc-600 text-sm mt-1">Tanyakan materi pelajaran dan diskusikan bersama teman sekelas serta pengajar.</p>
+                <span class="inline-block px-2.5 py-1 text-xs font-extrabold uppercase rounded-md bg-black text-white mb-1.5">Modul Interaksi dan Konsultasi · Sprint 1 (PBI-16) · PIC: Ahmad Dzakki Nafiis Naaaifah</span>
+                <h2 class="text-2xl font-black text-[#111]">PBI-16 Forum Diskusi Publik Kelas</h2>
+                <p class="text-zinc-600 text-sm mt-1">Penanggung Jawab: <b>Ahmad Dzakki Nafiis Naaaifah</b> · Tanyakan materi pelajaran dan diskusikan bersama teman sekelas serta pengajar.</p>
             </div>
             <button onclick="document.getElementById('modalBuatTopik').classList.remove('hidden')" class="tombol tombol-utama">
                 + Buat Topik Diskusi

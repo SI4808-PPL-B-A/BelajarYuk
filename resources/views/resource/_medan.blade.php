@@ -6,7 +6,7 @@
     $autoNilai = App\Support\Tampilan::profilOtomatis($f['auto'] ?? null);
     $penulis = in_array($nama, ['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'], true);
     $auto = $penulis || $autoNilai !== null;
-    $nilaiLama = old($nama, $row?->{$nama});
+    $nilaiLama = old($nama, $row?->{$nama} ?? request($nama));
     if ($penulis && $nilaiLama === null) {
         $nilaiLama = auth()->id();
     }

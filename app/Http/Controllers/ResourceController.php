@@ -389,21 +389,41 @@ class ResourceController extends Controller
         $query = $this->scoped($res);
 
         if ($cari !== '') {
-            $kolomTeks = collect($res['fields'])->whereIn('type', ['text', 'textarea'])->pluck('name')->all();
+            $kolomTeks = collect($res['fields'])->whereIn('type', ['text', 'textarea', 'choice'])->pluck('name')->all();
             $kolomTeks = array_values(array_filter(
                 $kolomTeks,
                 fn (string $c) => Tampilan::bolehLihat($res, $c)
             ));
-            $query->where(function ($q) use ($kolomTeks, $cari) {
+            $kolomRelasi = collect($res['columns'] ?? [])
+                ->filter(fn ($c) => str_contains($c, '.'))
+                ->values()
+                ->all();
+
+            $query->where(function ($q) use ($kolomTeks, $kolomRelasi, $cari) {
                 foreach ($kolomTeks as $c) {
                     $q->orWhere($c, 'like', "%{$cari}%");
+                }
+                foreach ($kolomRelasi as $jalur) {
+                    $bagian = explode('.', $jalur);
+                    $kolomAkhir = array_pop($bagian);
+                    $relasi = implode('.', $bagian);
+                    if ($relasi && $kolomAkhir) {
+                        $q->orWhereHas($relasi, function ($rq) use ($kolomAkhir, $cari) {
+                            $rq->where($kolomAkhir, 'like', "%{$cari}%");
+                        });
+                    }
                 }
             });
         }
 
+        $perHalaman = ($res['slug'] ?? '') === 'kelas' ? 30 : 25;
         $rows = $query->with($this->eager($res))
-            ->orderByDesc($this->pk($res))
-            ->paginate(15)
+            ->when(
+                ($res['slug'] ?? '') === 'kelas',
+                fn ($q) => $q->orderBy($this->pk($res)),
+                fn ($q) => $q->orderByDesc($this->pk($res))
+            )
+            ->paginate($perHalaman)
             ->withQueryString();
 
         $this->tandaiDibaca($res, $rows->getCollection());
