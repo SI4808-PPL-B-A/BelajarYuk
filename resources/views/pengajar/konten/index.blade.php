@@ -304,6 +304,9 @@
     font-weight: 800;
     font-size: 14px;
     cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
   }
   .btn-secondary:hover {
     background: #f4f4f5;
@@ -317,191 +320,171 @@
     <!-- Kolom Kiri: PBI-07 Materi Belajar & PBI-08 Bab dan Topik -->
     <div class="flex-1 w-full min-w-0 space-y-6">
 
-      <!-- CARD 1: MATERI BELAJAR -->
-      <div class="pbi-card">
-        <div class="card-header">
+      <!-- Header Info Modul & Pencarian Konten -->
+      <div class="pbi-card" style="padding:16px 20px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; padding-bottom:12px; border-bottom:2px solid #18181b;">
           <div>
-            <h2 class="card-title">Materi Belajar</h2>
-            <p class="card-subtitle">PDF dengan validasi tipe dan ukuran. Video dan teks disimpan sebagai tautan atau isi.</p>
+            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">Modul Konten Pembelajaran · Sprint 1 (PBI-08 &amp; PBI-07)</span>
+            <h2 class="card-title" style="margin-top:6px;">Alur Terpadu: Bab ➔ Topik ➔ Materi Belajar</h2>
+            <div style="font-size:13px; color:#52525b; margin-top:2px; font-weight:600;">
+              Penanggung Jawab: <b style="color:#18181b;">Muhammad Manhal Syariffudin</b> · Kelola Bab (PBI-08), Topik (PBI-08), dan Materi Belajar (PBI-07) dalam satu hierarki.
+            </div>
           </div>
-          <button type="button" class="btn-black" onclick="openUnggahMateriModal()">
-            + Unggah Materi
-          </button>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <a href="{{ route('pengajar.soal.index') }}" class="btn-secondary">PBI-09 Bank Soal</a>
+            <button type="button" class="btn-secondary" onclick="openTambahBabModal()">+ 1. Tambah Bab</button>
+            <button type="button" class="btn-black" onclick="openUnggahMateriModal()">+ 3. Unggah Materi</button>
+          </div>
         </div>
-
-        <div class="table-wrap">
-          <table class="pbi-table">
-            <thead>
-              <tr>
-                <th style="width: 36%;">Judul</th>
-                <th style="width: 20%;">Mapel</th>
-                <th style="width: 14%;">Tipe</th>
-                <th style="width: 30%;">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              @forelse($daftarMateri as $m)
-                @php
-                  $babInduk = $m->topik?->bab;
-                  $namaMapel = $babInduk && isset($mapelById[$babInduk->id_mapel])
-                    ? $mapelById[$babInduk->id_mapel]->nama
-                    : 'Mapel #' . ($babInduk?->id_mapel ?? '-');
-                  $payloadMateri = [
-                    'id_materi' => $m->id_materi,
-                    'id_topik' => $m->id_topik,
-                    'id_mapel' => $babInduk?->id_mapel,
-                    'judul' => $m->judul,
-                    'tipe' => $m->tipe,
-                    'tautan' => $m->tautan,
-                    'isi_teks' => $m->isi_teks,
-                    'path_berkas' => $m->path_berkas,
-                  ];
-                @endphp
-                <tr>
-                  <td>
-                    <strong>{{ $m->judul }}</strong>
-                    <div style="font-size: 12px; color: #666; margin-top: 3px;">
-                      {{ $babInduk?->judul ? $babInduk->judul . ' — ' : '' }}{{ $m->topik?->judul }}
-                    </div>
-                    @if($m->tipe === 'pdf' && $m->path_berkas)
-                      <div>
-                        <a href="{{ asset('storage/'.$m->path_berkas) }}" target="_blank" class="file-badge">
-                          📎 Lihat PDF
-                        </a>
-                      </div>
-                    @elseif($m->tipe === 'video' && $m->tautan)
-                      <div>
-                        <a href="{{ $m->tautan }}" target="_blank" rel="noopener" class="file-badge">
-                          🎬 Buka Video
-                        </a>
-                      </div>
-                    @endif
-                  </td>
-                  <td><strong>{{ $namaMapel }}</strong></td>
-                  <td><strong>{{ strtoupper($m->tipe) }}</strong></td>
-                  <td>
-                    <div class="actions">
-                      <button type="button" class="action-link" onclick='openEditMateriModal(@json($payloadMateri), false)'>
-                        Ubah
-                      </button>
-                      @if($m->tipe === 'pdf')
-                        <button type="button" class="action-link" onclick='openEditMateriModal(@json($payloadMateri), true)'>
-                          Ganti berkas
-                        </button>
-                      @endif
-                      <form method="POST" action="{{ route('pengajar.konten.materi.destroy', $m) }}" style="display:inline;" onsubmit="return confirm('Hapus materi ini?')">
-                        @csrf
-                        @method('DELETE')
-                        <input type="hidden" name="_from" value="index">
-                        <button type="submit" class="action-link action-delete">Hapus</button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              @empty
-                <tr>
-                  <td colspan="4" style="text-align: center; color: #888; padding: 24px;">
-                    Belum ada materi belajar. Tambahkan bab & topik terlebih dahulu, lalu klik tombol <strong>+ Unggah Materi</strong>.
-                  </td>
-                </tr>
-              @endforelse
-            </tbody>
-          </table>
-        </div>
+        <input type="search" id="cariKontenLive" oninput="saringKontenLive(this.value)"
+               placeholder="Cari bab, topik, judul materi, mata pelajaran, atau tipe (PDF/Video/Teks)…"
+               style="width:100%; padding:8px 12px; font-size:13.5px; font-weight:600; border:2px solid #18181b; border-radius:8px;">
       </div>
 
-      <!-- CARD 2: BAB DAN TOPIK -->
-      <div class="pbi-card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Bab dan Topik</h2>
-            <p class="card-subtitle">Bab berisi topik. Urutan bisa diubah. Hapus ditolak bila masih ada topik atau materi.</p>
-          </div>
-          <button type="button" class="btn-black" onclick="openTambahBabModal()">
-            + Tambah Bab
-          </button>
-        </div>
+      @php
+        $materiByTopikId = $daftarMateri->groupBy('id_topik');
+      @endphp
 
-        <div class="table-wrap">
-          <table class="pbi-table">
-            <thead>
-              <tr>
-                <th style="width: 12%;">Urutan</th>
-                <th style="width: 44%;">Judul</th>
-                <th style="width: 18%;">Jumlah topik</th>
-                <th style="width: 26%;">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              @forelse($daftarBab as $bab)
+      <!-- HIERARKI 3-LEVEL GABUNGAN: BAB (PBI-08) ➔ TOPIK (PBI-08) ➔ MATERI BELAJAR (PBI-07) -->
+      <div class="space-y-4">
+        @forelse($daftarBab as $bab)
+          @php
+            $namaMapelBab = isset($mapelById[$bab->id_mapel])
+              ? $mapelById[$bab->id_mapel]->nama
+              : 'Mapel #' . $bab->id_mapel;
+            $payloadBab = [
+              'id_bab' => $bab->id_bab,
+              'id_mapel' => $bab->id_mapel,
+              'judul' => $bab->judul,
+              'urutan' => $bab->urutan,
+            ];
+          @endphp
+          <details class="drill-panel panel-konten-drill" open>
+            <summary class="drill-kepala">
+              <div class="drill-kepala-kiri">
+                <span class="drill-sublencana" style="background:#111; color:#fff;">BAB {{ $bab->urutan }} · PBI-08</span>
+                <span>{{ $bab->judul }}</span>
+                <span class="drill-sublencana">{{ $namaMapelBab }}</span>
+              </div>
+              <div class="drill-kepala-kanan">
+                <span class="drill-aksi-cepat" onclick="event.stopPropagation();">
+                  <button type="button" class="action-link" onclick="openTambahTopikModal({{ $bab->id_bab }}, @js($bab->judul))">+ 2. Topik</button>
+                  <button type="button" class="action-link" onclick='openEditBabModal(@json($payloadBab))'>Ubah Bab</button>
+                  <form method="POST" action="{{ route('pengajar.konten.bab.destroy', $bab) }}" style="display:inline;" onsubmit="return confirm('Hapus bab ini?')">
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="_from" value="index">
+                    <button type="submit" class="action-link action-delete">Hapus</button>
+                  </form>
+                </span>
+                <span class="drill-panah">▾</span>
+              </div>
+            </summary>
+
+            <div class="drill-topik-wadah">
+              @forelse($bab->topik as $topik)
                 @php
-                  $namaMapelBab = isset($mapelById[$bab->id_mapel])
-                    ? $mapelById[$bab->id_mapel]->nama
-                    : 'Mapel #' . $bab->id_mapel;
-                  $payloadBab = [
-                    'id_bab' => $bab->id_bab,
-                    'id_mapel' => $bab->id_mapel,
-                    'judul' => $bab->judul,
-                    'urutan' => $bab->urutan,
+                  $payloadTopik = [
+                    'id_topik' => $topik->id_topik,
+                    'judul' => $topik->judul,
+                    'urutan' => $topik->urutan,
                   ];
+                  $materiTopikIni = $materiByTopikId->get($topik->id_topik, collect());
                 @endphp
-                <tr>
-                  <td><strong>{{ $bab->urutan }}</strong></td>
-                  <td>
-                    <strong>{{ $bab->judul }}</strong>
-                    <span style="font-size: 12px; color: #666;">({{ $namaMapelBab }})</span>
-                    @if($bab->topik->isNotEmpty())
-                      <ul style="margin-top: 8px; padding-left: 14px; font-size: 12px; color: #3f3f46;">
-                        @foreach($bab->topik as $topik)
+                <details class="drill-subpanel" open>
+                  <summary class="drill-subkepala">
+                    <div class="drill-kepala-kiri">
+                      <span class="drill-sublencana">TOPIK {{ $topik->urutan }} · PBI-08</span>
+                      <span>{{ $topik->judul }}</span>
+                    </div>
+                    <div class="drill-kepala-kanan">
+                      <span class="drill-aksi-cepat" onclick="event.stopPropagation();">
+                        <button type="button" class="action-link" onclick='openEditTopikModal(@json($payloadTopik))'>Ubah Topik</button>
+                        <form method="POST" action="{{ route('pengajar.konten.topik.destroy', $topik) }}" style="display:inline;" onsubmit="return confirm('Hapus topik ini?')">
+                          @csrf
+                          @method('DELETE')
+                          <input type="hidden" name="_from" value="index">
+                          <button type="submit" class="action-link action-delete">Hapus</button>
+                        </form>
+                      </span>
+                      <span class="drill-panah">▾</span>
+                    </div>
+                  </summary>
+                  <div class="table-wrap" style="border:0; border-radius:0;">
+                    <table class="pbi-table">
+                      <thead>
+                        <tr>
+                          <th style="width: 48%;">Materi Belajar (PBI-07)</th>
+                          <th style="width: 18%;">Tipe</th>
+                          <th style="width: 34%;">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @forelse($materiTopikIni as $m)
                           @php
-                            $payloadTopik = [
-                              'id_topik' => $topik->id_topik,
-                              'judul' => $topik->judul,
-                              'urutan' => $topik->urutan,
+                            $payloadMateri = [
+                              'id_materi' => $m->id_materi,
+                              'id_topik' => $m->id_topik,
+                              'id_mapel' => $bab->id_mapel,
+                              'judul' => $m->judul,
+                              'tipe' => $m->tipe,
+                              'tautan' => $m->tautan,
+                              'isi_teks' => $m->isi_teks,
+                              'path_berkas' => $m->path_berkas,
                             ];
                           @endphp
-                          <li style="margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
-                            <span>{{ $topik->urutan }}. {{ $topik->judul }}</span>
-                            <button type="button" onclick='openEditTopikModal(@json($payloadTopik))' style="text-decoration: underline; font-weight: 700; cursor: pointer; background: none; border: none; padding: 0;">Ubah</button>
-                            <form method="POST" action="{{ route('pengajar.konten.topik.destroy', $topik) }}" style="display:inline;" onsubmit="return confirm('Hapus topik ini?')">
-                              @csrf
-                              @method('DELETE')
-                              <input type="hidden" name="_from" value="index">
-                              <button type="submit" style="text-decoration: underline; font-weight: 700; color: #dc2626; cursor: pointer; background: none; border: none; padding: 0;">Hapus</button>
-                            </form>
-                          </li>
-                        @endforeach
-                      </ul>
-                    @endif
-                  </td>
-                  <td><strong>{{ $bab->topik_count }}</strong></td>
-                  <td>
-                    <div class="actions">
-                      <button type="button" class="action-link" onclick='openEditBabModal(@json($payloadBab))'>
-                        Ubah
-                      </button>
-                      <button type="button" class="action-link" onclick="openTambahTopikModal({{ $bab->id_bab }}, @js($bab->judul))">
-                        + Topik
-                      </button>
-                      <form method="POST" action="{{ route('pengajar.konten.bab.destroy', $bab) }}" style="display:inline;" onsubmit="return confirm('Hapus bab ini?')">
-                        @csrf
-                        @method('DELETE')
-                        <input type="hidden" name="_from" value="index">
-                        <button type="submit" class="action-link action-delete">Hapus</button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
+                          <tr>
+                            <td>
+                              <strong>{{ $m->judul }}</strong>
+                              @if($m->tipe === 'pdf' && $m->path_berkas)
+                                <div>
+                                  <a href="{{ asset('storage/'.$m->path_berkas) }}" target="_blank" class="file-badge">📎 Lihat PDF</a>
+                                </div>
+                              @elseif($m->tipe === 'video' && $m->tautan)
+                                <div>
+                                  <a href="{{ $m->tautan }}" target="_blank" rel="noopener" class="file-badge">🎬 Buka Video</a>
+                                </div>
+                              @endif
+                            </td>
+                            <td><strong>{{ strtoupper($m->tipe) }}</strong></td>
+                            <td>
+                              <div class="actions">
+                                <button type="button" class="action-link" onclick='openEditMateriModal(@json($payloadMateri), false)'>Ubah</button>
+                                @if($m->tipe === 'pdf')
+                                  <button type="button" class="action-link" onclick='openEditMateriModal(@json($payloadMateri), true)'>Ganti berkas</button>
+                                @endif
+                                <form method="POST" action="{{ route('pengajar.konten.materi.destroy', $m) }}" style="display:inline;" onsubmit="return confirm('Hapus materi ini?')">
+                                  @csrf
+                                  @method('DELETE')
+                                  <input type="hidden" name="_from" value="index">
+                                  <button type="submit" class="action-link action-delete">Hapus</button>
+                                </form>
+                              </div>
+                            </td>
+                          </tr>
+                        @empty
+                          <tr>
+                            <td colspan="3" style="text-align:center; color:#888; padding:14px;">
+                              Belum ada materi pada topik ini. Klik <strong>+ 3. Unggah Materi</strong> untuk menambahkan.
+                            </td>
+                          </tr>
+                        @endforelse
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
               @empty
-                <tr>
-                  <td colspan="4" style="text-align: center; color: #888; padding: 24px;">
-                    Belum ada bab. Silakan klik tombol <strong>+ Tambah Bab</strong>.
-                  </td>
-                </tr>
+                <div style="padding:10px; color:#71717a; font-size:13px;">
+                  Belum ada topik pada bab ini. Klik <strong>+ 2. Topik</strong> di atas untuk menambahkan topik.
+                </div>
               @endforelse
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </details>
+        @empty
+          <div class="pbi-card" style="text-align:center; color:#888; padding:24px;">
+            Belum ada bab pembelajaran. Klik <strong>+ 1. Tambah Bab</strong> untuk memulai alur Bab ➔ Topik ➔ Materi Belajar.
+          </div>
+        @endforelse
       </div>
 
     </div>
@@ -708,6 +691,19 @@
     document.getElementById('field_pdf').style.display = tipe === 'pdf' ? 'block' : 'none';
     document.getElementById('field_video').style.display = tipe === 'video' ? 'block' : 'none';
     document.getElementById('field_teks').style.display = tipe === 'teks' ? 'block' : 'none';
+  }
+
+  function togglePanelKonten(buka) {
+    document.querySelectorAll('details.panel-konten-drill').forEach(d => { d.open = buka; });
+  }
+
+  function saringKontenLive(nilai) {
+    const q = (nilai || '').trim().toLowerCase();
+    document.querySelectorAll('details.panel-konten-drill tbody tr').forEach(tr => {
+      if (tr.children.length < 2) return;
+      tr.style.display = (!q || tr.textContent.toLowerCase().includes(q)) ? '' : 'none';
+    });
+    if (q) togglePanelKonten(true);
   }
 
   function filterTopikByMapel() {
