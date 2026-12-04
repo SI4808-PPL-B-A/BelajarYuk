@@ -49,12 +49,22 @@ class ResourceController extends Controller
             && in_array(auth()->user()->peran, $res['manage'], true);
     }
 
-    protected function canModerate(array $res): bool
+    protected function canModerate(array $res, $row = null): bool
     {
-        $roles = $res['moderasi'] ?? $res['manage'];
+        if ($res['read_only'] ?? false) {
+            return false;
+        }
 
-        return ! ($res['read_only'] ?? false)
-            && in_array(auth()->user()->peran, $roles, true);
+        $roles = $res['moderasi'] ?? $res['manage'];
+        if (in_array(auth()->user()->peran, $roles, true)) {
+            return true;
+        }
+
+        if ($row && $this->canManage($res) && isset($row->id_pembuat)) {
+            return (int) $row->id_pembuat === (int) auth()->id();
+        }
+
+        return false;
     }
 
     protected function canRead(array $res): bool
@@ -538,6 +548,7 @@ class ResourceController extends Controller
                 'row' => $row,
                 'canManage' => $this->canManage($res),
             'canModerate' => $this->canModerate($res),
+            'canModerateRow' => $this->canModerate($res, $row),
                 'anak' => $pesan,
                 'mitra' => $this->mitra($row),
                 'saya' => $saya,
@@ -549,6 +560,7 @@ class ResourceController extends Controller
             'row' => $row,
             'canManage' => $this->canManage($res),
             'canModerate' => $this->canModerate($res),
+            'canModerateRow' => $this->canModerate($res, $row),
             'statusMedan' => collect($res['fields'])->first(fn ($f) => ($f['type'] ?? '') === 'choice'
                 && in_array($f['name'], ['status', 'status_moderasi'], true)
                 && $this->bolehUbah($f)),
@@ -569,7 +581,8 @@ class ResourceController extends Controller
     public function edit(Request $request, $id)
     {
         $res = $this->res($request);
-        abort_unless($this->canModerate($res), 403);
+        $row = $this->item($res, $id);
+        abort_unless($this->canModerate($res, $row), 403);
 
         return view('resource.form', [
             'res' => $res,
@@ -593,8 +606,9 @@ class ResourceController extends Controller
     protected function simpan(Request $request, $id, bool $sebagian)
     {
         $res = $this->res($request);
-        abort_unless($this->canModerate($res), 403);
         $row = $this->item($res, $id);
+        $izin = $sebagian ? $this->canModerate($res) : $this->canModerate($res, $row);
+        abort_unless($izin, 403);
 
         $aturan = $this->rules($res, $row);
 
@@ -630,8 +644,8 @@ class ResourceController extends Controller
     public function destroy(Request $request, $id)
     {
         $res = $this->res($request);
-        abort_unless($this->canModerate($res), 403);
         $row = $this->item($res, $id);
+        abort_unless($this->canModerate($res, $row), 403);
 
         $halangan = $this->halanganHapus($res, $row);
         if ($halangan) {
