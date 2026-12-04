@@ -195,6 +195,24 @@ return [
         ],
     ],
 
+    'PBI-17' => [
+        'pbi' => 'PBI-17', 'cakupan_modul' => 'PBI-17', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah',
+        'slug' => 'percakapan', 'model' => App\Models\PercakapanPribadi::class, 'kelompok' => 'Interaksi dan Konsultasi',
+        'label' => 'Percakapan Pribadi', 'satu' => 'Percakapan',
+        'manage' => ['siswa', 'pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'peserta',
+        'columns' => ['siswa.pengguna.nama', 'pengajar.pengguna.nama', 'status', 'terbuka_pada'],
+        'child' => ['model' => App\Models\PesanPribadi::class, 'fk' => 'id_percakapan', 'label' => 'Pesan',
+                    'manage' => ['siswa', 'pengajar'],
+                    'fields' => [['name' => 'id_pengguna_pengirim', 'label' => 'Pengirim', 'type' => 'source', 'source' => App\Models\Pengguna::class, 'label_col' => 'nama', 'rules' => 'required'],
+                                 ['name' => 'isi', 'label' => 'Isi pesan', 'type' => 'textarea', 'rules' => 'required'],
+                                 ['name' => 'dibaca_pada', 'label' => 'Dibaca pada', 'type' => 'datetime', 'rules' => 'nullable']]],
+        'fields' => [
+            ['name' => 'id_siswa', 'label' => 'Siswa', 'type' => 'source', 'source' => App\Models\Siswa::class, 'label_col' => 'pengguna.nama', 'auto' => 'siswa', 'rules' => 'required'],
+            ['name' => 'id_pengajar', 'label' => 'Pengajar', 'type' => 'source', 'source' => App\Models\Pengajar::class, 'label_col' => 'pengguna.nama', 'auto' => 'pengajar', 'rules' => 'required'],
+            ['name' => 'status', 'label' => 'Status', 'type' => 'choice', 'options' => ['terbuka' => 'Terbuka', 'tertutup' => 'Tertutup'], 'rules' => 'required'],
+        ],
+    ],
+
     // ─── M. Zacky Dhaffary (Informasi Publik) ──────────────────────────────
     'PBI-19' => [
         'pbi' => 'PBI-19', 'cakupan_modul' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary',
