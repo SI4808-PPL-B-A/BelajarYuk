@@ -20,7 +20,7 @@
 @endsection
 
 @section('aksi')
-    @if($canManage)
+    @if($canModerateRow ?? $canModerate ?? $canManage)
         @if(($res['slug'] ?? '') === 'bab')
             <a class="tombol tombol-utama" href="{{ route('topik.create', ['id_bab' => $id]) }}">+ Lanjut: Tambah Topik di Bab Ini</a>
         @elseif(($res['slug'] ?? '') === 'topik')
@@ -48,7 +48,7 @@
             </dl>
         </div>
 
-        @if($canManage && $statusMedan)
+        @if(($canModerate ?? $canManage) && $statusMedan)
             @php $status = $statusMedan; @endphp
             <div class="panel">
                 <h3>{{ $status['label'] }}</h3>
@@ -193,7 +193,7 @@
     </div>
 
     <aside class="kolom-samping">
-        @if($canManage)
+        @if($canModerateRow ?? $canModerate ?? $canManage)
             <div class="panel panel-bahaya">
                 <h3>Hapus data</h3>
                 <p class="lesak">Data yang masih dipakai entri lain tidak dapat dihapus.</p>

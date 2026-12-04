@@ -309,7 +309,7 @@
                                                 <td>{{ App\Support\Tampilan::nilai($baris, 'unggah_pada') }}</td>
                                                 <td class="kanan aksi-baris">
                                                     <a class="tautan-aksi" href="{{ route($s.'.show', $id) }}">Lihat</a>
-                                                    @if($canManage)
+                                                    @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
                                                         <form method="post" action="{{ route($s.'.destroy', $id) }}"
                                                               data-konfirmasi="Hapus {{ $res['satu'] }} ini?">
@@ -386,7 +386,7 @@
                                 @endforeach
                                 <td class="kanan aksi-baris">
                                     <a class="tautan-aksi" href="{{ route($s.'.show', $id) }}">Lihat</a>
-                                    @if($canManage)
+                                    @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
                                         <form method="post" action="{{ route($s.'.destroy', $id) }}"
                                               data-konfirmasi="Hapus {{ $res['satu'] }} ini?">
