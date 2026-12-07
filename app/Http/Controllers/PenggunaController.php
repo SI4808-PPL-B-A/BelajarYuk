@@ -33,7 +33,12 @@ class PenggunaController extends Controller
         $siswa = Siswa::with(['pengguna', 'jenjang'])
             ->findOrFail($id);
 
-        return view('admin.pengguna.show-siswa', compact('siswa'));
+        $jenjangList = JenjangPendidikan::orderBy('urutan')->get();
+
+        return view('admin.pengguna.show-siswa', compact(
+            'siswa',
+            'jenjangList'
+        ));
     }
 
     public function storeSiswa(Request $request)

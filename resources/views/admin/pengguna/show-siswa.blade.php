@@ -9,7 +9,7 @@
                 Detail Siswa
             </h1>
             <p class="text-sm text-gray-500 mt-1">
-                Informasi lengkap data siswa yang terdaftar.
+                Lihat dan kelola informasi data siswa.
             </p>
         </div>
 
@@ -31,10 +31,7 @@
                 <h2 class="text-xl font-semibold text-gray-800">
                     {{ $siswa->pengguna?->nama ?? '-' }}
                 </h2>
-
-                <p class="text-sm text-gray-500">
-                    Siswa
-                </p>
+                <p class="text-sm text-gray-500">Siswa</p>
             </div>
 
         </div>
@@ -42,45 +39,35 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
             <div>
-                <p class="text-sm text-gray-500 mb-1">
-                    Nama Lengkap
-                </p>
+                <p class="text-sm text-gray-500 mb-1">Nama Lengkap</p>
                 <p class="font-medium text-gray-800">
                     {{ $siswa->pengguna?->nama ?? '-' }}
                 </p>
             </div>
 
             <div>
-                <p class="text-sm text-gray-500 mb-1">
-                    NIS
-                </p>
+                <p class="text-sm text-gray-500 mb-1">NIS</p>
                 <p class="font-medium text-gray-800">
                     {{ $siswa->nis ?? '-' }}
                 </p>
             </div>
 
             <div>
-                <p class="text-sm text-gray-500 mb-1">
-                    Email
-                </p>
+                <p class="text-sm text-gray-500 mb-1">Email</p>
                 <p class="font-medium text-gray-800">
                     {{ $siswa->pengguna?->email ?? '-' }}
                 </p>
             </div>
 
             <div>
-                <p class="text-sm text-gray-500 mb-1">
-                    Jenjang Pendidikan
-                </p>
+                <p class="text-sm text-gray-500 mb-1">Jenjang Pendidikan</p>
                 <p class="font-medium text-gray-800">
                     {{ $siswa->jenjang?->nama ?? '-' }}
                 </p>
             </div>
 
             <div>
-                <p class="text-sm text-gray-500 mb-1">
-                    Tanggal Lahir
-                </p>
+                <p class="text-sm text-gray-500 mb-1">Tanggal Lahir</p>
                 <p class="font-medium text-gray-800">
                     {{ $siswa->tanggal_lahir
                         ? \Carbon\Carbon::parse($siswa->tanggal_lahir)->format('d/m/Y')
@@ -89,18 +76,14 @@
             </div>
 
             <div>
-                <p class="text-sm text-gray-500 mb-1">
-                    Peran
-                </p>
+                <p class="text-sm text-gray-500 mb-1">Peran</p>
                 <span class="inline-block px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded-full">
                     Siswa
                 </span>
             </div>
 
             <div class="md:col-span-2">
-                <p class="text-sm text-gray-500 mb-1">
-                    Alamat
-                </p>
+                <p class="text-sm text-gray-500 mb-1">Alamat</p>
                 <p class="font-medium text-gray-800">
                     {{ $siswa->alamat ?? '-' }}
                 </p>
@@ -109,6 +92,148 @@
         </div>
 
     </div>
+
+    @if (\Illuminate\Support\Facades\Route::has('admin.pengguna.siswa.update'))
+
+    <div class="mt-6 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+
+        <div class="mb-6">
+            <h2 class="text-xl font-bold text-gray-800">
+                Edit Data Siswa
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">
+                Perbarui informasi siswa melalui formulir berikut.
+            </p>
+        </div>
+
+        @if ($errors->any())
+            <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                <ul class="list-disc pl-5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form method="POST"
+              action="{{ route('admin.pengguna.siswa.update', $siswa->id_siswa) }}">
+
+            @csrf
+            @method('PUT')
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                <div>
+                    <label for="nama" class="block text-sm font-semibold text-gray-700 mb-2">
+                        Nama Lengkap *
+                    </label>
+
+                    <input type="text"
+                           id="nama"
+                           name="nama"
+                           value="{{ old('nama', $siswa->pengguna?->nama) }}"
+                           maxlength="150"
+                           required
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+
+                <div>
+                    <label for="nis" class="block text-sm font-semibold text-gray-700 mb-2">
+                        NIS *
+                    </label>
+
+                    <input type="text"
+                           id="nis"
+                           name="nis"
+                           value="{{ old('nis', $siswa->nis) }}"
+                           maxlength="20"
+                           required
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+
+                <div>
+                    <label for="email" class="block text-sm font-semibold text-gray-700 mb-2">
+                        Email *
+                    </label>
+
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           value="{{ old('email', $siswa->pengguna?->email) }}"
+                           maxlength="150"
+                           required
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+
+                <div>
+                    <label for="id_jenjang" class="block text-sm font-semibold text-gray-700 mb-2">
+                        Jenjang Pendidikan
+                    </label>
+
+                    <select id="id_jenjang"
+                            name="id_jenjang"
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2">
+
+                        <option value="">Pilih Jenjang</option>
+
+                        @foreach ($jenjangList as $jenjang)
+                            <option value="{{ $jenjang->id_jenjang }}"
+                                @selected(old('id_jenjang', $siswa->id_jenjang) == $jenjang->id_jenjang)>
+                                {{ $jenjang->nama }}
+                            </option>
+                        @endforeach
+
+                    </select>
+                </div>
+
+                <div>
+                    <label for="tanggal_lahir" class="block text-sm font-semibold text-gray-700 mb-2">
+                        Tanggal Lahir
+                    </label>
+
+                    <input type="date"
+                           id="tanggal_lahir"
+                           name="tanggal_lahir"
+                           value="{{ old('tanggal_lahir', $siswa->tanggal_lahir
+                               ? \Carbon\Carbon::parse($siswa->tanggal_lahir)->format('Y-m-d')
+                               : '') }}"
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+
+                <div class="md:col-span-2">
+                    <label for="alamat" class="block text-sm font-semibold text-gray-700 mb-2">
+                        Alamat
+                    </label>
+
+                    <textarea id="alamat"
+                              name="alamat"
+                              rows="3"
+                              maxlength="255"
+                              class="w-full border border-gray-300 rounded-lg px-3 py-2">{{ old('alamat', $siswa->alamat) }}</textarea>
+                </div>
+
+            </div>
+
+            <div class="flex justify-end gap-3 mt-6 pt-5 border-t border-gray-200">
+
+                <a href="{{ route('admin.pengguna.siswa.show', $siswa->id_siswa) }}"
+                   class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                    Batal
+                </a>
+
+                <button type="submit"
+                        class="px-5 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">
+                    Simpan Perubahan
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    @endif
 
 </div>
 @endsection
