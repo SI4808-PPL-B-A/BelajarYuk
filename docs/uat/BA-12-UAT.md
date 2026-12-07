@@ -39,26 +39,30 @@ penghapusan data keahlian.
 | UAT-13 | Security | Akses tanpa login | Buka halaman manajemen keahlian tanpa login | Sistem mengarahkan pengguna ke halaman login | Not Tested |
 | UAT-14 | Security | Akses sebagai siswa | Login sebagai siswa dan buka halaman manajemen keahlian | Sistem menolak akses | Not Tested |
 
+
 ### 4. Automated Testing
 
-Framework: PHPUnit / Laravel Feature Testing
+- Framework: PHPUnit / Laravel Feature Testing
+- File pengujian: tests/Feature/KeahlianPengajarTest.php
+- Perintah pengujian: `php artisan test --filter=KeahlianPengajarTest`
+- Tanggal pengujian: 7 Desember 2026
 
-File pengujian:
-tests/Feature/KeahlianPengajarTest.php
+Hasil pengujian:
 
-Perintah pengujian:
+| Indikator | Hasil |
+|---|---|
+| Total Tests | 16 |
+| Passed | 16 |
+| Failed | 0 |
+| Assertions | 44 |
+| Success Rate | 100% |
+| Duration | 1.61 seconds |
+| Status | PASS |
 
-    php artisan test --filter=KeahlianPengajarTest
-
-Hasil pengujian awal (7 Desember 2026):
-
-- Total Tests: 14
-- Passed: 14
-- Failed: 0
-- Assertions: 37
-- Success Rate: 100%
-- Duration: 2.65 seconds
-- Status: PASS
+Seluruh automated testing berhasil dijalankan, mencakup
+AC-01 hingga AC-05, validasi dependensi kelas aktif,
+validasi dependensi bimbingan aktif, serta pengujian
+hak akses pengguna.
 
 ### 5. Catatan Implementasi
 
