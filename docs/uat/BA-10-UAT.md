@@ -68,9 +68,11 @@ Cakupan pengujian:
 | Keterangan | Hasil |
 |---|---|
 | Total test cases | 14 |
-| Passed | Pending verification |
-| Failed | Pending verification |
-| Assertions | Pending verification |
+| Passed | 14 |
+| Failed | 0 |
+| Assertions | 63 |
+| Duration | 1.03 seconds |
+| Status | PASS |
 
 ## 6. Automated Browser Testing — Laravel Dusk
 
@@ -119,9 +121,11 @@ Tahapan pengujian:
 
 ## 8. Kesimpulan
 
-Berdasarkan hasil pengujian manual oleh developer dan automated browser testing, seluruh fungsi utama manajemen data siswa telah berhasil dijalankan sesuai Acceptance Criteria BA-10.
+## 8. Kesimpulan
 
-Hasil akhir PHPUnit masih menunggu verifikasi. Persetujuan UAT oleh pengguna dan peer code review masih diperlukan sebelum penyelesaian akhir PBI.
+Berdasarkan hasil pengujian manual, automated feature testing menggunakan PHPUnit, dan automated browser testing menggunakan Laravel Dusk, seluruh fungsi utama manajemen data siswa berhasil dijalankan sesuai Acceptance Criteria BA-10.
+
+Pengujian otomatis menghasilkan 15 passed, 0 failed, dan total 77 assertions. Persetujuan UAT oleh pengguna dan peer code review masih diperlukan sebelum penyelesaian akhir PBI.
 
 ## 9. UAT Sign-Off
 
