@@ -80,4 +80,35 @@ class KeahlianController extends Controller
 
         return back()->with('success', 'Tautan keahlian berhasil dilepas.');
     }
+
+    public function destroy(KeahlianPengajar $keahlian)
+    {
+        $hasActiveClass = $keahlian->pengajar()
+            ->whereHas('kelas', function ($query) {
+                $query->where('status_aktif', true);
+            })
+            ->exists();
+
+        if ($hasActiveClass) {
+            return back()->withErrors([
+                'delete' => 'Keahlian tidak dapat dihapus karena pengajar masih memiliki kelas aktif.',
+            ]);
+        }
+
+        $hasActiveMentoring = $keahlian->pengajar()
+            ->whereHas('bimbingan', function ($query) {
+                $query->whereIn('status', ['menunggu', 'disetujui']);
+            })
+            ->exists();
+
+        if ($hasActiveMentoring) {
+            return back()->withErrors([
+                'delete' => 'Keahlian tidak dapat dihapus karena pengajar masih memiliki bimbingan berjalan.',
+            ]);
+        }
+
+        $keahlian->delete();
+
+        return back()->with('success', 'Keahlian berhasil dihapus.');
+    }
 }
