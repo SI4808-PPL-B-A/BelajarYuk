@@ -326,18 +326,21 @@ class PenggunaController extends Controller
 
     public function destroySiswa($id)
     {
-        $siswa = Siswa::findOrFail($id);
-        $idPengguna = $siswa->id_pengguna;
-        $siswa->delete();
+        $siswa = Siswa::with('pengguna')->findOrFail($id);
+        $pengguna = $siswa->pengguna;
 
-        if ($idPengguna) {
-            $pengguna = Pengguna::find($idPengguna);
+        abort_unless($pengguna, 404);
+        abort_unless($pengguna->peran === 'siswa', 403);
 
-            if ($pengguna) {
-                User::where('email', $pengguna->email)->delete();
-                $pengguna->delete();
-            }
-        }
+        DB::transaction(function () use ($siswa, $pengguna) {
+            $siswa->delete();
+
+            User::where('email', $pengguna->email)
+                ->where('role', 'siswa')
+                ->delete();
+
+            $pengguna->delete();
+        });
 
         return redirect()->route('admin.pengguna.index')
             ->with('success', 'Data siswa berhasil dihapus.');
