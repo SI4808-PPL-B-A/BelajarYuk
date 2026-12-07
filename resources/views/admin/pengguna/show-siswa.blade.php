@@ -93,6 +93,7 @@
 
     </div>
 
+    {{-- Form PUT --}}
     @if (\Illuminate\Support\Facades\Route::has('admin.pengguna.siswa.update'))
 
     <div class="mt-6 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
@@ -105,16 +106,6 @@
                 Perbarui informasi siswa melalui formulir berikut.
             </p>
         </div>
-
-        @if ($errors->any())
-            <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                <ul class="list-disc pl-5">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
 
         <form method="POST"
               action="{{ route('admin.pengguna.siswa.update', $siswa->id_siswa) }}">
@@ -225,6 +216,60 @@
                 <button type="submit"
                         class="px-5 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">
                     Simpan Perubahan
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    @endif
+
+    {{-- Form PATCH --}}
+    @if (\Illuminate\Support\Facades\Route::has('admin.pengguna.siswa.patch'))
+
+    <div class="mt-6 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+
+        <div class="mb-5">
+            <h2 class="text-xl font-bold text-gray-800">
+                Edit Cepat
+            </h2>
+
+            <p class="text-sm text-gray-500 mt-1">
+                Perbarui alamat siswa tanpa mengubah informasi lainnya.
+            </p>
+        </div>
+
+        <form method="POST"
+              action="{{ route('admin.pengguna.siswa.patch', $siswa->id_siswa) }}">
+
+            @csrf
+            @method('PATCH')
+
+            <div>
+                <label for="alamat_patch"
+                       class="block text-sm font-semibold text-gray-700 mb-2">
+                    Alamat Siswa
+                </label>
+
+                <textarea id="alamat_patch"
+                          name="alamat"
+                          rows="3"
+                          maxlength="255"
+                          class="w-full border border-gray-300 rounded-lg px-3 py-2">{{ old('alamat', $siswa->alamat) }}</textarea>
+            </div>
+
+            <div class="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
+                Perubahan hanya diterapkan pada alamat.
+                Nama, email, NIS, jenjang pendidikan, dan tanggal lahir tetap sama.
+            </div>
+
+            <div class="flex justify-end mt-5">
+
+                <button type="submit"
+                        class="px-5 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">
+                    Perbarui Alamat
                 </button>
 
             </div>
