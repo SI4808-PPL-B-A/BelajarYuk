@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\KeahlianPengajar;
 use App\Models\Pengajar;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class KeahlianController extends Controller
 {
@@ -51,5 +52,32 @@ class KeahlianController extends Controller
         );
 
         return back()->with('success', 'Keahlian berhasil ditautkan kepada pengajar.');
+    }
+
+    public function update(Request $request, KeahlianPengajar $keahlian)
+    {
+        $validated = $request->validate([
+            'kode' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('keahlian_pengajar', 'kode')
+                    ->ignore($keahlian->id_keahlian, 'id_keahlian'),
+            ],
+            'nama_bidang' => 'sometimes|required|string|max:255',
+            'deskripsi' => 'sometimes|nullable|string',
+        ]);
+
+        $keahlian->update($validated);
+
+        return back()->with('success', 'Keahlian berhasil diperbarui.');
+    }
+
+    public function detach(Pengajar $pengajar, KeahlianPengajar $keahlian)
+    {
+        $pengajar->keahlian()->detach($keahlian->id_keahlian);
+
+        return back()->with('success', 'Tautan keahlian berhasil dilepas.');
     }
 }
