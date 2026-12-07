@@ -167,6 +167,7 @@ Route::middleware('auth')->group(function () {
 
         // PBI-01, PBI-02: Kelola Pengguna (Siswa & Pengajar - Tiara)
         Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
+        Route::get('/pengguna/siswa/{id}', [PenggunaController::class, 'showSiswa'])->name('pengguna.siswa.show');
         Route::post('/pengguna/siswa', [PenggunaController::class, 'storeSiswa'])->name('pengguna.siswa.store');
         Route::delete('/pengguna/siswa/{id}', [PenggunaController::class, 'destroySiswa'])->name('pengguna.siswa.destroy');
         Route::post('/pengguna/pengajar', [PenggunaController::class, 'storePengajar'])->name('pengguna.pengajar.store');
