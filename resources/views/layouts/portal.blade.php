@@ -117,6 +117,12 @@
                                     <small class="menu-item-pic">PBI-01, PBI-02, INF-02 · Tiara Nurul Islami</small>
                                 </span>
                             </a>
+                            <a href="{{ route('admin.keahlian.index') }}" data-menu-teks="manajemen keahlian pengajar ba-12 pbi-03 tiara nurul islami" class="menu-item {{ request()->routeIs('admin.keahlian.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Manajemen Keahlian Pengajar</b>
+                                    <small class="menu-item-pic">PBI-03 · Tiara Nurul Islami</small>
+                                </span>
+                            </a>
                             <a href="{{ route('akademik.index') }}" data-menu-teks="dashboard akademik jenjang mapel kelas pbi-04 pbi-05 pbi-06 ramdani cahyo bagaskara" class="menu-item {{ request()->routeIs('akademik.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Dashboard Akademik</b>
