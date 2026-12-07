@@ -25,22 +25,6 @@
     </div>
   </div>
 
-  @if(session('success'))
-    <div class="bg-green-100 border-2 border-green-800 text-green-900 px-4 py-3 rounded-brutal font-bold text-sm shadow-[3px_3px_0px_#166534]">
-      {{ session('success') }}
-    </div>
-  @endif
-
-  @if($errors->any())
-    <div class="bg-red-100 border-2 border-red-800 text-red-900 px-4 py-3 rounded-brutal font-bold text-sm shadow-[3px_3px_0px_#991b1b]">
-      <ul class="list-disc list-inside">
-        @foreach($errors->all() as $error)
-          <li>{{ $error }}</li>
-        @endforeach
-      </ul>
-    </div>
-  @endif
-
   <!-- Toolbar Pencarian Pengguna -->
   <div class="bg-white border-thick rounded-brutal p-4 shadow-brutal flex items-center gap-3">
     <input type="search"
@@ -125,7 +109,7 @@
 
                   <form method="POST"
                         action="{{ route('admin.pengguna.siswa.destroy', $s->id_siswa) }}"
-                        onsubmit="return confirm('Hapus siswa ini?')"
+                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus siswa ini? Akun dan data terkait siswa dapat ikut terhapus secara permanen.')"
                         class="inline">
 
                     @csrf
