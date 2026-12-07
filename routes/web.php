@@ -1,5 +1,7 @@
+
 <?php
 
+use App\Http\Controllers\Admin\KeahlianController;
 use App\Http\Controllers\AkademikController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\GoogleController;
@@ -171,6 +173,25 @@ Route::middleware('auth')->group(function () {
         Route::delete('/pengguna/siswa/{id}', [PenggunaController::class, 'destroySiswa'])->name('pengguna.siswa.destroy');
         Route::post('/pengguna/pengajar', [PenggunaController::class, 'storePengajar'])->name('pengguna.pengajar.store');
         Route::delete('/pengguna/pengajar/{id}', [PenggunaController::class, 'destroyPengajar'])->name('pengguna.pengajar.destroy');
+
+        // BA-12 - PBI-03: Manajemen Bidang Keahlian Pengajar (Tiara)
+        Route::get('/keahlian', [KeahlianController::class, 'index'])
+            ->name('keahlian.index');
+
+        Route::post('/keahlian', [KeahlianController::class, 'store'])
+            ->name('keahlian.store');
+
+        Route::post('/keahlian/pengajar/{pengajar}', [KeahlianController::class, 'attach'])
+            ->name('keahlian.attach');
+
+        Route::patch('/keahlian/{keahlian}', [KeahlianController::class, 'update'])
+            ->name('keahlian.update');
+
+        Route::patch('/keahlian/pengajar/{pengajar}/{keahlian}', [KeahlianController::class, 'detach'])
+            ->name('keahlian.detach');
+
+        Route::delete('/keahlian/{keahlian}', [KeahlianController::class, 'destroy'])
+            ->name('keahlian.destroy');
     });
 
     // ---------------------------------------------------------
