@@ -93,6 +93,10 @@
               </td>
               <td class="p-3 text-gray-600">{{ $s->alamat ?? '-' }}</td>
               <td class="p-3 text-right">
+                <a href="{{ route('admin.pengguna.siswa.show', $s->id_siswa) }}"
+                  class="inline-block px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-100 rounded-lg hover:bg-blue-200 transition">
+                  Detail
+                </a>
                 <form method="POST" action="{{ route('admin.pengguna.siswa.destroy', $s->id_siswa) }}" onsubmit="return confirm('Hapus siswa ini?')" class="inline">
                   @csrf
                   @method('DELETE')
