@@ -169,6 +169,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
         Route::get('/pengguna/siswa/{id}', [PenggunaController::class, 'showSiswa'])->name('pengguna.siswa.show');
         Route::post('/pengguna/siswa', [PenggunaController::class, 'storeSiswa'])->name('pengguna.siswa.store');
+        Route::put('/pengguna/siswa/{id}', [PenggunaController::class, 'updateSiswa'])->name('pengguna.siswa.update');
         Route::delete('/pengguna/siswa/{id}', [PenggunaController::class, 'destroySiswa'])->name('pengguna.siswa.destroy');
         Route::post('/pengguna/pengajar', [PenggunaController::class, 'storePengajar'])->name('pengguna.pengajar.store');
         Route::delete('/pengguna/pengajar/{id}', [PenggunaController::class, 'destroyPengajar'])->name('pengguna.pengajar.destroy');
