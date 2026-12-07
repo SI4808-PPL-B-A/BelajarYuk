@@ -9,6 +9,8 @@ use App\Models\KeahlianPengajar;
 use App\Models\JenjangPendidikan;
 use App\Models\MataPelajaran;
 use App\Models\Kelas;
+use App\Models\Siswa;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -72,6 +74,40 @@ class KeahlianPengajarTest extends TestCase
             'tahun_ajaran' => '2026/2027',
             'kuota' => 30,
             'status_aktif' => true,
+        ]);
+    }
+
+    private function buatBimbinganAktif(
+        Pengajar $pengajar,
+        string $status = 'disetujui'
+    ): void {
+        $jenjang = JenjangPendidikan::create([
+            'nama' => 'SMA',
+            'urutan' => 3,
+        ]);
+
+        $pengguna = Pengguna::create([
+            'nama' => 'Siswa Testing',
+            'email' => fake()->unique()->safeEmail(),
+            'kata_sandi' => Hash::make('password'),
+            'peran' => 'siswa',
+        ]);
+
+        $siswa = Siswa::create([
+            'id_pengguna' => $pengguna->id_pengguna,
+            'nis' => fake()->unique()->numerify('##########'),
+            'id_jenjang' => $jenjang->id_jenjang,
+            'tanggal_lahir' => '2008-01-01',
+            'alamat' => 'Alamat Testing',
+        ]);
+
+        DB::table('permintaan_bimbingan')->insert([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Bimbingan Matematika',
+            'slot_waktu' => now()->addDay(),
+            'status' => $status,
+            'catatan_pengajar' => null,
         ]);
     }
 
@@ -323,6 +359,71 @@ class KeahlianPengajarTest extends TestCase
             'pengajar' => $pengajar,
             'keahlian' => $keahlian,
         ]));
+
+        $response->assertSessionHasErrors('detach');
+
+        $this->assertDatabaseHas('pengajar_keahlian', [
+            'id_pengajar' => $pengajar->id_pengajar,
+            'id_keahlian' => $keahlian->id_keahlian,
+        ]);
+    }
+
+    // AC-05: Validasi dependensi bimbingan aktif
+
+    public function test_keahlian_tidak_dapat_dihapus_jika_ada_bimbingan_aktif(): void
+    {
+        $this->loginAdmin();
+
+        $keahlian = $this->buatKeahlian();
+        $pengajar = $this->buatPengajar();
+
+        $pengajar->keahlian()->attach(
+            $keahlian->id_keahlian
+        );
+
+        $this->buatBimbinganAktif(
+            $pengajar,
+            'disetujui'
+        );
+
+        $response = $this->delete(
+            route('admin.keahlian.destroy', $keahlian)
+        );
+
+        $response->assertSessionHasErrors('delete');
+
+        $this->assertDatabaseHas('keahlian_pengajar', [
+            'id_keahlian' => $keahlian->id_keahlian,
+        ]);
+
+        $this->assertDatabaseHas('pengajar_keahlian', [
+            'id_pengajar' => $pengajar->id_pengajar,
+            'id_keahlian' => $keahlian->id_keahlian,
+        ]);
+    }
+
+    public function test_keahlian_tidak_dapat_dilepas_jika_ada_bimbingan_aktif(): void
+    {
+        $this->loginAdmin();
+
+        $keahlian = $this->buatKeahlian();
+        $pengajar = $this->buatPengajar();
+
+        $pengajar->keahlian()->attach(
+            $keahlian->id_keahlian
+        );
+
+        $this->buatBimbinganAktif(
+            $pengajar,
+            'menunggu'
+        );
+
+        $response = $this->patch(
+            route('admin.keahlian.detach', [
+                'pengajar' => $pengajar->id_pengajar,
+                'keahlian' => $keahlian->id_keahlian,
+            ])
+        );
 
         $response->assertSessionHasErrors('detach');
 
