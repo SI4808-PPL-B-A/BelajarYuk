@@ -38,4 +38,18 @@ class KeahlianController extends Controller
 
         return back()->with('success', 'Keahlian berhasil ditambahkan.');
     }
+
+    public function attach(Request $request, Pengajar $pengajar)
+    {
+        $validated = $request->validate([
+            'id_keahlian' => 'required|array|min:1',
+            'id_keahlian.*' => 'required|integer|distinct|exists:keahlian_pengajar,id_keahlian',
+        ]);
+
+        $pengajar->keahlian()->syncWithoutDetaching(
+            $validated['id_keahlian']
+        );
+
+        return back()->with('success', 'Keahlian berhasil ditautkan kepada pengajar.');
+    }
 }
