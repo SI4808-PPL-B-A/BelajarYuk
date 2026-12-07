@@ -27,6 +27,14 @@ class PenggunaController extends Controller
         ));
     }
 
+    public function showSiswa($id): View
+    {
+        $siswa = Siswa::with(['pengguna', 'jenjang'])
+            ->findOrFail($id);
+
+        return view('admin.pengguna.show-siswa', compact('siswa'));
+    }
+
     public function storeSiswa(Request $request)
     {
         $validated = $request->validate([
@@ -58,7 +66,8 @@ class PenggunaController extends Controller
             );
         });
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Data siswa berhasil ditambahkan.');
+        return redirect()->route('admin.pengguna.index')
+            ->with('success', 'Data siswa berhasil ditambahkan.');
     }
 
     public function storePengajar(Request $request)
@@ -90,7 +99,8 @@ class PenggunaController extends Controller
             );
         });
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Profil pengajar berhasil ditambahkan.');
+        return redirect()->route('admin.pengguna.index')
+            ->with('success', 'Profil pengajar berhasil ditambahkan.');
     }
 
     public function destroySiswa($id)
@@ -101,13 +111,15 @@ class PenggunaController extends Controller
 
         if ($idPengguna) {
             $pengguna = Pengguna::find($idPengguna);
+
             if ($pengguna) {
                 User::where('email', $pengguna->email)->delete();
                 $pengguna->delete();
             }
         }
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Data siswa berhasil dihapus.');
+        return redirect()->route('admin.pengguna.index')
+            ->with('success', 'Data siswa berhasil dihapus.');
     }
 
     public function destroyPengajar($id)
@@ -118,12 +130,14 @@ class PenggunaController extends Controller
 
         if ($idPengguna) {
             $pengguna = Pengguna::find($idPengguna);
+
             if ($pengguna) {
                 User::where('email', $pengguna->email)->delete();
                 $pengguna->delete();
             }
         }
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Data pengajar berhasil dihapus.');
+        return redirect()->route('admin.pengguna.index')
+            ->with('success', 'Data pengajar berhasil dihapus.');
     }
 }
