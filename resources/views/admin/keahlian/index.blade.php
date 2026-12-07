@@ -25,24 +25,6 @@
         </p>
     </div>
 
-    <!-- Notifikasi Berhasil -->
-    @if(session('success'))
-        <div class="bg-green-100 border-2 border-green-800 text-green-900 px-4 py-3 rounded-brutal font-bold text-sm">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    <!-- Notifikasi Error -->
-    @if($errors->any())
-        <div class="bg-red-100 border-2 border-red-800 text-red-900 px-4 py-3 rounded-brutal font-bold text-sm">
-            <ul class="list-disc list-inside">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <!-- Ringkasan -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 
