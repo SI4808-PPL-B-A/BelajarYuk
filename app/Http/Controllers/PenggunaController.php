@@ -44,13 +44,42 @@ class PenggunaController extends Controller
     public function storeSiswa(Request $request)
     {
         $validated = $request->validate([
-            'nama'          => ['required', 'string', 'max:150'],
-            'email'         => ['required', 'email', 'max:150', 'unique:users,email'],
-            'password'      => ['required', 'string', 'min:6'],
-            'nis'           => ['required', 'string', 'max:20', 'unique:siswa,nis'],
-            'id_jenjang'    => ['nullable', 'exists:jenjang_pendidikan,id_jenjang'],
-            'tanggal_lahir' => ['nullable', 'date'],
-            'alamat'        => ['nullable', 'string', 'max:255'],
+            'nama' => [
+                'required',
+                'string',
+                'max:150',
+            ],
+            'email' => [
+                'required',
+                'email',
+                'max:150',
+                'unique:users,email',
+                'unique:pengguna,email',
+            ],
+            'password' => [
+                'required',
+                'string',
+                'min:6',
+            ],
+            'nis' => [
+                'required',
+                'string',
+                'max:20',
+                'unique:siswa,nis',
+            ],
+            'id_jenjang' => [
+                'nullable',
+                'exists:jenjang_pendidikan,id_jenjang',
+            ],
+            'tanggal_lahir' => [
+                'nullable',
+                'date',
+            ],
+            'alamat' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
         ]);
 
         DB::transaction(function () use ($validated) {
