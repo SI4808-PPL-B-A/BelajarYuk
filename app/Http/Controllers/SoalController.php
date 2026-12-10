@@ -23,6 +23,8 @@ class SoalController extends Controller
 
     public const TIPE_SOAL = [
         'pilihan_ganda' => 'Pilihan Ganda',
+        'benar_salah' => 'Benar / Salah',
+        'isian' => 'Isian Singkat',
         'uraian' => 'Esai',
     ];
 
@@ -311,6 +313,36 @@ class SoalController extends Controller
                 throw ValidationException::withMessages($errors);
             }
 
+            $data['jawaban_benar'] = $kunci;
+            $data['pembahasan'] = trim((string) ($data['pembahasan'] ?? '')) ?: null;
+
+            return $data;
+        }
+
+        if ($data['tipe'] === 'benar_salah') {
+            $kunci = ucfirst(strtolower(trim((string) ($data['jawaban_benar'] ?? ''))));
+            if (!in_array($kunci, ['Benar', 'Salah'], true)) {
+                throw ValidationException::withMessages([
+                    'jawaban_benar' => 'Pilih kunci jawaban: Benar atau Salah.',
+                ]);
+            }
+
+            $data['opsi_a'] = $data['opsi_b'] = $data['opsi_c'] = $data['opsi_d'] = null;
+            $data['jawaban_benar'] = $kunci;
+            $data['pembahasan'] = trim((string) ($data['pembahasan'] ?? '')) ?: null;
+
+            return $data;
+        }
+
+        if ($data['tipe'] === 'isian') {
+            $kunci = trim((string) ($data['jawaban_benar'] ?? ''));
+            if ($kunci === '') {
+                throw ValidationException::withMessages([
+                    'jawaban_benar' => 'Kunci jawaban isian wajib diisi.',
+                ]);
+            }
+
+            $data['opsi_a'] = $data['opsi_b'] = $data['opsi_c'] = $data['opsi_d'] = null;
             $data['jawaban_benar'] = $kunci;
             $data['pembahasan'] = trim((string) ($data['pembahasan'] ?? '')) ?: null;
 

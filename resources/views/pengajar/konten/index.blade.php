@@ -304,9 +304,6 @@
     font-weight: 800;
     font-size: 14px;
     cursor: pointer;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
   }
   .btn-secondary:hover {
     background: #f4f4f5;
@@ -331,7 +328,6 @@
             </div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <a href="{{ route('pengajar.soal.index') }}" class="btn-secondary">PBI-09 Bank Soal</a>
             <button type="button" class="btn-secondary" onclick="openTambahBabModal()">+ 1. Tambah Bab</button>
             <button type="button" class="btn-black" onclick="openUnggahMateriModal()">+ 3. Unggah Materi</button>
           </div>

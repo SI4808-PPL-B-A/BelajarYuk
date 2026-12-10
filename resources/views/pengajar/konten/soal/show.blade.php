@@ -142,7 +142,7 @@
             $sudahDipakai = in_array((int) $s->id_soal, $dipakai, true);
             $payloadSoal = [
               'id_soal' => $s->id_soal,
-              'tipe' => $s->tipe === 'pilihan_ganda' ? 'pilihan_ganda' : 'uraian',
+              'tipe' => $s->tipe,
               'id_topik' => $s->id_topik,
               'pernyataan' => $s->pernyataan,
               'bobot' => $s->bobot ?? 10,
@@ -159,7 +159,7 @@
             <div class="soal-item-head">
               <div class="actions">
                 <span class="badge" style="background:#18181b; color:#fff;">SOAL {{ $idx + 1 }}</span>
-                <span class="badge">{{ $s->tipe === 'pilihan_ganda' ? 'Pilihan Ganda' : 'Esai' }}</span>
+                <span class="badge">{{ $tipeSoal[$s->tipe] ?? $s->tipe }}</span>
                 <span class="badge">Bobot: {{ $s->bobot ?? 10 }} / 100</span>
                 <span class="badge {{ $s->status === 'aktif' ? 'badge-aktif' : 'badge-arsip' }}">{{ ucfirst($s->status) }} · v{{ $s->versi }}</span>
                 @if($s->topik)
@@ -198,6 +198,22 @@
                     @endif
                   </div>
                 @endforeach
+              </div>
+            @elseif($s->tipe === 'benar_salah')
+              <div class="opsi-grid">
+                @foreach(['Benar', 'Salah'] as $pilihan)
+                  <div class="opsi-pill {{ ($kunci?->jawaban_benar === $pilihan) ? 'benar' : '' }}">
+                    <span>{{ $pilihan }}</span>
+                    @if($kunci?->jawaban_benar === $pilihan)
+                      <span style="margin-left:auto; font-size:11px; font-weight:900;">&#10003; Kunci</span>
+                    @endif
+                  </div>
+                @endforeach
+              </div>
+            @elseif($s->tipe === 'isian')
+              <div class="opsi-pill benar" style="margin-top: 12px;">
+                <strong>Kunci Isian:</strong>
+                <span>{{ $kunci?->jawaban_benar ?? '-' }}</span>
               </div>
             @else
               <div style="margin-top: 10px; font-size: 12px; color: #52525b; font-style: italic;">
@@ -262,7 +278,7 @@
         + Tambah Soal (Manual)
       </div>
       <div style="font-size: 13px; color: #52525b;">
-        Buat soal Pilihan Ganda (opsi A–D, kunci, bobot, penjelasan) atau Esai secara langsung melalui formulir.
+        Buat soal Pilihan Ganda, Benar/Salah, Isian Singkat, atau Esai lengkap dengan kunci, bobot, dan penjelasan melalui formulir.
       </div>
     </button>
 
@@ -278,7 +294,7 @@
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
       <div>
         <h3 class="modal-title" id="soalModalTitle">Tambah Soal Manual</h3>
-        <p class="modal-subtitle" id="soalModalSubtitle">Pilih tipe soal (Pilihan Ganda atau Esai), lalu lengkapi detail soal dan bobotnya.</p>
+        <p class="modal-subtitle" id="soalModalSubtitle">Pilih tipe soal, lalu lengkapi detail soal, kunci jawaban, dan bobotnya.</p>
       </div>
       <button type="button" onclick="closeSoalModal()" style="background:none; border:none; font-size:22px; font-weight:900; cursor:pointer; line-height:1;">&times;</button>
     </div>
@@ -294,6 +310,12 @@
         <div class="tipe-tabs">
           <button type="button" id="tabPilihanGanda" class="tipe-tab active" onclick="setTipeSoal('pilihan_ganda')">
             Pilihan Ganda
+          </button>
+          <button type="button" id="tabBenarSalah" class="tipe-tab" onclick="setTipeSoal('benar_salah')">
+            Benar / Salah
+          </button>
+          <button type="button" id="tabIsian" class="tipe-tab" onclick="setTipeSoal('isian')">
+            Isian Singkat
           </button>
           <button type="button" id="tabEsai" class="tipe-tab" onclick="setTipeSoal('uraian')">
             Esai
@@ -332,6 +354,33 @@
             </div>
           @endforeach
           <div class="form-hint">Pilih tombol bulat pada huruf opsi (A/B/C/D) yang merupakan kunci jawaban benar.</div>
+        </div>
+      </div>
+
+      <!-- Bagian Khusus Benar / Salah -->
+      <div id="bagianBenarSalah" style="display:none;">
+        <div class="form-group">
+          <label>Kunci Jawaban</label>
+          <div class="opsi-input-row">
+            <label class="opsi-radio-label" style="flex:1;">
+              <input type="radio" name="jawaban_benar" value="Benar" id="radioBS_Benar" checked disabled>
+              <span>Benar</span>
+            </label>
+            <label class="opsi-radio-label" style="flex:1;">
+              <input type="radio" name="jawaban_benar" value="Salah" id="radioBS_Salah" disabled>
+              <span>Salah</span>
+            </label>
+          </div>
+          <div class="form-hint">Pilih apakah pernyataan di atas Benar atau Salah.</div>
+        </div>
+      </div>
+
+      <!-- Bagian Khusus Isian Singkat -->
+      <div id="bagianIsian" style="display:none;">
+        <div class="form-group">
+          <label for="inputKunciIsian">Kunci Jawaban Isian</label>
+          <input type="text" name="jawaban_benar" id="inputKunciIsian" placeholder="Masukkan jawaban yang benar..." disabled>
+          <div class="form-hint">Jawaban singkat yang dianggap benar saat dinilai otomatis.</div>
         </div>
       </div>
 
@@ -378,20 +427,36 @@
 
   function setTipeSoal(tipe) {
     const isPG = tipe === 'pilihan_ganda';
-    document.getElementById('soalTipeInput').value = isPG ? 'pilihan_ganda' : 'uraian';
+    const isBS = tipe === 'benar_salah';
+    const isIsian = tipe === 'isian';
+    const isEsai = tipe === 'uraian';
+    document.getElementById('soalTipeInput').value = tipe;
     document.getElementById('tabPilihanGanda').classList.toggle('active', isPG);
-    document.getElementById('tabEsai').classList.toggle('active', !isPG);
+    document.getElementById('tabBenarSalah').classList.toggle('active', isBS);
+    document.getElementById('tabIsian').classList.toggle('active', isIsian);
+    document.getElementById('tabEsai').classList.toggle('active', isEsai);
 
-    document.getElementById('bagianPilihanGanda').style.display = isPG ? 'block' : 'none';
-    document.getElementById('bagianInfoEsai').style.display = isPG ? 'none' : 'block';
+    // Tampilkan hanya bagian sesuai tipe; input pada bagian tersembunyi dinonaktifkan agar tidak terkirim.
+    const bagian = [
+      ['bagianPilihanGanda', isPG, 'block'],
+      ['bagianBenarSalah', isBS, 'block'],
+      ['bagianIsian', isIsian, 'block'],
+      ['bagianInfoEsai', isEsai, 'block'],
+    ];
+    bagian.forEach(function (b) {
+      const el = document.getElementById(b[0]);
+      el.style.display = b[1] ? b[2] : 'none';
+      el.querySelectorAll('input').forEach(function (i) { i.disabled = !b[1]; });
+    });
 
     ['A', 'B', 'C', 'D'].forEach(function (h) {
       document.getElementById('inputOpsi' + h).required = isPG;
     });
+    document.getElementById('inputKunciIsian').required = isIsian;
 
     const pembahasan = document.getElementById('soalPembahasan');
     const labelPembahasan = document.getElementById('labelPembahasan');
-    if (isPG) {
+    if (!isEsai) {
       labelPembahasan.textContent = 'Penjelasan (Opsional)';
       pembahasan.required = false;
       pembahasan.placeholder = 'Tambahkan penjelasan jawaban jika diperlukan...';
@@ -404,7 +469,7 @@
 
   function openTambahSoalManual() {
     document.getElementById('soalModalTitle').textContent = 'Tambah Soal Manual';
-    document.getElementById('soalModalSubtitle').textContent = 'Pilih tipe soal (Pilihan Ganda atau Esai), lalu lengkapi detail soal dan bobotnya.';
+    document.getElementById('soalModalSubtitle').textContent = 'Pilih tipe soal, lalu lengkapi detail soal, kunci jawaban, dan bobotnya.';
     document.getElementById('soalSubmitBtn').textContent = 'Simpan Soal';
     document.getElementById('soalManualForm').action = soalStoreUrl;
     document.getElementById('soalFormMethod').value = 'POST';
@@ -419,6 +484,8 @@
       document.getElementById('inputOpsi' + h).value = '';
     });
     document.getElementById('radioKunciA').checked = true;
+    document.getElementById('radioBS_Benar').checked = true;
+    document.getElementById('inputKunciIsian').value = '';
 
     setTipeSoal('pilihan_ganda');
     document.getElementById('soalManualModal').classList.add('active');
@@ -448,7 +515,10 @@
     const radio = document.getElementById('radioKunci' + (['A', 'B', 'C', 'D'].includes(kunci) ? kunci : 'A'));
     if (radio) radio.checked = true;
 
-    setTipeSoal(data.tipe === 'pilihan_ganda' ? 'pilihan_ganda' : 'uraian');
+    document.getElementById('radioBS_' + (data.jawaban_benar === 'Salah' ? 'Salah' : 'Benar')).checked = true;
+    document.getElementById('inputKunciIsian').value = data.tipe === 'isian' ? (data.jawaban_benar || '') : '';
+
+    setTipeSoal(['pilihan_ganda', 'benar_salah', 'isian', 'uraian'].includes(data.tipe) ? data.tipe : 'uraian');
     document.getElementById('soalManualModal').classList.add('active');
   }
 
