@@ -31,8 +31,21 @@
                 {{ $res['pbi'] ?? 'PBI-17' }} — {{ $res['label'] ?? 'Percakapan Pribadi' }}
             </h1>
             <p style="margin:0.25rem 0 0; font-size:0.85rem; color:#555;">
-                {{ $res['kelompok'] ?? 'Interaksi dan Konsultasi' }} · Penanggung Jawab: {{ $res['pic'] ?? 'Ahmad Dzakki Nafiis Naaaifah' }}
+                {{ $res['pbi'] ?? 'PBI-17' }} &middot; {{ $res['kelompok'] ?? 'Interaksi dan Konsultasi' }} ({{ $res['pbi'] ?? 'PBI-17' }}) &middot; Penanggung Jawab: {{ $res['pic'] ?? 'Ahmad Dzakki Nafiis Naaaifah' }} (Sprint 2)
             </p>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.75rem; align-items:center;">
+                <span style="background:#fef3c7; border:1.5px solid #111; border-radius:8px; padding:0.3rem 0.75rem; font-size:0.8rem; color:#111;">
+                    Modul: <strong>{{ $res['kelompok'] ?? 'Interaksi dan Konsultasi' }} ({{ $res['pbi'] ?? 'PBI-17' }})</strong> &middot; PIC: <strong>{{ $res['pic'] ?? 'Ahmad Dzakki Nafiis Naaaifah' }}</strong>
+                </span>
+                <span style="background:#fff; border:1.5px solid #111; border-radius:8px; padding:0.3rem 0.75rem; font-size:0.8rem; color:#111;">
+                    Menampilkan <strong>{{ $rows->count() }}</strong> percakapan
+                </span>
+                @if($canManage)
+                    <span style="background:#dcfce7; border:1.5px solid #111; border-radius:8px; padding:0.3rem 0.75rem; font-size:0.8rem; font-weight:700; color:#14532d;">
+                        Peran Anda dapat mengubah data
+                    </span>
+                @endif
+            </div>
         </div>
 
         <form method="GET" action="{{ route($s . '.index') }}" style="display:flex; gap:0.5rem; align-items:center;">
@@ -45,7 +58,7 @@
                     style="border:2px solid #111; border-radius:8px; padding:0.45rem 0.9rem; font-weight:700; background:#fff; cursor:pointer;">
                 Cari
             </button>
-            @if($canManage)
+            @if($canManage && ((auth()->user()?->peran ?? auth()->user()?->role) === 'siswa'))
                 <a href="{{ route($s . '.create') }}"
                    style="border:2px solid #111; border-radius:8px; padding:0.45rem 0.9rem; font-weight:700; background:#111; color:#fff; text-decoration:none; white-space:nowrap;">
                     + Percakapan Baru

@@ -145,4 +145,156 @@ class Pbi17PercakapanPribadiTest extends TestCase
             $pesan->getKeyName() => $pesan->getKey(),
         ]);
     }
+
+    public function test_pengajar_tidak_bisa_membuat_percakapan_baru(): void
+    {
+        $pengajar = Pengajar::firstOrFail();
+        $pengajarUser = Pengguna::findOrFail($pengajar->id_pengguna);
+        $siswa = Siswa::firstOrFail();
+
+        $this->actingAs($pengajarUser)
+            ->get(route('percakapan.create'))
+            ->assertForbidden();
+
+        $this->actingAs($pengajarUser)
+            ->post('/percakapan', [
+                'id_siswa' => $siswa->id_siswa,
+                'id_pengajar' => $pengajar->id_pengajar,
+                'status' => 'terbuka',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_tidak_bisa_mengirim_pesan_pada_percakapan_tertutup(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'tertutup',
+            'terbuka_pada' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->post("/percakapan/{$percakapan->id_percakapan}/anak", [
+                'isi' => 'Pesan yang seharusnya ditolak saat tertutup.',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('pesan_pribadi', [
+            'id_percakapan' => $percakapan->id_percakapan,
+            'isi' => 'Pesan yang seharusnya ditolak saat tertutup.',
+        ]);
+    }
+
+    public function test_pengirim_pesan_selalu_menggunakan_akun_login_bukan_dari_request(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+        $pengajarUser = Pengguna::findOrFail($pengajar->id_pengguna);
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->post("/percakapan/{$percakapan->id_percakapan}/anak", [
+                'isi' => 'Pesan uji anti spoofing identitas.',
+                'id_pengguna_pengirim' => $pengajarUser->id_pengguna,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('pesan_pribadi', [
+            'id_percakapan' => $percakapan->id_percakapan,
+            'id_pengguna_pengirim' => $siswaUser->id_pengguna,
+            'isi' => 'Pesan uji anti spoofing identitas.',
+        ]);
+
+        $this->assertDatabaseMissing('pesan_pribadi', [
+            'id_percakapan' => $percakapan->id_percakapan,
+            'id_pengguna_pengirim' => $pengajarUser->id_pengguna,
+            'isi' => 'Pesan uji anti spoofing identitas.',
+        ]);
+    }
+
+    public function test_pengajar_bukan_peserta_tidak_bisa_mengakses_percakapan(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $daftarPengajar = Pengajar::take(2)->get();
+        $pengajarPeserta = $daftarPengajar[0];
+
+        if ($daftarPengajar->count() >= 2) {
+            $pengajarLainUser = Pengguna::findOrFail($daftarPengajar[1]->id_pengguna);
+        } else {
+            $pengajarLainUser = Pengguna::create([
+                'nama' => 'Pengajar Non Peserta',
+                'email' => 'pengajar.nonpeserta@belajaryuk.com',
+                'kata_sandi' => bcrypt('password'),
+                'peran' => 'pengajar',
+            ]);
+            Pengajar::create([
+                'id_pengguna' => $pengajarLainUser->id_pengguna,
+                'nidn' => '199901010099',
+                'pendidikan_terakhir' => 'S1 Pendidikan',
+            ]);
+        }
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajarPeserta->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $getRes = $this->actingAs($pengajarLainUser)->get("/percakapan/{$percakapan->id_percakapan}");
+        $this->assertContains($getRes->getStatusCode(), [403, 404]);
+
+        $postRes = $this->actingAs($pengajarLainUser)->post("/percakapan/{$percakapan->id_percakapan}/anak", [
+            'isi' => 'Pesan dari pengajar non peserta.',
+        ]);
+        $this->assertContains($postRes->getStatusCode(), [403, 404]);
+    }
+
+    public function test_menghapus_percakapan_juga_menghapus_pesan_di_dalamnya(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        PesanPribadi::create([
+            'id_percakapan' => $percakapan->id_percakapan,
+            'id_pengguna_pengirim' => $siswaUser->id_pengguna,
+            'isi' => 'Pesan yang harus ikut terhapus.',
+            'waktu_kirim' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->delete("/percakapan/{$percakapan->id_percakapan}")
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('percakapan_pribadi', [
+            'id_percakapan' => $percakapan->id_percakapan,
+        ]);
+
+        $this->assertDatabaseMissing('pesan_pribadi', [
+            'id_percakapan' => $percakapan->id_percakapan,
+        ]);
+    }
 }
