@@ -345,3 +345,52 @@ Dengan demikian, pengujian fungsional dan automated browser testing dinyatakan P
 **Functional Testing Status: PASS**
 
 **Final UAT Status: PENDING SIGN-OFF**
+
+## Revalidasi Setelah Code Review
+
+**Tanggal:** 12 Desember 2026  
+**PBI:** PBI-02 – Manajemen Profil Pengajar  
+**Jira Issue:** BA-11  
+**Pull Request:** #24  
+**Reviewer:** ikkidzakki
+
+### Perbaikan Berdasarkan Code Review
+
+| No. | Temuan Reviewer | Tindakan Perbaikan | Status |
+|---|---|---|---|
+| 1 | Validasi NIDN pada PenggunaController masih menggunakan max:20. | Menyesuaikan validasi menjadi digits:12 agar konsisten dengan ResourceController. | Resolved |
+| 2 | Terdapat karakter mojibake pada ResourceController.php. | Memperbaiki karakter yang rusak menjadi karakter UTF-8 yang sesuai, termasuk pemisah pada method opsiSumber(). | Resolved |
+| 3 | HomePage.php merupakan template Laravel Dusk yang tidak digunakan. | Menghapus file setelah memastikan tidak terdapat referensi penggunaannya pada browser test. | Resolved |
+
+### Automated Testing Tambahan
+
+Pengujian tambahan dilakukan melalui `tests/Feature/ValidasiNidnPengajarTest.php` untuk memastikan konsistensi validasi NIDN pada endpoint `POST /admin/pengguna/pengajar`.
+
+| No. | Skenario Pengujian | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| 1 | NIDN tepat 12 digit angka | Data diterima | Data berhasil disimpan | PASS |
+| 2 | NIDN kurang dari 12 digit | Data ditolak | Validasi gagal | PASS |
+| 3 | NIDN lebih dari 12 digit | Data ditolak | Validasi gagal | PASS |
+| 4 | NIDN mengandung huruf | Data ditolak | Validasi gagal | PASS |
+
+### Hasil Pengujian Ulang
+
+| Test Suite | Passed | Failed | Assertions | Duration |
+|---|---:|---:|---:|---:|
+| Pbi02ProfilPengajarTest | 13 | 0 | 58 | 1.48s |
+| ValidasiNidnPengajarTest | 4 | 0 | 17 | 6.27s |
+| PanjangIdentitasTest | 5 | 0 | 29 | 1.31s |
+| ManajemenProfilPengajarBrowserTest | 2 | 0 | 20 | 10.16s |
+| Full Regression Testing | 101 | 2 | 533 | 8.11s |
+
+### Catatan Regression Testing
+
+Dua kegagalan pada full regression testing berasal dari NotifikasiTest.php pada baris 35 dan 58. Kegagalan tersebut sebelumnya telah ditemukan pada baseline main dengan commit 652fd8d.
+
+Tidak ditemukan kegagalan pengujian baru setelah implementasi revisi BA-11. Perbaikan modul notifikasi tidak termasuk dalam ruang lingkup PBI-02.
+
+### Kesimpulan Revalidasi
+
+Seluruh temuan code review telah ditindaklanjuti. Pengujian khusus manajemen profil pengajar, validasi NIDN, validasi panjang identitas, dan automated browser testing berhasil tanpa kegagalan.
+
+Implementasi BA-11 siap diajukan kembali untuk peer code review. Persetujuan reviewer dan UAT sign-off masih menunggu konfirmasi.
