@@ -265,6 +265,17 @@
     </aside>
 
     <main class="content">
+        @if(session('success'))
+            <div class="panel" style="border-width:2px; padding:10px 14px;" role="status">
+                {{ session('success') }}
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="panel" style="border-width:2px; padding:10px 14px;" role="alert">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <section class="panel">
             <div class="panel-header">
                 <h2>{{ $nilai['title'] }}</h2>
@@ -282,10 +293,18 @@
                 <tbody>
                     @foreach($nilai['rows'] as $row)
                         <tr>
-                            <td>{{ $row[0] }}</td>
-                            <td>{{ $row[1] }}</td>
-                            <td>{{ $row[2] }}</td>
-                            <td><a href="#" class="action">{{ $row[3] }}</a></td>
+                            <td>{{ $row['siswa'] }}</td>
+                            <td>{{ $row['aktivitas'] }}</td>
+                            <td>{{ $row['nilai'] }}</td>
+                            <td>
+                                <button type="button" class="action open-edit-grade" data-id="{{ $row['id'] }}" data-siswa="{{ $row['siswa'] }}" data-aktivitas="{{ $row['aktivitas'] }}" data-nilai="{{ $row['nilai'] }}" data-alasan="{{ $row['alasan'] }}">Ubah</button>
+                                <span> | </span>
+                                <form method="POST" action="{{ route('grades.destroy', $row['id']) }}" class="delete-form" data-confirm="Hapus nilai ini?" style="display:inline;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="action">Hapus</button>
+                                </form>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -313,9 +332,9 @@
                             <td>{{ $row['pertemuan'] ?? $row[1] }}</td>
                             <td>{{ $row['status'] ?? $row[2] }}</td>
                             <td>
-                                <button type="button" class="action open-edit" data-id="{{ $row['id'] ?? '' }}" data-siswa="{{ $row['siswa'] ?? $row[0] }}" data-pertemuan="{{ $row['pertemuan'] ?? $row[1] }}" data-status="{{ $row['status'] ?? $row[2] }}" data-notes="{{ $row['notes'] ?? '' }}">Ubah</button>
+                                <button type="button" class="action open-edit" data-id="{{ $row['id'] ?? '' }}" data-user-id="{{ $row['user_id'] ?? '' }}" data-siswa="{{ $row['siswa'] ?? $row[0] }}" data-pertemuan="{{ $row['pertemuan'] ?? $row[1] }}" data-status="{{ $row['status'] ?? $row[2] }}" data-notes="{{ $row['notes'] ?? '' }}">Ubah</button>
                                 <span> | </span>
-                                <form method="POST" action="{{ route('attendance.destroy', $row['id'] ?? 0) }}" style="display:inline;">
+                                <form method="POST" action="{{ route('attendance.destroy', $row['id'] ?? 0) }}" class="delete-form" data-confirm="Hapus data absensi ini?" style="display:inline;">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="action">Hapus</button>
@@ -330,7 +349,7 @@
         <section class="panel">
             <div class="panel-header">
                 <h2>{{ $catatan['title'] }}</h2>
-                <button class="primary-btn">+ Tulis Catatan</button>
+                <button class="primary-btn open-form" data-form="catatan">+ Tulis Catatan</button>
             </div>
             <p class="muted">{{ $catatan['description'] }}</p>
             <table>
@@ -344,10 +363,22 @@
                 <tbody>
                     @foreach($catatan['rows'] as $row)
                         <tr>
-                            <td>{{ $row[0] }}</td>
-                            <td>{{ $row[1] }}</td>
-                            <td>{{ $row[2] }}</td>
-                            <td><a href="#" class="action">{{ $row[3] }}</a></td>
+                            <td>{{ $row['siswa'] }}</td>
+                            <td>{{ $row['tanggal'] }}</td>
+                            <td>{{ $row['catatan'] }}</td>
+                            <td>
+                                @if($row['created_by'] === $ownerId)
+                                    <button type="button" class="action open-edit-note" data-id="{{ $row['id'] }}" data-siswa="{{ $row['siswa'] }}" data-catatan="{{ $row['catatan'] }}">Ubah</button>
+                                    <span> | </span>
+                                    <form method="POST" action="{{ route('progress-notes.destroy', $row['id']) }}" class="delete-form" data-confirm="Hapus catatan perkembangan ini?" style="display:inline;">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="action">Hapus</button>
+                                    </form>
+                                @else
+                                    <span>-</span>
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -355,10 +386,11 @@
         </section>
     </main>
 
-    <form method="POST" action="{{ route('attendance.store') }}" class="modal" id="formModal" aria-label="Form input" style="display: none;">
+    <form method="POST" action="{{ route('attendance.store') }}" class="modal" id="formModal" aria-label="Form input" style="display: none;" data-grade-store="{{ route('grades.store') }}" data-grade-update="{{ url('/nilai') }}" data-attendance-store="{{ route('attendance.store') }}" data-attendance-update="{{ url('/attendance') }}" data-note-store="{{ route('progress-notes.store') }}" data-note-update="{{ url('/catatan') }}">
         @csrf
         <input type="hidden" name="form_type" id="formType" value="nilai">
         <input type="hidden" name="attendance_id" id="attendanceId" value="">
+        <input type="hidden" name="_method" id="formMethod" value="POST">
 
         <div class="modal-header">
             <h3 id="modalTitle">Input Nilai</h3>
@@ -397,21 +429,39 @@
         const formType = document.getElementById('formType');
         const attendanceId = document.getElementById('attendanceId');
         const submitBtn = document.getElementById('submitFormBtn');
+        const students = @json($students);
 
         const resetModal = () => {
             attendanceId.value = '';
             formType.value = 'nilai';
+            document.getElementById('formMethod').value = 'POST';
+            modal.method = 'POST';
+            modal.action = modal.dataset.attendanceStore;
         };
 
         const openForm = (type, payload = {}) => {
             formType.value = type;
             attendanceId.value = payload.id || '';
+            document.getElementById('formMethod').value = payload.id ? 'PUT' : 'POST';
 
             if (type === 'absensi') {
+                modal.method = 'POST';
+                modal.action = payload.id
+                    ? `${modal.dataset.attendanceUpdate}/${payload.id}`
+                    : modal.dataset.attendanceStore;
                 modalTitle.textContent = payload.id ? 'Edit Absensi' : 'Catat Absensi';
+                const studentOptions = students.map(student =>
+                    `<option value="${student.id}" ${String(student.id) === String(payload.userId || '') ? 'selected' : ''}>${student.name}</option>`
+                ).join('');
                 modalBody.innerHTML = `
                     <label class="field-label">Siswa</label>
-                    <input class="field-box" type="text" name="siswa" value="${payload.siswa || 'Siswa A'}" />
+                    <select class="field-box" name="user_id">
+                        <option value="">Pilih siswa</option>
+                        ${studentOptions}
+                    </select>
+
+                    <label class="field-label">Atau nama siswa baru</label>
+                    <input class="field-box" type="text" name="siswa" value="" placeholder="Contoh: Budi Santoso" />
 
                     <div class="two-col">
                         <div>
@@ -433,7 +483,11 @@
                     <textarea class="textarea-box" name="notes">${payload.notes || 'Masuk tepat waktu.'}</textarea>
                 `;
                 submitBtn.textContent = payload.id ? 'Update Absensi' : 'Simpan Absensi';
-            } else {
+            } else if (type === 'nilai') {
+                modal.method = 'POST';
+                modal.action = payload.id
+                    ? `${modal.dataset.gradeUpdate}/${payload.id}`
+                    : modal.dataset.gradeStore;
                 modalTitle.textContent = payload.id ? 'Edit Nilai' : 'Input Nilai';
                 modalBody.innerHTML = `
                     <label class="field-label">Siswa</label>
@@ -442,18 +496,32 @@
                     <div class="two-col">
                         <div>
                             <label class="field-label">Aktivitas</label>
-                            <input class="field-box" type="text" name="aktivitas" value="${payload.aktivitas || 'Latihan Bab 2'}" />
+                            <input class="field-box" type="text" name="activity" value="${payload.aktivitas || 'Latihan Bab 2'}" />
                         </div>
                         <div>
                             <label class="field-label">Nilai (0 sampai 100)</label>
-                            <input class="field-box" type="number" name="nilai" min="0" max="100" value="${payload.nilai || 85}" />
+                            <input class="field-box" type="number" name="score" min="0" max="100" value="${payload.nilai || 85}" />
                         </div>
                     </div>
 
                     <label class="field-label">Alasan perubahan</label>
-                    <textarea class="textarea-box" name="alasan">${payload.alasan || 'Wajib diisi bila mengubah nilai yang sudah ada.'}</textarea>
+                    <textarea class="textarea-box" name="reason" required>${payload.alasan || 'Wajib diisi bila mengubah nilai yang sudah ada.'}</textarea>
                 `;
                 submitBtn.textContent = payload.id ? 'Update Nilai' : 'Simpan Nilai';
+            } else {
+                modal.method = 'POST';
+                modal.action = payload.id
+                    ? `${modal.dataset.noteUpdate}/${payload.id}`
+                    : modal.dataset.noteStore;
+                modalTitle.textContent = payload.id ? 'Edit Catatan' : 'Tulis Catatan';
+                modalBody.innerHTML = `
+                    <label class="field-label">Siswa</label>
+                    <input class="field-box" type="text" name="siswa" value="${payload.siswa || 'Siswa A'}" />
+
+                    <label class="field-label">Catatan perkembangan</label>
+                    <textarea class="textarea-box" name="note" required>${payload.catatan || ''}</textarea>
+                `;
+                submitBtn.textContent = payload.id ? 'Update Catatan' : 'Simpan Catatan';
             }
 
             modal.style.display = 'block';
@@ -466,11 +534,38 @@
         document.querySelectorAll('.open-edit').forEach(button => {
             button.addEventListener('click', () => openForm('absensi', {
                 id: button.dataset.id,
+                userId: button.dataset.userId,
                 siswa: button.dataset.siswa,
                 pertemuan: button.dataset.pertemuan,
                 status: button.dataset.status,
                 notes: button.dataset.notes
             }));
+        });
+
+        document.querySelectorAll('.open-edit-grade').forEach(button => {
+            button.addEventListener('click', () => openForm('nilai', {
+                id: button.dataset.id,
+                siswa: button.dataset.siswa,
+                aktivitas: button.dataset.aktivitas,
+                nilai: button.dataset.nilai,
+                alasan: button.dataset.alasan
+            }));
+        });
+
+        document.querySelectorAll('.open-edit-note').forEach(button => {
+            button.addEventListener('click', () => openForm('catatan', {
+                id: button.dataset.id,
+                siswa: button.dataset.siswa,
+                catatan: button.dataset.catatan
+            }));
+        });
+
+        document.querySelectorAll('.delete-form').forEach(form => {
+            form.addEventListener('submit', event => {
+                if (!window.confirm(form.dataset.confirm)) {
+                    event.preventDefault();
+                }
+            });
         });
 
         document.querySelectorAll('[data-close-modal]').forEach(button => {

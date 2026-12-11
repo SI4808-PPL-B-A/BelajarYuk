@@ -30,6 +30,126 @@ class AttendancePageTest extends TestCase
         ]);
     }
 
+    public function test_grade_can_be_submitted_and_deleted(): void
+    {
+        $response = $this->post('/nilai', [
+            'activity' => 'Kuis 2',
+            'score' => 92,
+            'reason' => 'Nilai awal hasil koreksi.',
+        ]);
+
+        $response->assertRedirect('/attendance');
+        $this->assertDatabaseHas('grades', [
+            'activity' => 'Kuis 2',
+            'score' => 92,
+            'reason' => 'Nilai awal hasil koreksi.',
+        ]);
+
+        $grade = \App\Models\Grade::where('activity', 'Kuis 2')->firstOrFail();
+
+        $updateResponse = $this->put('/nilai/' . $grade->id, [
+            'activity' => 'Kuis 2 Revisi',
+            'score' => 95,
+            'reason' => 'Koreksi ulang jawaban.',
+        ]);
+        $updateResponse->assertRedirect('/attendance');
+        $this->assertDatabaseHas('grades', [
+            'id' => $grade->id,
+            'activity' => 'Kuis 2 Revisi',
+            'score' => 95,
+        ]);
+
+        $deleteResponse = $this->delete('/nilai/' . $grade->id);
+        $deleteResponse->assertRedirect('/attendance');
+        $this->assertDatabaseMissing('grades', ['id' => $grade->id]);
+    }
+
+    public function test_progress_note_can_be_submitted_and_deleted(): void
+    {
+        $response = $this->post('/catatan', [
+            'note' => 'Sudah lebih percaya diri saat presentasi.',
+        ]);
+
+        $response->assertRedirect('/attendance');
+        $this->assertDatabaseHas('progress_notes', [
+            'note' => 'Sudah lebih percaya diri saat presentasi.',
+        ]);
+
+        $note = \App\Models\ProgressNote::where('note', 'Sudah lebih percaya diri saat presentasi.')->firstOrFail();
+
+        $updateResponse = $this->put('/catatan/' . $note->id, [
+            'note' => 'Sudah lebih percaya diri dan aktif bertanya.',
+        ]);
+        $updateResponse->assertRedirect('/attendance');
+        $this->assertDatabaseHas('progress_notes', [
+            'id' => $note->id,
+            'note' => 'Sudah lebih percaya diri dan aktif bertanya.',
+        ]);
+
+        $deleteResponse = $this->delete('/catatan/' . $note->id);
+        $deleteResponse->assertRedirect('/attendance');
+        $this->assertDatabaseMissing('progress_notes', ['id' => $note->id]);
+    }
+
+    public function test_attendance_can_be_added_for_different_students(): void
+    {
+        $studentA = \App\Models\User::factory()->create([
+            'name' => 'Siswa Alpha',
+            'email' => 'alpha@example.com',
+            'role' => 'siswa',
+        ]);
+
+        $studentB = \App\Models\User::factory()->create([
+            'name' => 'Siswa Beta',
+            'email' => 'beta@example.com',
+            'role' => 'siswa',
+        ]);
+
+        $this->post('/attendance/store', [
+            'user_id' => $studentA->id,
+            'pertemuan' => 'Pertemuan 3',
+            'status' => 'Hadir',
+            'notes' => 'Masuk tepat waktu',
+        ])->assertRedirect('/attendance');
+
+        $this->post('/attendance/store', [
+            'user_id' => $studentB->id,
+            'pertemuan' => 'Pertemuan 3',
+            'status' => 'Izin',
+            'notes' => 'Ada acara keluarga',
+        ])->assertRedirect('/attendance');
+
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $studentA->id,
+            'status' => 'Hadir',
+        ]);
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $studentB->id,
+            'status' => 'Izin',
+        ]);
+    }
+
+    public function test_attendance_can_create_a_new_student_from_the_form(): void
+    {
+        $this->post('/attendance/store', [
+            'siswa' => 'Siswa Baru',
+            'pertemuan' => 'Pertemuan 4',
+            'status' => 'Hadir',
+            'notes' => 'Masuk tepat waktu',
+        ])->assertRedirect('/attendance');
+
+        $this->assertDatabaseHas('users', [
+            'name' => 'Siswa Baru',
+            'role' => 'siswa',
+        ]);
+
+        $student = \App\Models\User::where('name', 'Siswa Baru')->firstOrFail();
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $student->id,
+            'status' => 'Hadir',
+        ]);
+    }
+
     public function test_attendance_can_be_updated_and_deleted(): void
     {
         $user = \App\Models\User::factory()->create([
@@ -56,6 +176,18 @@ class AttendancePageTest extends TestCase
             'id' => $attendance->id,
             'status' => 'Izin',
             'notes' => 'Acara keluarga',
+        ]);
+
+        $updateResponse = $this->put('/attendance/' . $attendance->id, [
+            'pertemuan' => 'Pertemuan 5',
+            'status' => 'Sakit',
+            'notes' => 'Surat izin terlampir',
+        ]);
+        $updateResponse->assertRedirect('/attendance');
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'status' => 'Sakit',
+            'notes' => 'Surat izin terlampir',
         ]);
 
         $deleteResponse = $this->delete('/attendance/' . $attendance->id);
