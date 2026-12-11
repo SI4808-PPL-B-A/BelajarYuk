@@ -1,0 +1,215 @@
+@extends('layouts.app')
+
+@section('title', 'Kerjakan Kuis · ' . $kuis->judul . ' · BelajarYuk')
+
+@section('content')
+@push('gaya')
+<style>
+  .nb-card {
+    border: 2px solid #18181b;
+    border-radius: 12px;
+    padding: 24px 28px;
+    background: #fff;
+    box-shadow: 4px 4px 0px #18181b;
+  }
+  .nb-chip {
+    display: inline-block;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    background: #18181b;
+    color: #fff;
+    border-radius: 6px;
+    margin-bottom: 6px;
+  }
+  .nb-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #18181b;
+    margin-bottom: 4px;
+  }
+  .nb-btn-black {
+    background: #18181b;
+    color: #fff;
+    border: 2px solid #18181b;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 2px 2px 0px #18181b;
+  }
+  .nb-btn-white {
+    background: #fff;
+    color: #18181b;
+    border: 1.5px solid #18181b;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .opsi-kartu {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1.5px solid #18181b;
+    border-radius: 8px;
+    background: #fafafa;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .opsi-kartu:hover {
+    background: #f4f4f5;
+  }
+  .opsi-kartu input[type="radio"] {
+    margin-top: 3px;
+    accent-color: #18181b;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+</style>
+@endpush
+
+<div class="space-y-6" style="max-width:920px;">
+  {{-- Header Info Kuis & Timer Mundur --}}
+  <div class="nb-card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+      <div>
+        <span class="nb-chip">PBI-12 Pengerjaan Kuis &amp; Ujian · PIC: Bayu Samudera</span>
+        <h1 class="nb-title">{{ $kuis->judul }}</h1>
+        <p style="font-size:14px; color:#52525b;">
+          Kelas <b>{{ $kuis->kelas?->nama ?? '-' }}</b> ·
+          Total <b>{{ $kuis->soal->count() }} soal</b> ·
+          Bobot Total <b>{{ $kuis->totalBobot() }} poin</b>
+        </p>
+      </div>
+      <div style="text-align:right;">
+        @if($kuis->selesai_pada)
+          <div style="border:2px solid #18181b; border-radius:10px; padding:10px 14px; background:#fef9c3;">
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#854d0e;">Sisa Waktu</div>
+            <div id="timerMundurKuis" data-deadline="{{ $kuis->selesai_pada->toIso8601String() }}" style="font-size:18px; font-weight:900; color:#18181b;">
+              Menghitung...
+            </div>
+            <div style="font-size:11px; color:#52525b;">Batas: {{ $kuis->selesai_pada->translatedFormat('d M Y H.i') }}</div>
+          </div>
+        @endif
+      </div>
+    </div>
+  </div>
+
+  {{-- Formulir Pengerjaan --}}
+  <form id="formKerjakanKuis" method="POST" action="{{ route('kuis.submit', $kuis->id_kuis) }}" class="space-y-5">
+    @csrf
+
+    @foreach($kuis->soal as $idx => $soal)
+      @php
+        $ekstrak = \App\Support\EvaluasiHelper::extractPilihanGanda($soal);
+      @endphp
+      <div class="nb-card" style="padding:20px 24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <span style="font-weight:900; font-size:15px;">Soal #{{ $idx + 1 }}</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span style="padding:2px 8px; border:1.5px solid #18181b; border-radius:6px; font-size:11px; font-weight:800; background:#f4f4f5;">
+              {{ \App\Support\EvaluasiHelper::labelTipeSoal($soal->tipe) }}
+            </span>
+            <span style="padding:2px 8px; border:1.5px solid #18181b; border-radius:6px; font-size:11px; font-weight:800; background:#fff;">
+              Bobot {{ $soal->pivot->bobot }} poin
+            </span>
+            @if($soal->tipe === 'uraian')
+              <span style="padding:2px 8px; border:1.5px solid #854d0e; border-radius:6px; font-size:11px; font-weight:800; background:#fef9c3; color:#854d0e;">
+                Dinilai manual oleh pengajar
+              </span>
+            @endif
+          </div>
+        </div>
+
+        <div style="font-size:15px; font-weight:700; color:#18181b; white-space:pre-line; margin-bottom:14px;">{{ $ekstrak['teks'] }}</div>
+
+        @if($soal->tipe === 'pilihan_ganda')
+          <div class="space-y-2">
+            @forelse($ekstrak['opsi'] as $huruf => $teksOpsi)
+              <label class="opsi-kartu">
+                <input type="radio" name="jawaban[{{ $soal->id_soal }}]" value="{{ $huruf }}">
+                <span><strong>{{ $huruf }}.</strong> {{ $teksOpsi }}</span>
+              </label>
+            @empty
+              @foreach(['A', 'B', 'C', 'D'] as $huruf)
+                <label class="opsi-kartu">
+                  <input type="radio" name="jawaban[{{ $soal->id_soal }}]" value="{{ $huruf }}">
+                  <span>Pilihan {{ $huruf }}</span>
+                </label>
+              @endforeach
+            @endforelse
+          </div>
+        @elseif($soal->tipe === 'benar_salah')
+          <div class="grid grid-cols-2 gap-3">
+            <label class="opsi-kartu">
+              <input type="radio" name="jawaban[{{ $soal->id_soal }}]" value="Benar">
+              <span><strong>Benar</strong></span>
+            </label>
+            <label class="opsi-kartu">
+              <input type="radio" name="jawaban[{{ $soal->id_soal }}]" value="Salah">
+              <span><strong>Salah</strong></span>
+            </label>
+          </div>
+        @elseif($soal->tipe === 'isian')
+          <input type="text" name="jawaban[{{ $soal->id_soal }}]" placeholder="Ketik jawaban singkat Anda di sini..." style="width:100%; padding:10px 12px; border:1.5px solid #18181b; border-radius:8px; font:inherit;">
+        @else
+          <textarea name="jawaban[{{ $soal->id_soal }}]" rows="4" placeholder="Tulis jawaban uraian lengkap Anda di sini..." style="width:100%; padding:10px 12px; border:1.5px solid #18181b; border-radius:8px; font:inherit;"></textarea>
+        @endif
+      </div>
+    @endforeach
+
+    <div class="nb-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+      <a href="{{ route('kuis.index') }}" class="nb-btn-white">← Kembali ke Daftar Kuis</a>
+      <button type="submit" id="btnSubmitKuis" class="nb-btn-black" onclick="return konfirmasiKirimKuis()">
+        Kirim Jawaban Kuis
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  function konfirmasiKirimKuis() {
+    if (!confirm('Kirim semua jawaban kuis sekarang? Jawaban tidak dapat diubah setelah dikirim.')) {
+      return false;
+    }
+    const btn = document.getElementById('btnSubmitKuis');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+    }
+    return true;
+  }
+
+  (function () {
+    const el = document.getElementById('timerMundurKuis');
+    if (!el) return;
+    const deadlineMs = Date.parse(el.getAttribute('data-deadline'));
+    if (Number.isNaN(deadlineMs)) return;
+
+    function tick() {
+      const diff = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
+      const h = Math.floor(diff / 3600);
+      const m = Math.floor((diff % 3600) / 60);
+      const s = diff % 60;
+      el.textContent = [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+      if (diff <= 0) {
+        el.textContent = '00:00:00 (Waktu Habis)';
+      }
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+</script>
+@endsection
