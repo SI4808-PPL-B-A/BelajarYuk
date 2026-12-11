@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreTugasRequest;
 use App\Http\Requests\UpdateTugasRequest;
 use App\Models\Tugas;
+use App\Services\EvaluasiAktivitasService;
 use App\Support\EvaluasiHelper;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\Storage;
 
 class TugasController extends Controller
 {
+    public function __construct(
+        private readonly EvaluasiAktivitasService $aktivitas,
+    ) {
+    }
     /**
      * Tampilkan daftar tugas untuk pengajar dan siswa.
      */
@@ -86,6 +91,13 @@ class TugasController extends Controller
             'status'             => 'aktif',
         ]);
 
+        $this->aktivitas->catatAudit($uid, 'buat', 'tugas', (int) $tugas->id_tugas, $request->ip());
+        $this->aktivitas->kirimNotifikasiKeSiswaKelas(
+            $tugas->id_kelas,
+            'tugas',
+            "Tugas baru '{$tugas->judul}' untuk kelas {$tugas->kelas} telah diterbitkan."
+        );
+
         return redirect()->back()->with('success', "Tugas '{$tugas->judul}' berhasil dibuat! Notifikasi otomatis telah dikirim ke siswa kelas {$tugas->kelas}.");
     }
 
@@ -139,6 +151,13 @@ class TugasController extends Controller
             'status'      => 'aktif', // jika diperpanjang otomatis diaktifkan kembali
         ]);
 
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'tugas', (int) $tugas->id_tugas, $request->ip());
+        $this->aktivitas->kirimNotifikasiKeSiswaKelas(
+            $tugas->id_kelas,
+            'tugas',
+            "Batas waktu tugas '{$tugas->judul}' diperpanjang hingga " . Carbon::parse($tugas->batas_waktu)->translatedFormat('d M Y H:i') . '.'
+        );
+
         return redirect()->back()->with('success', "Batas waktu tugas '{$tugas->judul}' berhasil diperpanjang hingga " . Carbon::parse($tugas->batas_waktu)->translatedFormat('d M Y H:i') . ".");
     }
 
@@ -153,6 +172,7 @@ class TugasController extends Controller
         $statusBaru = $statusLama === 'aktif' ? 'ditutup' : 'aktif';
 
         $tugas->update(['status' => $statusBaru]);
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'tugas', (int) $tugas->id_tugas);
 
         $pesan = $statusBaru === 'ditutup'
             ? "Tugas '{$tugas->judul}' berhasil ditutup."
@@ -173,15 +193,18 @@ class TugasController extends Controller
 
         if ($jumlahPengumpulan > 0) {
             $tugas->update(['status' => 'ditutup']);
+            $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'tugas', (int) $tugas->id_tugas);
 
             return redirect()->back()->with('warning', "Tugas '{$tugas->judul}' tidak dapat dihapus karena sudah ada {$jumlahPengumpulan} pengumpulan siswa. Status tugas otomatis diubah menjadi 'Ditutup'.");
         }
 
+        $idTugas = (int) $tugas->id_tugas;
         $judul = $tugas->judul;
         if ($tugas->lampiran && Storage::disk('public')->exists($tugas->lampiran)) {
             Storage::disk('public')->delete($tugas->lampiran);
         }
         $tugas->delete();
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'hapus', 'tugas', $idTugas);
 
         return redirect()->back()->with('success', "Tugas '{$judul}' berhasil dihapus permanen.");
     }
