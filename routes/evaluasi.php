@@ -27,6 +27,7 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::post('/kuis', [KuisController::class, 'store'])->name('kuis.store');
     Route::put('/kuis/{kuis}', [KuisController::class, 'update'])->name('kuis.update');
     Route::patch('/kuis/{kuis}/status', [KuisController::class, 'toggleStatus'])->name('kuis.status');
+    Route::post('/kuis/{kuis}/duplikat', [KuisController::class, 'duplikat'])->name('kuis.duplikat');
     Route::delete('/kuis/{kuis}', [KuisController::class, 'destroy'])->name('kuis.destroy');
 
     Route::get('/kuis/{kuis}/soal', [KuisController::class, 'soalIndex'])->name('kuis.soal.index');
