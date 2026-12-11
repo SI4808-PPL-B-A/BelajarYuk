@@ -153,4 +153,39 @@ class Pbi16ForumDiskusiTest extends TestCase
         $this->assertDatabaseMissing('topik_diskusi', ['id_topik_diskusi' => $topik->id_topik_diskusi]);
         $this->assertDatabaseMissing('balasan_diskusi', ['id_balasan' => $balasan->id_balasan]);
     }
+
+    public function test_siswa_diblokir_403_saat_mengubah_menghapus_topik_siswa_lain_atau_mengubah_status(): void
+    {
+        $pembuat = User::factory()->create(['role' => 'siswa']);
+        $siswaLain = User::factory()->create(['role' => 'siswa']);
+
+        $topik = TopikDiskusi::create([
+            'id_pembuat' => $pembuat->id,
+            'judul' => 'Topik Milik Siswa A',
+            'isi' => 'Isi diskusi siswa A',
+            'status' => 'terbuka',
+        ]);
+
+        $this->actingAs($siswaLain)
+            ->put(route('forum.update', $topik->id_topik_diskusi), [
+                'judul' => 'Coba Ubah Paksa',
+                'isi' => 'Tidak boleh berubah',
+            ])
+            ->assertStatus(403);
+
+        $this->actingAs($siswaLain)
+            ->delete(route('forum.destroy', $topik->id_topik_diskusi))
+            ->assertStatus(403);
+
+        $this->actingAs($pembuat)
+            ->patch('/forum/' . $topik->id_topik_diskusi, [
+                'status' => 'tertutup',
+            ])
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('topik_diskusi', [
+            'id_topik_diskusi' => $topik->id_topik_diskusi,
+            'judul' => 'Topik Milik Siswa A',
+        ]);
+    }
 }
