@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveKuisRequest;
 use App\Models\JawabanKuis;
 use App\Models\Kelas;
 use App\Models\Kuis;
@@ -93,21 +94,9 @@ class KuisController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(SaveKuisRequest $request)
     {
-        $this->pastikanPengajarAtauAdmin();
-
-        $validated = $request->validate([
-            'judul'        => ['required', 'string', 'max:255'],
-            'id_kelas'     => ['required', 'integer', 'exists:kelas,id_kelas'],
-            'mulai_pada'   => ['nullable', 'date'],
-            'selesai_pada' => ['nullable', 'date', 'after:mulai_pada'],
-            'status'       => ['required', 'in:draf,aktif,selesai'],
-        ], [
-            'judul.required'     => 'Judul kuis wajib diisi.',
-            'id_kelas.required'  => 'Kelas tujuan wajib dipilih.',
-            'selesai_pada.after' => 'Waktu selesai harus lebih lambat daripada waktu mulai.',
-        ]);
+        $validated = $request->validated();
 
         $pengajar = EvaluasiHelper::resolvePengajar(auth()->user());
 
@@ -124,19 +113,9 @@ class KuisController extends Controller
             ->with('success', "Kuis '{$kuis->judul}' berhasil dibuat. Silakan pilih atau tambahkan butir soal.");
     }
 
-    public function update(Request $request, Kuis $kuis)
+    public function update(SaveKuisRequest $request, Kuis $kuis)
     {
-        $this->pastikanPengajarAtauAdmin();
-
-        $validated = $request->validate([
-            'judul'        => ['required', 'string', 'max:255'],
-            'id_kelas'     => ['required', 'integer', 'exists:kelas,id_kelas'],
-            'mulai_pada'   => ['nullable', 'date'],
-            'selesai_pada' => ['nullable', 'date', 'after:mulai_pada'],
-            'status'       => ['required', 'in:draf,aktif,selesai'],
-        ], [
-            'selesai_pada.after' => 'Waktu selesai harus lebih lambat daripada waktu mulai.',
-        ]);
+        $validated = $request->validated();
 
         $kuis->update([
             'id_kelas'     => (int) $validated['id_kelas'],
