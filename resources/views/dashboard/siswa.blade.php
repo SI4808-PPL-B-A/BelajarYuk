@@ -275,14 +275,14 @@
           <div>
             <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Modul Penugasan dan Evaluasi · Sprint 1 (PBI-10) · PIC: Bayu Samudera</span>
             <h2 class="card-title">PBI-10 Tugas Siswa</h2>
-            <p class="card-subtitle">Penanggung Jawab: <b>Bayu Samudera</b> · Daftar tugas yang harus kamu kerjakan pada Kelas 7A–12D.</p>
+            <p class="card-subtitle">Penanggung Jawab: <b>Bayu Samudera</b> · Daftar tugas yang harus kamu kerjakan pada Kelas 7A–12D ({{ $daftarTugas->where('status', 'aktif')->count() }} tugas aktif).</p>
           </div>
         </div>
 
-        <!-- Drill-Down Filter Kelas (7A-12D) & Pencarian Tugas Siswa -->
+        <!-- Drill-Down Filter Kelas (7A-12D), Status & Pencarian Tugas Siswa -->
         <div style="margin-bottom:16px; padding:12px; border:2px solid #18181b; border-radius:10px; background:#fafafa; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
-          <input type="search" id="cariTugasSiswa" oninput="filterTabelTugasSiswa()" placeholder="Cari judul tugas atau kelas (7A–12D)…" style="max-width:340px; padding:7px 11px; font-size:13px; border:2px solid #18181b; border-radius:8px; background:#fff;">
-          <select id="filterKelasTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:210px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+          <input type="search" id="cariTugasSiswa" oninput="filterTabelTugasSiswa()" placeholder="Cari judul tugas atau kelas (7A–12D)…" style="flex:1; min-width:200px; padding:7px 11px; font-size:13px; border:2px solid #18181b; border-radius:8px; background:#fff;">
+          <select id="filterKelasTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:190px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
             <option value="">Semua Kelas (7A–12D)</option>
             @foreach([7, 8, 9, 10, 11, 12] as $tk)
               <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
@@ -292,6 +292,11 @@
                 @endforeach
               </optgroup>
             @endforeach
+          </select>
+          <select id="filterStatusTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:150px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+            <option value="">Semua Status</option>
+            <option value="aktif">Aktif</option>
+            <option value="ditutup">Ditutup</option>
           </select>
         </div>
 
@@ -312,7 +317,7 @@
                   $labelMetode = ['berkas' => 'Unggah Berkas', 'tautan' => 'Tautan', 'ketikan' => 'Ketikan'][$tugas->metode_pengumpulan ?? 'berkas'] ?? 'Unggah Berkas';
                   $statusSaya = isset($pengumpulanSaya) ? $pengumpulanSaya->get($tugas->id_tugas) : null;
                 @endphp
-                <tr>
+                <tr data-status="{{ $tugas->status }}">
                   <td>
                     <strong>{{ $tugas->judul }}</strong>
                     @if($tugas->deskripsi)
@@ -400,13 +405,16 @@
   function filterTabelTugasSiswa() {
     const q = (document.getElementById('cariTugasSiswa')?.value || '').trim().toLowerCase();
     const kls = (document.getElementById('filterKelasTugasSiswa')?.value || '').trim().toLowerCase();
+    const status = (document.getElementById('filterStatusTugasSiswa')?.value || '').trim().toLowerCase();
     document.querySelectorAll('.pbi-table tbody tr').forEach(tr => {
       if (tr.children.length < 2) return;
       const teks = tr.textContent.toLowerCase();
       const kolomKls = (tr.children[1]?.textContent || '').trim().toLowerCase();
+      const rowStatus = (tr.dataset.status || '').toLowerCase();
       const cocokQ = !q || teks.includes(q);
       const cocokKls = !kls || kolomKls.includes(kls);
-      tr.style.display = (cocokQ && cocokKls) ? '' : 'none';
+      const cocokStatus = !status || rowStatus === status;
+      tr.style.display = (cocokQ && cocokKls && cocokStatus) ? '' : 'none';
     });
   }
 
