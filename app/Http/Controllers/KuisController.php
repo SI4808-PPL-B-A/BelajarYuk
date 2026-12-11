@@ -10,6 +10,7 @@ use App\Models\KunciJawaban;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\Topik;
+use App\Services\EvaluasiAktivitasService;
 use App\Services\KuisGradingService;
 use App\Support\EvaluasiHelper;
 use Carbon\Carbon;
@@ -26,6 +27,7 @@ class KuisController extends Controller
 {
     public function __construct(
         private readonly KuisGradingService $gradingService,
+        private readonly EvaluasiAktivitasService $aktivitas,
     ) {
     }
     public function index(Request $request)
@@ -109,6 +111,12 @@ class KuisController extends Controller
             'status'       => $validated['status'],
         ]);
 
+        $uid = EvaluasiHelper::userId(auth()->user());
+        $this->aktivitas->catatAudit($uid, 'buat', 'kuis', (int) $kuis->id_kuis, $request->ip());
+        if ($kuis->status === 'aktif') {
+            $this->aktivitas->kirimNotifikasiKeSiswaKelas($kuis->id_kelas, 'kuis', "Kuis baru '{$kuis->judul}' telah diterbitkan.");
+        }
+
         return redirect()->route('kuis.soal.index', $kuis)
             ->with('success', "Kuis '{$kuis->judul}' berhasil dibuat. Silakan pilih atau tambahkan butir soal.");
     }
@@ -125,6 +133,8 @@ class KuisController extends Controller
             'status'       => $validated['status'],
         ]);
 
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'kuis', (int) $kuis->id_kuis, $request->ip());
+
         return redirect()->route('kuis.index')
             ->with('success', "Informasi kuis '{$kuis->judul}' berhasil diperbarui.");
     }
@@ -132,17 +142,21 @@ class KuisController extends Controller
     public function destroy(Kuis $kuis)
     {
         $this->pastikanPengajarAtauAdmin();
+        $uid = EvaluasiHelper::userId(auth()->user());
 
         $jumlahJawaban = $kuis->jawaban()->count();
         if ($kuis->status === 'aktif' && $jumlahJawaban > 0) {
             $kuis->update(['status' => 'selesai']);
+            $this->aktivitas->catatAudit($uid, 'ubah', 'kuis', (int) $kuis->id_kuis);
 
             return redirect()->route('kuis.index')
                 ->with('warning', "Kuis '{$kuis->judul}' sudah memiliki {$jumlahJawaban} jawaban siswa saat aktif, sehingga status diubah menjadi Selesai agar riwayat nilai tetap aman.");
         }
 
+        $idKuis = (int) $kuis->id_kuis;
         $judul = $kuis->judul;
         $kuis->delete();
+        $this->aktivitas->catatAudit($uid, 'hapus', 'kuis', $idKuis);
 
         return redirect()->route('kuis.index')
             ->with('success', "Kuis '{$judul}' berhasil dihapus permanen.");
@@ -327,6 +341,10 @@ class KuisController extends Controller
         ]);
 
         $kuis->update(['status' => $validated['status']]);
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'kuis', (int) $kuis->id_kuis, $request->ip());
+        if ($validated['status'] === 'aktif') {
+            $this->aktivitas->kirimNotifikasiKeSiswaKelas($kuis->id_kelas, 'kuis', "Kuis '{$kuis->judul}' kini aktif dan siap dikerjakan.");
+        }
 
         return redirect()->route('kuis.index')
             ->with('success', "Status kuis '{$kuis->judul}' berhasil diubah menjadi " . ucfirst($validated['status']) . '.');
@@ -365,6 +383,8 @@ class KuisController extends Controller
 
             return $baru;
         });
+
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'buat', 'kuis', (int) $salinan->id_kuis, $request->ip());
 
         return redirect()->route('kuis.soal.index', $salinan)
             ->with('success', "Kuis '{$salinan->judul}' beserta {$kuis->soal->count()} butir soal berhasil diduplikat sebagai Draf.");
@@ -459,6 +479,8 @@ class KuisController extends Controller
             }
         });
 
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'buat', 'jawaban_kuis', (int) $kuis->id_kuis, $request->ip());
+
         return redirect()->route('kuis.hasil', $kuis)
             ->with('success', "Jawaban kuis '{$kuis->judul}' berhasil dikirim dan dinilai otomatis untuk soal objektif.");
     }
@@ -550,6 +572,10 @@ class KuisController extends Controller
             'skor'      => (float) $validated['skor'],
             'penilaian' => $validated['penilaian'] ?? 'Dinilai oleh pengajar',
         ]);
+
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'jawaban_kuis', (int) $jawaban->id_jawaban, $request->ip());
+        $idPenerima = $jawaban->siswa?->id_pengguna;
+        $this->aktivitas->kirimNotifikasi($idPenerima, 'kuis', "Jawaban uraian Anda pada kuis '{$kuis->judul}' telah dinilai ({$jawaban->skor} poin).");
 
         return redirect()->route('kuis.hasil', $kuis)
             ->with('success', 'Nilai jawaban uraian berhasil disimpan.');
