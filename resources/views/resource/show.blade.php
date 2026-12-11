@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @php
@@ -33,20 +34,87 @@
 @section('isi')
 <div class="detail-kemasan">
     <div class="kolom-utama">
+
         <div class="panel">
             <h3>Rincian data</h3>
+
             <dl class="definisi">
-                @foreach(App\Support\Tampilan::kolomDetail($res, $row) as $d)
-                    <dt>{{ $d['label'] }}</dt>
-                    <dd>
-                        {{ is_array($d['nilai']) ? implode(', ', $d['nilai']) : $d['nilai'] }}
-                        @if(! empty($d['tautan']))
-                            <a class="berkas-tautan" href="{{ $d['tautan'] }}" target="_blank" rel="noopener">Unduh berkas</a>
-                        @endif
-                    </dd>
-                @endforeach
+                @if(($res['slug'] ?? '') === 'pengajar')
+
+                    <dt>Nama lengkap</dt>
+                    <dd>{{ $row->pengguna?->nama ?? '-' }}</dd>
+
+                    @if(auth()->user()->isAdmin())
+                        <dt>Email</dt>
+                        <dd>{{ $row->pengguna?->email ?? '-' }}</dd>
+                    @endif
+
+                    @if(in_array(auth()->user()->peran, ['admin', 'pengajar'], true))
+                        <dt>NIDN</dt>
+                        <dd>{{ $row->nidn ?? '-' }}</dd>
+                    @endif
+
+                    <dt>Pendidikan terakhir</dt>
+                    <dd>{{ $row->pendidikan_terakhir ?? '-' }}</dd>
+
+                    <dt>Biografi</dt>
+                    <dd style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ $row->biografi ?: 'Belum ada biografi.' }}</dd>
+
+                @else
+
+                    @foreach(App\Support\Tampilan::kolomDetail($res, $row) as $d)
+                        <dt>{{ $d['label'] }}</dt>
+                        <dd>
+                            {{ is_array($d['nilai']) ? implode(', ', $d['nilai']) : $d['nilai'] }}
+                            @if(! empty($d['tautan']))
+                                <a class="berkas-tautan" href="{{ $d['tautan'] }}" target="_blank" rel="noopener">Unduh berkas</a>
+                            @endif
+                        </dd>
+                    @endforeach
+
+                @endif
             </dl>
         </div>
+
+        {{-- PATCH: Ubah biografi khusus PBI-02 --}}
+        @if(($res['slug'] ?? '') === 'pengajar' && $canManage && auth()->user()->isAdmin())
+            <div class="panel">
+                <h3>Ubah Biografi</h3>
+
+                <p class="lesak">
+                    Perbarui biografi pengajar tanpa mengubah nama,
+                    email, NIDN, atau pendidikan terakhir.
+                </p>
+
+                <form method="post" action="{{ route($s.'.partial', $id) }}">
+                    @csrf
+                    @method('PATCH')
+
+                    <div style="margin-bottom: 16px;">
+                        <label for="biografi-patch">
+                            <strong>Biografi</strong>
+                        </label>
+
+                        <textarea
+                            id="biografi-patch"
+                            name="biografi"
+                            rows="5"
+                            style="width: 100%; box-sizing: border-box; margin-top: 8px; padding: 12px; border: 1.5px solid #222; border-radius: 8px; font: inherit; resize: vertical;"
+                        >{{ old('biografi', $row->biografi) }}</textarea>
+
+                        @error('biografi')
+                            <p style="color: #dc2626;">
+                                {{ $message }}
+                            </p>
+                        @enderror
+                    </div>
+
+                    <button class="tombol tombol-utama" type="submit">
+                        Simpan Biografi
+                    </button>
+                </form>
+            </div>
+        @endif
 
         @if(($canModerate ?? $canManage) && $statusMedan)
             @php $status = $statusMedan; @endphp
@@ -119,6 +187,7 @@
                 $kandidatPemilik = collect(['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'])
                     ->first(fn ($k) => in_array($k, $kolomAnak, true));
             @endphp
+
             <div class="panel">
                 <h3>{{ $c['label'] }} <span class="hitung">{{ $anak->count() }}</span></h3>
                 <p class="lesak">
@@ -139,13 +208,17 @@
                             $bolehHapus = $bisaAnak && (! $kandidatPemilik || auth()->user()->isAdmin()
                                 || (int) ($kandidatPemilik ? $a->{$kandidatPemilik} : 0) === (int) auth()->id());
                         @endphp
+
                         <div class="anak-baris">
                             <div class="anak-isi">
                                 @foreach($kolomAnak as $k)
-                                    <span class="anak-kolom"><b>{{ App\Support\Tampilan::label($k) }}:</b>
-                                        {{ App\Support\Tampilan::nilai($a, $k) }}</span>
+                                    <span class="anak-kolom">
+                                        <b>{{ App\Support\Tampilan::label($k) }}:</b>
+                                        {{ App\Support\Tampilan::nilai($a, $k) }}
+                                    </span>
                                 @endforeach
                             </div>
+
                             <div class="anak-aksi">
                                 @if($bisaAnak && in_array('diterima_sebagai_jawaban_utama', $kolomAnak, true))
                                     <form method="post" action="{{ route($s.'.anak.ubah', ['id' => $id, 'anak' => $aid]) }}">
@@ -156,6 +229,7 @@
                                                 type="submit">{{ $a->diterima_sebagai_jawaban_utama ? 'Batalkan jawaban utama' : 'Tetapkan jawaban utama' }}</button>
                                     </form>
                                 @endif
+
                                 @if($bisaAnak && in_array('dibaca_pada', $kolomAnak, true) && ! $a->dibaca_pada)
                                     <form method="post" action="{{ route($s.'.anak.ubah', ['id' => $id, 'anak' => $aid]) }}">
                                         @csrf @method('PATCH')
@@ -163,6 +237,7 @@
                                         <button class="tombol tombol-kecil" type="submit">Tandai dibaca</button>
                                     </form>
                                 @endif
+
                                 @if($bolehHapus)
                                     <form method="post" action="{{ route($s.'.anak.hapus', ['id' => $id, 'anak' => $aid]) }}"
                                           data-konfirmasi="Hapus entri ini?">

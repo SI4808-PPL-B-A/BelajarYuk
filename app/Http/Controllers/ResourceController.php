@@ -5,19 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\LogAudit;
 use App\Models\Notifikasi;
 use App\Models\Pengguna;
+use App\Models\User;
 use App\Support\Tampilan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
-/**
- * Controller generik untuk 21 Product Backlog Item.
- *
- * Definisi tiap PBI dibaca dari config/resources.php sehingga satu siklus CRUD
- * (POST, GET daftar, GET detail, PUT, PATCH, DELETE) berlaku seragam dan dapat
- * ditelusuri per modul. Hak akses ditentukan dari peran pengguna yang login.
- */
 class ResourceController extends Controller
 {
     protected function res(Request $request): array
@@ -181,7 +176,7 @@ class ResourceController extends Controller
             } elseif ($this->nilaiProfil($f['auto'] ?? null) !== null) {
                 $aturan = ['nullable'];
             } elseif ($row) {
-                $aturan = array_map(function ($r) use ($res, $row) {
+                $aturan = array_map(function ($r) use ($res, $row, $f) {
                     if (! str_starts_with($r, 'unique:')) {
                         return $r;
                     }
@@ -397,7 +392,7 @@ class ResourceController extends Controller
         }
     }
 
-    // ─── GET /{modul} ──────────────────────────────────────────────────────
+    // â”€â”€â”€ GET /{modul} â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function index(Request $request)
     {
         $res = $this->res($request);
@@ -466,7 +461,7 @@ class ResourceController extends Controller
             ->unique()->values()->all();
     }
 
-    // ─── GET /{modul}/baru  &  POST /{modul} ───────────────────────────────
+    // â”€â”€â”€ GET /{modul}/baru  &  POST /{modul} â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function create(Request $request)
     {
         $res = $this->res($request);
@@ -486,6 +481,10 @@ class ResourceController extends Controller
         $res = $this->res($request);
         abort_unless($this->canManage($res), 403);
 
+        if ($res['slug'] === 'pengajar') {
+            return $this->simpanProfilPengajar($request, $res);
+        }
+
         $data = $request->validate($this->rules($res), [], $this->labels($res));
         $data = $this->prepare($res, $request, $data);
 
@@ -504,7 +503,7 @@ class ResourceController extends Controller
             ->with('sukses', $res['satu'].' berhasil dibuat.');
     }
 
-    /** Peta id sumber → cara pengumpulan, dipakai formulir agar kolom jawaban menyesuaikan. */
+    /** Peta id sumber â†’ cara pengumpulan, dipakai formulir agar kolom jawaban menyesuaikan. */
     protected function metodePeta(array $res): array
     {
         $m = $res['metode_dari'] ?? null;
@@ -522,7 +521,7 @@ class ResourceController extends Controller
         return $query->get()->mapWithKeys(fn ($o) => [(string) $o->{$pk} => $o->{$m['kolom']}])->all();
     }
 
-    // ─── GET /{modul}/{id} ─────────────────────────────────────────────────
+    // â”€â”€â”€ GET /{modul}/{id} â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function show(Request $request, $id)
     {
         $res = $this->res($request);
@@ -577,7 +576,7 @@ class ResourceController extends Controller
         return Tampilan::mitra($row);
     }
 
-    // ─── GET /{modul}/{id}/ubah, PUT, PATCH ────────────────────────────────
+    // â”€â”€â”€ GET /{modul}/{id}/ubah, PUT, PATCH â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function edit(Request $request, $id)
     {
         $res = $this->res($request);
@@ -591,6 +590,83 @@ class ResourceController extends Controller
             'medan' => $this->medanForm($res),
             'metodePeta' => $this->metodePeta($res),
         ]);
+    }
+
+    /** Penyimpanan khusus BA-11; identitas akun dan profil tetap sinkron. */
+    protected function simpanProfilPengajar(Request $request, array $res, $row = null, bool $sebagian = false)
+    {
+        $pengguna = $row ? $row->pengguna : null;
+        $user = $pengguna ? User::find($pengguna->id_pengguna) : null;
+        if ($row) {
+            abort_unless($pengguna && $user && $user->role === 'pengajar'
+                && $pengguna->peran === 'pengajar', 409, 'Akun pengajar tidak sinkron.');
+        }
+
+        $emailUser = Rule::unique('users', 'email');
+        $emailPengguna = Rule::unique('pengguna', 'email');
+        $nidn = Rule::unique('pengajar', 'nidn');
+        if ($row) {
+            $emailUser->ignore($user->id);
+            $emailPengguna->ignore($pengguna->id_pengguna, 'id_pengguna');
+            $nidn->ignore($row->getKey(), $row->getKeyName());
+        }
+
+        $aturan = [
+            'nama' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', $emailUser, $emailPengguna],
+            'nidn' => ['required', 'digits:12', $nidn],
+            'biografi' => ['nullable', 'string', 'max:500'],
+            'pendidikan_terakhir' => ['nullable', 'string', 'max:100'],
+        ];
+        if ($sebagian) {
+            foreach ($aturan as &$rules) {
+                array_unshift($rules, 'sometimes');
+            }
+            unset($rules);
+        }
+        $data = $request->validate($aturan);
+        $baru = $row === null;
+
+        $row = DB::transaction(function () use ($data, $row, $user, $pengguna, $res, $sebagian, $baru) {
+            if ($baru) {
+                // Model User otomatis membuat pengguna dan profil pengajar.
+                $user = User::create([
+                    'name' => $data['nama'],
+                    'email' => $data['email'],
+                    'password' => Str::random(64),
+                    'role' => 'pengajar',
+                ]);
+                $pengguna = Pengguna::findOrFail($user->id);
+                abort_unless($pengguna->email === $user->email && $pengguna->peran === 'pengajar', 409, 'Akun pengajar tidak sinkron.');
+                $row = ($res['model'])::where('id_pengguna', $user->id)->firstOrFail();
+            } else {
+                if (array_key_exists('nama', $data)) {
+                    $user->name = $data['nama'];
+                    $pengguna->nama = $data['nama'];
+                }
+                if (array_key_exists('email', $data)) {
+                    $user->email = $data['email'];
+                    $pengguna->email = $data['email'];
+                }
+                $user->save();
+                $pengguna->save();
+            }
+
+            foreach (['nidn', 'biografi', 'pendidikan_terakhir'] as $kolom) {
+                if (array_key_exists($kolom, $data)) {
+                    $row->{$kolom} = $data[$kolom];
+                } elseif (! $sebagian && $kolom !== 'nidn') {
+                    $row->{$kolom} = null;
+                }
+            }
+            $row->save();
+            $this->audit($row, $baru ? 'buat' : ($sebagian ? 'ubah_sebagian' : 'ubah'));
+            return $row;
+        });
+
+        return redirect()->route(($res['route_prefix'] ?? $res['slug']).'.show', $row->getKey())
+            ->with('sukses', $baru ? 'Pengajar berhasil dibuat.' : ($sebagian
+                ? 'Sebagian data berhasil diperbarui.' : 'Seluruh data berhasil diperbarui.'));
     }
 
     public function update(Request $request, $id)
@@ -609,6 +685,10 @@ class ResourceController extends Controller
         $row = $this->item($res, $id);
         $izin = $sebagian ? $this->canModerate($res) : $this->canModerate($res, $row);
         abort_unless($izin, 403);
+
+        if ($res['slug'] === 'pengajar') {
+            return $this->simpanProfilPengajar($request, $res, $row, $sebagian);
+        }
 
         $aturan = $this->rules($res, $row);
 
@@ -640,46 +720,110 @@ class ResourceController extends Controller
             : 'Seluruh data berhasil diperbarui.');
     }
 
-    // ─── DELETE /{modul}/{id} ──────────────────────────────────────────────
+
     public function destroy(Request $request, $id)
     {
-        $res = $this->res($request);
-        $row = $this->item($res, $id);
-        abort_unless($this->canModerate($res, $row), 403);
+    $res = $this->res($request);
+    $row = $this->item($res, $id);
+    abort_unless($this->canModerate($res, $row), 403);
 
-        $halangan = $this->halanganHapus($res, $row);
-        if ($halangan) {
-            return back()->with('gagal', $halangan);
-        }
+    $halangan = $this->halanganHapus($res, $row);
 
-        $this->audit($row, 'hapus');
-
-        if ($p = $res['pivot'] ?? null) {
-            DB::table($p['table'])->where($p['self'], $id)->delete();
-        }
-        if ($c = $res['child'] ?? null) {
-            ($c['model'])::where($c['fk'], $id)->delete();
-        }
-        $row->delete();
-
-        return redirect()->route(($res['route_prefix'] ?? $res['slug']).'.index')
-            ->with('sukses', $res['satu'].' berhasil dihapus.');
+    if ($halangan) {
+        return back()->with('gagal', $halangan);
     }
+
+    // BA-11: Penghapusan profil dan akun pengajar
+    if (($res['slug'] ?? '') === 'pengajar') {
+        DB::transaction(function () use ($row) {
+            $pengguna = $row->pengguna;
+
+            $this->audit($row, 'hapus');
+
+            $row->delete();
+
+            if ($pengguna) {
+                User::where('email', $pengguna->email)
+                    ->where('role', 'pengajar')
+                    ->delete();
+
+                $pengguna->delete();
+            }
+        });
+
+        return redirect()
+            ->route(($res['route_prefix'] ?? $res['slug']).'.index')
+            ->with('sukses', 'Pengajar berhasil dihapus.');
+    }
+
+    // Mekanisme penghapusan bawaan untuk PBI lainnya
+    $this->audit($row, 'hapus');
+
+    if ($p = $res['pivot'] ?? null) {
+        DB::table($p['table'])
+            ->where($p['self'], $id)
+            ->delete();
+    }
+
+    if ($c = $res['child'] ?? null) {
+        ($c['model'])::where($c['fk'], $id)->delete();
+    }
+
+    $row->delete();
+
+    return redirect()
+        ->route(($res['route_prefix'] ?? $res['slug']).'.index')
+        ->with('sukses', $res['satu'].' berhasil dihapus.');
+}
+
+
 
     protected function halanganHapus(array $res, $row): ?string
     {
-        $cek = $res['block_delete_if_used'] ?? ($res['pivot']['block_delete_if_used'] ?? null);
-        if (! $cek) {
-            return null;
-        }
-        foreach ($cek as $tabel => $fk) {
-            if (Schema::hasTable($tabel) && DB::table($tabel)->where($fk, $row->{$this->pk($res)})->exists()) {
-                return "Penghapusan ditolak: data ini masih dipakai pada tabel \"{$tabel}\".";
-            }
+    // BA-11 - PBI-02: Perlindungan penghapusan profil pengajar
+    if (($res['slug'] ?? '') === 'pengajar') {
+
+        $memilikiKelasAktif = DB::table('kelas')
+            ->where('id_pengajar', $row->getKey())
+            ->where('status_aktif', true)
+            ->exists();
+
+        if ($memilikiKelasAktif) {
+            return 'Penghapusan ditolak. Pengajar masih mengelola kelas aktif.';
         }
 
+        // Melindungi riwayat kelas yang sudah tidak aktif
+        $memilikiRiwayatKelas = DB::table('kelas')
+            ->where('id_pengajar', $row->getKey())
+            ->exists();
+
+        if ($memilikiRiwayatKelas) {
+            return 'Penghapusan ditolak. Pengajar masih memiliki riwayat kelas. Alihkan pengampu kelas terlebih dahulu.';
+        }
+    }
+
+    // Pemeriksaan relasi bawaan untuk modul lainnya
+    $cek = $res['block_delete_if_used']
+        ?? ($res['pivot']['block_delete_if_used'] ?? null);
+
+    if (! $cek) {
         return null;
     }
+
+    foreach ($cek as $tabel => $fk) {
+        if (
+            Schema::hasTable($tabel)
+            && DB::table($tabel)
+                ->where($fk, $row->{$this->pk($res)})
+                ->exists()
+        ) {
+            return "Penghapusan ditolak: data ini masih dipakai pada tabel \"{$tabel}\".";
+        }
+    }
+
+    return null;
+    }
+
 
     /** Opsi untuk field bertipe source. */
     protected function opsi(array $res): array
@@ -728,7 +872,7 @@ class ResourceController extends Controller
         $petakan = function ($o) use ($label, $tambahan, $pk) {
             $teks = $this->label($o, $label);
             if ($tambahan && ($lain = data_get($o, $tambahan))) {
-                $teks .= ' — ' . (is_object($lain) ? $this->label($lain) : $lain);
+                $teks .= ' â€” ' . (is_object($lain) ? $this->label($lain) : $lain);
             }
 
             return [$o->{$pk} => Str::limit($teks, 90)];
@@ -776,7 +920,7 @@ class ResourceController extends Controller
         return class_basename($o).' #'.($o->{$o->getKeyName()} ?? '');
     }
 
-    // ─── Pivot: menautkan & melepas (PBI-03, PBI-06, PBI-12) ───────────────
+    // â”€â”€â”€ Pivot: menautkan & melepas (PBI-03, PBI-06, PBI-12) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function attach(Request $request, $id)
     {
         $res = $this->res($request);
@@ -845,7 +989,7 @@ class ResourceController extends Controller
         ]))->all();
     }
 
-    // ─── Anak: balasan, pesan, kunci jawaban, jawaban kuis ─────────────────
+    // â”€â”€â”€ Anak: balasan, pesan, kunci jawaban, jawaban kuis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function storeChild(Request $request, $id)
     {
         $res = $this->res($request);
@@ -952,7 +1096,7 @@ class ResourceController extends Controller
             ->orderBy((new ($c['model']))->getKeyName())->get();
     }
 
-    // ─── INF-03: jejak audit dan notifikasi ────────────────────────────────
+    // â”€â”€â”€ INF-03: jejak audit dan notifikasi â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     protected function audit($row, string $aksi): void
     {
         LogAudit::create([
