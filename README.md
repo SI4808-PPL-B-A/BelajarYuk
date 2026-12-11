@@ -1,5 +1,6 @@
 #  BelajarYuk — Platform Pembelajaran Terpadu (Integrated Learning Platform)
-
+Platform Pembelajaran Terpadu untuk Siswa, Pengajar, dan Pengelola Bimbingan Belajar —
+proyek PPL SI4808, Kelompok D (org `SI4808-PPL-B-A`).
 [![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel)](https://laravel.com)
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat&logo=php)](https://php.net)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
