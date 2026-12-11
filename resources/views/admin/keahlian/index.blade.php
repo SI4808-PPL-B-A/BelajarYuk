@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Manajemen Keahlian Pengajar - BelajarYuk')
@@ -178,16 +177,47 @@
                                     @csrf
                                     @method('PATCH')
 
-                                    <input type="text"
-                                           name="nama_bidang"
-                                           value="{{ $k->nama_bidang }}"
-                                           maxlength="255"
-                                           required
-                                           class="w-full border-2 border-black rounded px-2 py-1">
+                                    <div>
+                                        <label for="kode_edit_{{ $k->id_keahlian }}"
+                                               class="block text-xs font-bold mb-1">
+                                            Kode Keahlian
+                                        </label>
 
-                                    <textarea name="deskripsi"
-                                              rows="2"
-                                              class="w-full border-2 border-black rounded px-2 py-1">{{ $k->deskripsi }}</textarea>
+                                        <input type="text"
+                                               id="kode_edit_{{ $k->id_keahlian }}"
+                                               name="kode"
+                                               value="{{ $k->kode }}"
+                                               maxlength="255"
+                                               required
+                                               class="w-full border-2 border-black rounded px-2 py-1">
+                                    </div>
+
+                                    <div>
+                                        <label for="nama_edit_{{ $k->id_keahlian }}"
+                                               class="block text-xs font-bold mb-1">
+                                            Nama Bidang
+                                        </label>
+
+                                        <input type="text"
+                                               id="nama_edit_{{ $k->id_keahlian }}"
+                                               name="nama_bidang"
+                                               value="{{ $k->nama_bidang }}"
+                                               maxlength="255"
+                                               required
+                                               class="w-full border-2 border-black rounded px-2 py-1">
+                                    </div>
+
+                                    <div>
+                                        <label for="deskripsi_edit_{{ $k->id_keahlian }}"
+                                               class="block text-xs font-bold mb-1">
+                                            Deskripsi
+                                        </label>
+
+                                        <textarea id="deskripsi_edit_{{ $k->id_keahlian }}"
+                                                  name="deskripsi"
+                                                  rows="2"
+                                                  class="w-full border-2 border-black rounded px-2 py-1">{{ $k->deskripsi }}</textarea>
+                                    </div>
 
                                     <button type="submit"
                                             class="bg-black text-white px-3 py-1 rounded font-bold">
