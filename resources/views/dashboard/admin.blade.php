@@ -44,6 +44,17 @@
     </div>
 
     <div class="bg-white border-thick rounded-brutal p-6 shadow-[3px_3px_0px_#111]">
+      <div class="text-xs font-bold uppercase text-gray-500 tracking-wider">Beasiswa &amp; Program</div>
+      <div class="text-3xl font-black mt-2">{{ \App\Models\ProgramPendidikan::count() }}</div>
+      <div class="text-xs text-gray-600 mt-1">
+        {{ \App\Models\ProgramPendidikan::where('status', 'dibuka')->count() }} Program Sedang Dibuka
+      </div>
+      <a href="{{ route('admin.beasiswa.index') }}" class="inline-block mt-4 text-xs font-bold underline hover:text-blue-600">
+        Kelola Beasiswa (PBI-20) &rarr;
+      </a>
+    </div>
+
+    <div class="bg-white border-thick rounded-brutal p-6 shadow-[3px_3px_0px_#111]">
       <div class="text-xs font-bold uppercase text-gray-500 tracking-wider">Status Sistem</div>
       <div class="text-xl font-black text-green-700 mt-3 flex items-center gap-2">
         <span class="w-3 h-3 rounded-full bg-green-500 inline-block animate-pulse"></span>
