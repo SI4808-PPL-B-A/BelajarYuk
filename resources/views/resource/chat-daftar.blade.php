@@ -180,7 +180,7 @@
             <div style="margin-top:1rem;">
                 {{ $rows->links() }}
             </div>
-       - endif
+       @endif
     </div>
 </div>
 @endsection
