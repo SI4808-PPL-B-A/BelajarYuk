@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTugasRequest;
+use App\Http\Requests\UpdateTugasRequest;
 use App\Models\Tugas;
 use App\Support\EvaluasiHelper;
 use Carbon\Carbon;
@@ -95,15 +96,7 @@ class TugasController extends Controller
     {
         $this->authorizeAccess($tugas);
 
-        $validated = $request->validate([
-            'judul'              => ['required', 'string', 'max:255'],
-            'deskripsi'          => ['nullable', 'string'],
-            'kelas'              => ['required', 'string', 'max:50'],
-            'metode_pengumpulan' => ['nullable', 'in:berkas,tautan,ketikan'],
-            'lampiran'           => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg,zip,xls,xlsx,ppt,pptx'],
-        ], [
-            'metode_pengumpulan.in' => 'Metode pengumpulan harus berupa berkas, tautan, atau ketikan.',
-        ]);
+        $validated = $request->validate(UpdateTugasRequest::aturan(), UpdateTugasRequest::pesan());
 
         $data = [
             'judul'     => $validated['judul'],
