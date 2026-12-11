@@ -203,5 +203,47 @@ class Pbi10TugasTest extends TestCase
         $response = $this->actingAs($this->siswa)->post(route('tugas.store'), $payload);
         $response->assertStatus(403);
     }
+
+    public function test_pengajar_bisa_mengatur_dan_mengubah_metode_pengumpulan(): void
+    {
+        $response = $this->actingAs($this->pengajar)->post(route('tugas.store'), [
+            'judul'              => 'Tugas Presentasi Video',
+            'kelas'              => '10A',
+            'batas_waktu'        => now()->addDays(4)->format('Y-m-d H:i:s'),
+            'metode_pengumpulan' => 'tautan',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('tugas', [
+            'judul'              => 'Tugas Presentasi Video',
+            'metode_pengumpulan' => 'tautan',
+        ]);
+
+        $tugas = Tugas::where('judul', 'Tugas Presentasi Video')->firstOrFail();
+
+        $this->actingAs($this->pengajar)->put(route('tugas.update', $tugas), [
+            'judul'              => 'Tugas Esai Singkat',
+            'kelas'              => '10A',
+            'metode_pengumpulan' => 'ketikan',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('tugas', [
+            'id_tugas'           => $tugas->id_tugas,
+            'judul'              => 'Tugas Esai Singkat',
+            'metode_pengumpulan' => 'ketikan',
+        ]);
+    }
+
+    public function test_metode_pengumpulan_tidak_valid_ditolak_validasi(): void
+    {
+        $response = $this->actingAs($this->pengajar)->post(route('tugas.store'), [
+            'judul'              => 'Tugas Invalid Metode',
+            'kelas'              => '8A',
+            'batas_waktu'        => now()->addDays(2)->format('Y-m-d H:i:s'),
+            'metode_pengumpulan' => 'telepati',
+        ]);
+
+        $response->assertSessionHasErrors('metode_pengumpulan');
+    }
 }
 
