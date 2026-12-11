@@ -282,4 +282,64 @@ class Pbi11PengumpulanTugasTest extends TestCase
         $this->assertStringContainsString('text/csv', (string) $res->headers->get('Content-Type'));
         $this->assertStringContainsString('Siswa A', $res->getContent());
     }
+
+    public function test_draf_kosong_dan_tautan_tidak_valid_ditolak(): void
+    {
+        $tugasTautan = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Tugas Tautan Validasi',
+            'kelas'              => '10C',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'tautan',
+            'status'             => 'aktif',
+        ]);
+
+        // Draf kosong ditolak
+        $this->actingAs($this->siswaA)->post(route('pengumpulan.store', $tugasTautan), [
+            'aksi' => 'draf',
+        ])->assertSessionHasErrors('catatan');
+
+        // Tautan bukan URL valid ditolak
+        $this->actingAs($this->siswaA)->post(route('pengumpulan.store', $tugasTautan), [
+            'tautan' => 'bukan-url-valid',
+            'aksi'   => 'kirim',
+        ])->assertSessionHasErrors('tautan');
+    }
+
+    public function test_pengumpulan_pada_tugas_ditutup_ditolak_dan_aksi_valid_mencatat_audit(): void
+    {
+        $tugasTutup = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Tugas Ditutup',
+            'kelas'              => '8D',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'ditutup',
+        ]);
+
+        $this->actingAs($this->siswaA)->post(route('pengumpulan.store', $tugasTutup), [
+            'isi_teks' => 'Coba kumpul saat ditutup',
+            'aksi'     => 'kirim',
+        ])->assertRedirect()->assertSessionHas('error');
+
+        $tugasAktif = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Tugas Audit Kumpul',
+            'kelas'              => '8D',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'aktif',
+        ]);
+
+        $this->actingAs($this->siswaA)->post(route('pengumpulan.store', $tugasAktif), [
+            'isi_teks' => 'Jawaban valid tercatat audit',
+            'aksi'     => 'kirim',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('log_audit', [
+            'id_pengguna'     => $this->siswaA->id,
+            'aksi'            => 'buat',
+            'tabel_terdampak' => 'pengumpulan_tugas',
+        ]);
+    }
 }
