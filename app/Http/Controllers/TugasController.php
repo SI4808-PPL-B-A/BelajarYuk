@@ -209,6 +209,78 @@ class TugasController extends Controller
         return redirect()->back()->with('success', "Tugas '{$judul}' berhasil dihapus permanen.");
     }
 
+    /**
+     * Duplikat tugas ke kelas lain.
+     */
+    public function duplikat(Request $request, Tugas $tugas)
+    {
+        $this->authorizeAccess($tugas);
+
+        $validated = $request->validate([
+            'kelas'       => ['required', 'string', 'max:50'],
+            'batas_waktu' => ['nullable', 'date'],
+        ], [
+            'kelas.required' => 'Kelas tujuan duplikasi wajib dipilih.',
+        ]);
+
+        $uid = EvaluasiHelper::userId(auth()->user());
+        $kelasTujuan = \App\Models\Kelas::where('nama', 'like', "%{$validated['kelas']}%")->value('id_kelas')
+            ?? $tugas->id_kelas;
+
+        $salinan = Tugas::create([
+            'id_kelas'           => $kelasTujuan,
+            'id_pengajar'        => $tugas->id_pengajar,
+            'user_id'            => $uid,
+            'judul'              => $tugas->judul,
+            'deskripsi'          => $tugas->deskripsi,
+            'lampiran'           => $tugas->lampiran,
+            'kelas'              => $validated['kelas'],
+            'batas_waktu'        => ! empty($validated['batas_waktu']) ? Carbon::parse($validated['batas_waktu']) : $tugas->batas_waktu,
+            'metode_pengumpulan' => $tugas->metode_pengumpulan ?? 'berkas',
+            'status'             => 'aktif',
+        ]);
+
+        $this->aktivitas->catatAudit($uid, 'buat', 'tugas', (int) $salinan->id_tugas, $request->ip());
+
+        return redirect()->back()->with('success', "Tugas '{$salinan->judul}' berhasil diduplikat ke kelas {$salinan->kelas}.");
+    }
+
+    /**
+     * Ekspor rekap daftar tugas ke format CSV.
+     */
+    public function exportCsv()
+    {
+        $user = auth()->user();
+        $role = EvaluasiHelper::peran($user);
+        if (! in_array($role, ['pengajar', 'admin'], true)) {
+            abort(403, 'Hanya pengajar atau admin yang dapat mengekspor rekap tugas.');
+        }
+
+        $daftarTugas = Tugas::withCount('pengumpulan')->orderByDesc('id_tugas')->get();
+
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['ID', 'Judul', 'Kelas', 'Metode', 'Batas Waktu', 'Status', 'Jumlah Pengumpulan']);
+        foreach ($daftarTugas as $t) {
+            fputcsv($handle, [
+                $t->id_tugas,
+                $t->judul,
+                $t->kelas,
+                $t->metode_pengumpulan ?? 'berkas',
+                $t->batas_waktu ? $t->batas_waktu->format('Y-m-d H:i') : '-',
+                $t->status,
+                $t->pengumpulan_count ?? 0,
+            ]);
+        }
+        rewind($handle);
+        $csv = stream_get_contents($handle) ?: '';
+        fclose($handle);
+
+        return response($csv, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="rekap-tugas-belajaryuk.csv"',
+        ]);
+    }
+
     private function authorizeAccess(Tugas $tugas): void
     {
         $user = auth()->user();
