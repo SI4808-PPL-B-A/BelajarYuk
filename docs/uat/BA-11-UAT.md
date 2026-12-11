@@ -126,18 +126,54 @@ Perintah pengujian:
 | Duration | 14.89 seconds |
 | Status | PASS |
 
+
 #### 5.3 Automated Browser Testing - Laravel Dusk
 
-| Parameter | Keterangan |
+File pengujian:
+
+`tests/Browser/ManajemenProfilPengajarBrowserTest.php`
+
+Perintah pengujian:
+
+`php artisan dusk --filter=ManajemenProfilPengajarBrowserTest`
+
+| Parameter | Hasil |
 |---|---|
 | Framework | Laravel Dusk |
 | Version | 8.9.0 |
 | ChromeDriver | 158.0.8127.107 |
-| Installation | Completed |
-| Browser Test Execution | Pending |
-| Status | NOT TESTED |
+| Database | SQLite (dusk.sqlite) |
+| Total Test Cases | 2 |
+| Passed | 2 |
+| Failed | 0 |
+| Assertions | 20 |
+| Duration | 16.68 seconds |
+| Success Rate | 100% |
+| Status | PASS |
 
-Automated browser testing belum dijalankan. Hasil pengujian akan diperbarui setelah implementasi dan eksekusi browser test selesai.
+Skenario automated browser testing:
+
+| No. | Skenario Pengujian | Status |
+|---|---|---|
+| 1 | Autentikasi sebagai admin dan membuka halaman pengajar. | PASS |
+| 2 | POST - Menambahkan profil pengajar. | PASS |
+| 3 | GET - Melihat daftar pengajar. | PASS |
+| 4 | GET - Melihat detail profil pengajar. | PASS |
+| 5 | PUT - Memperbarui seluruh profil pengajar. | PASS |
+| 6 | PATCH - Memperbarui biografi tanpa mengubah data lainnya. | PASS |
+| 7 | DELETE - Membatalkan penghapusan melalui dialog konfirmasi. | PASS |
+| 8 | DELETE - Menyetujui penghapusan profil pengajar. | PASS |
+| 9 | DELETE - Menolak penghapusan pengajar dengan kelas aktif. | PASS |
+
+Seluruh skenario browser testing berhasil dijalankan melalui Google Chrome menggunakan Laravel Dusk. Pengujian mencakup interaksi antarmuka, validasi hasil operasi, konfirmasi penghapusan, dan pemeriksaan konsistensi data pada database.
+
+Hasil pengujian:
+
+- Admin dapat mengelola profil pengajar: PASS (13.59 seconds).
+- Pengajar dengan kelas aktif tidak dapat dihapus: PASS (2.27 seconds).
+
+Total: 2 passed (20 assertions).
+Duration: 16.68 seconds.
 
 ### 6. Temuan dan Perbaikan
 
@@ -208,6 +244,7 @@ Tidak ditemukan kegagalan baru pada rangkaian regression testing setelah penyesu
 
 ### 8. Dokumentasi dan Catatan Pengujian
 
+
 #### 8.1 Dokumentasi Implementasi
 
 | Komponen | Lokasi File |
@@ -218,6 +255,8 @@ Tidak ditemukan kegagalan baru pada rangkaian regression testing setelah penyesu
 | Detail Profil Pengajar | resources/views/resource/show.blade.php |
 | Automated Feature Test | tests/Feature/Pbi02ProfilPengajarTest.php |
 | Identity Validation Test | tests/Feature/PanjangIdentitasTest.php |
+| Automated Browser Test | tests/Browser/ManajemenProfilPengajarBrowserTest.php |
+| Dusk Configuration | tests/DuskTestCase.php |
 | Dokumentasi UAT | docs/uat/BA-11-UAT.md |
 
 #### 8.2 Riwayat Commit
@@ -244,6 +283,7 @@ Bukti pengujian yang telah diperoleh:
 - Hasil identity validation testing.
 - Hasil baseline testing.
 - Hasil regression testing.
+- Hasil automated browser testing menggunakan Laravel Dusk.
 
 Bukti pengujian akan dilampirkan pada Jira Issue BA-11.
 
@@ -254,40 +294,45 @@ Bukti pengujian akan dilampirkan pada Jira Issue BA-11.
 - Payload PUT profil pengajar menggunakan nama dan email sebagai data wajib.
 - Penghapusan pengajar yang memiliki riwayat kelas nonaktif dibatasi untuk menjaga integritas data.
 - Terdapat dua kegagalan NotifikasiTest yang telah terjadi sebelum implementasi BA-11.
-- Automated browser testing menggunakan Laravel Dusk belum selesai.
 - Composer melaporkan security advisories dan peringatan PSR-4 yang masih memerlukan pemeriksaan lebih lanjut.
 - Peer code review dan persetujuan pengguna akhir belum dilakukan.
+
 
 ### 9. Hasil Akhir Pengujian
 
 | Parameter | Hasil |
 |---|---|
 | Acceptance Criteria | 5/5 Terpenuhi |
-| Skenario Fungsional Manual dan Automated | 17/17 PASS |
 | Automated Feature Testing | 13/13 PASS |
 | Automated Feature Assertions | 58 |
 | Identity Validation Testing | 5/5 PASS |
+| Automated Browser Testing | 2/2 PASS |
+| Browser Testing Stages | 9/9 PASS |
+| Browser Testing Assertions | 20 |
+| Browser Testing Duration | 16.68 seconds |
+| Browser Testing Success Rate | 100% |
 | Regression Testing | 97/99 PASS |
 | Regression Assertions | 516 |
 | Regression Success Rate | 97.98% |
 | Existing Failures | 2 |
 | New Regression Failures | 0 |
 | Functional Testing | PASS |
-| Laravel Dusk Testing | PENDING |
+| Laravel Dusk Testing | PASS |
 | Peer Code Review | PENDING |
 | End-User Acceptance | PENDING |
 
+
 ### 10. Kesimpulan
 
-Berdasarkan hasil manual testing, automated feature testing, identity validation testing, dan regression testing, fitur Manajemen Profil Pengajar pada PBI-02 / BA-11 telah memenuhi seluruh Acceptance Criteria utama.
+Berdasarkan hasil manual testing, automated feature testing, automated browser testing, identity validation testing, dan regression testing, fitur Manajemen Profil Pengajar pada PBI-02 / BA-11 telah memenuhi seluruh Acceptance Criteria utama.
 
-Fitur penambahan, penampilan, pembaruan seluruh data, pembaruan sebagian data, dan penghapusan profil pengajar berhasil dijalankan sesuai kebutuhan fungsional.
+Seluruh operasi POST, GET, PUT, PATCH, dan DELETE berhasil dijalankan sesuai kebutuhan fungsional. Sistem juga berhasil menerapkan validasi data, pembatasan hak akses, konfirmasi penghapusan, dan perlindungan pengajar yang masih memiliki kelas aktif.
 
-Sistem juga berhasil menerapkan validasi data, pembatasan hak akses, serta perlindungan penghapusan pengajar yang masih memiliki keterkaitan dengan data kelas.
+Automated feature testing menghasilkan 13 pengujian berhasil dengan 58 assertions. Automated browser testing menggunakan Laravel Dusk menghasilkan 2 pengujian berhasil dengan 20 assertions dalam waktu 16.68 detik.
 
-Hasil regression testing menunjukkan 97 dari 99 pengujian berhasil. Dua kegagalan yang ditemukan merupakan existing failures pada NotifikasiTest yang telah diverifikasi melalui baseline testing.
+Regression testing menghasilkan 97 dari 99 pengujian berhasil. Dua kegagalan pada NotifikasiTest merupakan existing failures yang telah diverifikasi melalui baseline testing sebelum implementasi BA-11.
 
-Status pengujian fungsional dinyatakan PASS. Namun, penyelesaian automated browser testing, peer code review, dan persetujuan pengguna akhir masih diperlukan sebelum UAT dinyatakan selesai secara keseluruhan.
+Dengan demikian, pengujian fungsional dan automated browser testing dinyatakan PASS. Fitur siap diajukan untuk peer code review dan persetujuan pengguna akhir.
 
 ### 11. UAT Sign-off
 
