@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PengumpulanTugas;
 use App\Models\Tugas;
+use App\Services\PengumpulanService;
 use App\Support\EvaluasiHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +15,10 @@ use Illuminate\Validation\ValidationException;
  */
 class PengumpulanTugasController extends Controller
 {
+    public function __construct(
+        private readonly PengumpulanService $pengumpulanService,
+    ) {
+    }
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -146,12 +151,7 @@ class PengumpulanTugasController extends Controller
         $daftarPengumpulan = $query->get();
 
         $semuaTugasIni = PengumpulanTugas::where('id_tugas', $tugas->id_tugas)->get();
-        $statistik = [
-            'total'       => $semuaTugasIni->count(),
-            'tepat_waktu' => $semuaTugasIni->where('status', 'tepat_waktu')->count(),
-            'terlambat'   => $semuaTugasIni->where('status', 'terlambat')->count(),
-            'draf'        => $semuaTugasIni->where('status', 'draf')->count(),
-        ];
+        $statistik = $this->pengumpulanService->hitungStatistik($semuaTugasIni);
 
         return view('pengumpulan.rekap', [
             'tugas'             => $tugas,
@@ -200,7 +200,7 @@ class PengumpulanTugasController extends Controller
 
         $status = $aksi === 'draf'
             ? 'draf'
-            : $this->tentukanStatusKetepatan($tugas);
+            : $this->pengumpulanService->tentukanStatusKetepatan($tugas);
         $waktuKirim = $aksi === 'draf' ? null : now();
 
         if ($drafLama) {
@@ -215,10 +215,6 @@ class PengumpulanTugasController extends Controller
             ]);
             $pengumpulan = $drafLama->refresh();
         } else {
-            $versiTerakhir = (int) PengumpulanTugas::where('id_tugas', $tugas->id_tugas)
-                ->where('id_siswa', $siswa->id_siswa)
-                ->max('versi');
-
             $pengumpulan = PengumpulanTugas::create([
                 'id_tugas'    => $tugas->id_tugas,
                 'tugas_id'    => $tugas->id_tugas,
@@ -229,7 +225,7 @@ class PengumpulanTugasController extends Controller
                 'path_berkas' => $pathBerkas,
                 'berkas'      => $pathBerkas,
                 'catatan'     => $validated['catatan'] ?? null,
-                'versi'       => $versiTerakhir + 1,
+                'versi'       => $this->pengumpulanService->versiBerikutnya((int) $tugas->id_tugas, (int) $siswa->id_siswa),
                 'waktu_kirim' => $waktuKirim,
                 'status'      => $status,
             ]);
@@ -283,7 +279,7 @@ class PengumpulanTugasController extends Controller
 
         $statusBaru = $aksi === 'draf'
             ? 'draf'
-            : $this->tentukanStatusKetepatan($tugas);
+            : $this->pengumpulanService->tentukanStatusKetepatan($tugas);
         $naikVersi = $pengumpulan->isFinal();
         $versiBaru = $naikVersi ? ($pengumpulan->versi + 1) : $pengumpulan->versi;
 
@@ -350,15 +346,6 @@ class PengumpulanTugasController extends Controller
         }
 
         return Storage::disk('public')->download($path);
-    }
-
-    private function tentukanStatusKetepatan(Tugas $tugas): string
-    {
-        if (! $tugas->batas_waktu) {
-            return 'tepat_waktu';
-        }
-
-        return now()->lessThanOrEqualTo($tugas->batas_waktu) ? 'tepat_waktu' : 'terlambat';
     }
 
     /**
