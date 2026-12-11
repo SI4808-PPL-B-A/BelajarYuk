@@ -1,56 +1,169 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+#  BelajarYuk — Platform Pembelajaran Terpadu (Integrated Learning Platform)
 
+[![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat&logo=php)](https://php.net)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![SDG](https://img.shields.io/badge/SDG%204-Quality%20Education-E5243B?style=flat)](https://sdgs.un.org/goals/goal4)
 
-Platform Pembelajaran Terpadu untuk Siswa, Pengajar, dan Pengelola Bimbingan Belajar —
-proyek PPL SI4808, Kelompok D (org `SI4808-PPL-B-A`).
+> **BelajarYuk** adalah platform sistem informasi pembelajaran berbasis web yang mengintegrasikan ekosistem kegiatan belajar-mengajar lembaga bimbingan belajar dan kelas pendamping. Platform ini menyatukan administrasi data akademik, diseminasi materi, bank soal, penugasan, kuis dengan penilaian otomatis, rekap presensi dan nilai, interaksi konsultasi dua arah, hingga informasi beasiswa dalam satu pintu (*single-window solution*).
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+##  Latar Belakang & Tujuan (SDG 4: Quality Education)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Dalam praktiknya, pengelolaan pembelajaran di lembaga bimbingan sering terpecah di berbagai kanal (WhatsApp untuk tugas, Google Drive untuk materi, Excel terpisah untuk nilai dan presensi). Hal ini membebani pengajar secara administratif dan memperlambat umpan balik (*feedback*) belajar siswa.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**BelajarYuk** hadir untuk:
+1. **Memusatkan Pengelolaan Pembelajaran:** Mengintegrasikan seluruh siklus belajar-mengajar dalam satu platform terpadu.
+2. **Mengurangi Beban Administratif Pengajar:** Otomasi penilaian kuis objektif (*auto-grading*), rekapitulasi nilai, dan presensi digital.
+3. **Mendukung Pemantauan & Umpan Balik Cepat:** Siswa mengetahui pemahaman secara seketika dan riwayat perkembangan terdokumentasi terstruktur.
+4. **Tata Kelola Aman Berbasis Peran:** Penerapan *Role-Based Access Control* (RBAC) untuk 3 aktor utama (Admin, Pengajar, Siswa).
+5. **Memperluas Akses Peluang Belajar:** Menjembatani informasi beasiswa, program pendidikan lanjutan, serta kanal testimoni mutu layanan.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+##  Tim Pengembang & Pembagian Modul (21 PBI)
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| No | NIM | Nama Pengembang | Modul Tanggung Jawab | Product Backlog Items (PBI) |
+|:---:|:---:|:---|:---|:---|
+| 1 | **102022400230** | **Tiara Nurul Islami** | **Manajemen Pengguna** | • **PBI-01:** Data Siswa<br>• **PBI-02:** Profil Pengajar<br>• **PBI-03:** Bidang Keahlian Pengajar<br>• **INF-02:** Tata Kelola Peran & Hak Akses |
+| 2 | **102022400319** | **Ramdani Cahyo Bagaskara** | **Data Induk Akademik** | • **PBI-04:** Jenjang Pendidikan (SD, SMP, SMA)<br>• **PBI-05:** Mata Pelajaran<br>• **PBI-06:** Kelas Pembelajaran & Anggota |
+| 3 | **102022400285** | **Muhammad Manhal Syariffudin** | **Konten Pembelajaran** | • **PBI-07:** Materi Belajar (PDF, Video, Teks)<br>• **PBI-08:** Bab dan Topik<br>• **PBI-09:** Bank Soal & Kunci Jawaban |
+| 4 | **102022400251** | **Bayu Samudera** | **Penugasan & Evaluasi** | • **PBI-10:** Membuat & Mengelola Tugas<br>• **PBI-11:** Pengumpulan Jawaban Tugas<br>• **PBI-12:** Kuis Daring & Ujian |
+| 5 | **102022400280** | **Hans Dhika Slamet** | **Penilaian & Pemantauan** | • **PBI-13:** Nilai Siswa & Rekapitulasi<br>• **PBI-14:** Absensi & Presensi Pertemuan<br>• **PBI-15:** Catatan Perkembangan Belajar |
+| 6 | **102022400033** | **Ahmad Dzakki Nafiis Naaaifah** | **Interaksi & Konsultasi** | • **PBI-16:** Forum Diskusi Publik Kelas<br>• **PBI-17:** Percakapan Pribadi Siswa-Pengajar<br>• **PBI-18:** Penjadwalan Bimbingan / Konsultasi |
+| 7 | **102022430021** | **M Zacky Dhaffary** | **Informasi Publik & Evaluasi** | • **PBI-19:** Manajemen Pengumuman<br>• **PBI-20:** Informasi Beasiswa & Program<br>• **PBI-21:** Testimoni, Rating & Moderasi<br>• **INF-01:** Autentikasi, Sesi & Google OAuth |
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+##  Karakteristik Pengguna & Hak Akses
 
-### Premium Partners
+```
+              ┌────────────────────────────────────────────────────────┐
+              │                   Aplikasi BelajarYuk                  │
+              └───────────────────────────┬────────────────────────────┘
+                                          │
+            ┌─────────────────────────────┼────────────────────────────┐
+            ▼                             ▼                            ▼
+      ┌───────────┐                 ┌───────────┐                ┌───────────┐
+      │   ADMIN   │                 │  PENGAJAR │                │   SISWA   │
+      └─────┬─────┘                 └─────┬─────┘                └─────┬─────┘
+            │                             │                            │
+   • Kelola Akun & Siswa          • Kelola Kelas & Anggota     • Akses Materi Belajar
+   • Kelola Profil & Keahlian     • Unggah Materi & Bab/Topik  • Kerjakan Tugas & Kuis
+   • Kelola Jenjang & Mapel       • Bank Soal & Kunci Jawaban  • Lihat Nilai & Presensi
+   • Kelola Pengumuman            • Buat Tugas & Kuis Daring   • Forum Diskusi Kelas
+   • Kelola Info Beasiswa         • Input Nilai & Absensi      • Chat Privat ke Pengajar
+   • Moderasi Testimoni & Audit   • Balas Diskusi & Bimbingan  • Ajukan Jadwal Bimbingan
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+##  Arsitektur Sistem & Spesifikasi Teknis
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+BelajarYuk mengadopsi arsitektur **Monolithic MVC** dengan framework Laravel yang terbagi menjadi empat lapisan:
 
-## Code of Conduct
+1. **User Layer (Client Browser):** Antarmuka responsif pada Desktop, Tablet, dan Smartphone.
+2. **Presentation Layer:** Blade Template Engine + Tailwind CSS / Responsive CSS dengan Alpine.js untuk interaktivitas dinamis.
+3. **Application Layer (Laravel Backend):**
+   - **Autentikasi & Otorisasi:** Laravel Session, Policy/Gate (RBAC), dan Google OAuth (Socialite Stateless).
+   - **Service Layer:** `AutoGradingService` untuk penilaian kuis otomatis, `NotificationService`, dan `SchedulerService`.
+   - **Storage & Upload:** Laravel Filesystem untuk manajemen dokumen (PDF, Word, Gambar, ZIP) batas 10MB.
+4. **Data Layer:** Relational Database Engine (MySQL 8.x / SQLite) yang mengelola 32 entitas basis data terstruktur.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+##  Panduan Instalasi & Menjalankan Proyek
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Prasyarat Sistem
+- **PHP:** Versi 8.2 atau lebih baru (ekstensi: `pdo_sqlite`, `pdo_mysql`, `mbstring`, `fileinfo`)
+- **Composer:** Versi 2.x
+- **Node.js & NPM:** Versi 18+ *(opsional bila mengompilasi aset)*
+- **Web Server / DB:** Apache/Nginx, MySQL 8 / SQLite
 
-## License
+### Langkah-Langkah Instalasi
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+1. **Kloning Repositori:**
+   ```bash
+   git clone https://github.com/SI4808-PPL-B-A/BelajarYuk.git
+   cd BelajarYuk
+   ```
+
+2. **Install Dependensi Vendor:**
+   ```bash
+   composer install
+   ```
+
+3. **Konfigurasi Environment File:**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   *Pastikan parameter database dan Google OAuth pada `.env` telah disesuaikan:*
+   ```env
+   APP_URL=http://localhost:8000
+   DB_CONNECTION=sqlite
+   
+   GOOGLE_CLIENT_ID=your-google-client-id
+   GOOGLE_CLIENT_SECRET=your-google-client-secret
+   GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
+   ```
+
+4. **Jalankan Migrasi Database & Seeder:**
+   ```bash
+   php artisan migrate
+   php artisan db:seed --class=UserSeeder
+   php artisan db:seed --class=TugasSeeder
+   php artisan storage:link
+   ```
+
+5. **Jalankan Aplikasi:**
+   ```bash
+   php artisan serve
+   ```
+   Buka peramban pada alamat: [http://localhost:8000](http://localhost:8000)
+
+---
+
+##  Kredensial Uji Coba (Ready to Test)
+
+Aplikasi telah dilengkapi seeder data awal untuk pengujian instan:
+
+| Peran (Role) | Nama Pengguna | Alamat Email | Kata Sandi | Dashboard Default |
+|:---|:---|:---|:---:|:---|
+| **Pengajar** | Bayu Samudera | `bayusamudera403@gmail.com` | `password123` | `/dashboard/pengajar` |
+| **Pengajar** | Guru BelajarYuk | `guru@belajaryuk.id` | `password123` | `/dashboard/pengajar` |
+| **Siswa** | Siswa A (Kelas 8A) | `siswa@belajaryuk.id` | `password123` | `/dashboard/siswa` |
+| **Admin** | Admin Ganteng | `adminganteng123@gmail.com` | `admin123` | `/dashboard/admin` |
+
+*(Pengguna juga dapat masuk langsung menggunakan **Google OAuth / SSO**)*.
+
+---
+
+##  Pengujian Perangkat Lunak (Automated Testing)
+
+Pengujian unit dan integrasi fitur dibangun menggunakan **PHPUnit**:
+
+```bash
+# Menjalankan seluruh test suite
+php artisan test
+
+# Menjalankan test modul penugasan (PBI-10)
+php artisan test --filter=Pbi10TugasTest
+```
+
+---
+
+##  Tautan Lampiran Resmi Proyek
+
+-  **Prototipe & Mockup Desain (Figma):** [Figma BelajarYuk Mockup](https://www.figma.com/design/fjkC49nhOchVzngq1p0FqZ/BelajarYuk---Mockup?node-id=0-1&t=Lg9qWRVvJ6eyMBJx-1)
+-  **Repositori Berkas & Dokumen (Google Drive):** [Google Drive Kelompok D](https://drive.google.com/drive/folders/12BE5LSzNAM_LUHQ7YwqCw0vXNBqG7ik2?usp=sharing)
+-  **Video Presentasi Produk:** [YouTube Video Kelompok D](https://youtu.be/tmeJSj-dz4c)
+
+---
+
+<p align="center">
+  <b>BelajarYuk © 2026</b><br>
+  <i>Kelompok D — Mata Kuliah Proyek Perangkat Lunak (PPL)<br>Program Studi Sistem Informasi, Telkom University</i>
+</p>
+
