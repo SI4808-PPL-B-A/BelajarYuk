@@ -9,6 +9,7 @@ use App\Models\KunciJawaban;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\Topik;
+use App\Services\KuisGradingService;
 use App\Support\EvaluasiHelper;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -22,6 +23,10 @@ use Illuminate\Support\Facades\Schema;
  */
 class KuisController extends Controller
 {
+    public function __construct(
+        private readonly KuisGradingService $gradingService,
+    ) {
+    }
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -391,30 +396,16 @@ class KuisController extends Controller
         DB::transaction(function () use ($kuis, $siswa, $jawabanInput) {
             foreach ($kuis->soal as $soal) {
                 $jawabanSiswa = trim((string) ($jawabanInput[$soal->id_soal] ?? ''));
-                $kunci = $soal->kunci->first();
                 $bobot = (float) ($soal->pivot->bobot ?? 1);
-
-                $skor = null;
-                $penilaian = 'Menunggu penilaian pengajar';
-
-                if ($soal->tipe !== 'uraian') {
-                    $kunciTeks = trim((string) ($kunci?->jawaban_benar ?? ''));
-                    if ($kunciTeks !== '' && mb_strtolower($jawabanSiswa) === mb_strtolower($kunciTeks)) {
-                        $skor = $bobot;
-                        $penilaian = 'Benar (otomatis)';
-                    } else {
-                        $skor = 0.0;
-                        $penilaian = 'Salah (otomatis)';
-                    }
-                }
+                $hasil = $this->gradingService->evaluasiJawaban($soal, $jawabanSiswa, $bobot);
 
                 JawabanKuis::create([
                     'id_kuis'          => $kuis->id_kuis,
                     'id_siswa'         => $siswa->id_siswa,
                     'id_soal'          => $soal->id_soal,
                     'pilihan_terpilih' => $jawabanSiswa,
-                    'skor'             => $skor,
-                    'penilaian'        => $penilaian,
+                    'skor'             => $hasil['skor'],
+                    'penilaian'        => $hasil['penilaian'],
                 ]);
             }
         });
@@ -475,10 +466,15 @@ class KuisController extends Controller
             ];
         })->values();
 
+        $analitik = $this->gradingService->hitungAnalitikKelas($kuis, $rekapPerSiswa);
+        $analisisSoal = $this->gradingService->hitungAnalisisButirSoal($kuis, $semuaJawaban);
+
         return view('kuis.hasil', [
             'kuis'          => $kuis,
             'peran'         => $peran,
             'rekapPerSiswa' => $rekapPerSiswa,
+            'analitik'      => $analitik,
+            'analisisSoal'  => $analisisSoal,
             'totalBobot'    => $kuis->totalBobot(),
         ]);
     }
