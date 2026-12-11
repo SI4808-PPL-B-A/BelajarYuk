@@ -107,6 +107,24 @@
     </div>
   </div>
 
+  {{-- Panel Navigasi Nomor Soal & Progres Pengerjaan --}}
+  <div class="nb-card" style="padding:16px 22px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+      <strong style="font-size:14px;">Navigasi Nomor Soal</strong>
+      <span id="progresTerjawab" style="padding:3px 10px; border:1.5px solid #18181b; border-radius:6px; font-size:12px; font-weight:800; background:#f4f4f5;">
+        0 / {{ $kuis->soal->count() }} terjawab
+      </span>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      @foreach($kuis->soal as $idx => $sNav)
+        <a href="#soal-{{ $idx + 1 }}" data-nav-soal="{{ $sNav->id_soal }}"
+          style="width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border:1.5px solid #18181b; border-radius:6px; font-weight:800; font-size:13px; text-decoration:none; background:#fff; color:#18181b;">
+          {{ $idx + 1 }}
+        </a>
+      @endforeach
+    </div>
+  </div>
+
   {{-- Formulir Pengerjaan --}}
   <form id="formKerjakanKuis" method="POST" action="{{ route('kuis.submit', $kuis->id_kuis) }}" class="space-y-5">
     @csrf
@@ -115,7 +133,7 @@
       @php
         $ekstrak = \App\Support\EvaluasiHelper::extractPilihanGanda($soal);
       @endphp
-      <div class="nb-card" style="padding:20px 24px;">
+      <div id="soal-{{ $idx + 1 }}" class="nb-card" data-kartu-soal="{{ $soal->id_soal }}" style="padding:20px 24px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
           <span style="font-weight:900; font-size:15px;">Soal #{{ $idx + 1 }}</span>
           <div style="display:flex; gap:6px; align-items:center;">
@@ -210,6 +228,37 @@
     }
     tick();
     setInterval(tick, 1000);
+  })();
+
+  (function () {
+    const totalSoal = {{ $kuis->soal->count() }};
+    const badge = document.getElementById('progresTerjawab');
+    const form = document.getElementById('formKerjakanKuis');
+    if (!form || !badge) return;
+
+    function perbaruiProgres() {
+      let terjawab = 0;
+      document.querySelectorAll('[data-kartu-soal]').forEach(kartu => {
+        const idSoal = kartu.getAttribute('data-kartu-soal');
+        const inputs = kartu.querySelectorAll('input, textarea');
+        let terisi = false;
+        inputs.forEach(inp => {
+          if (inp.type === 'radio' && inp.checked) terisi = true;
+          if (inp.type !== 'radio' && inp.value.trim() !== '') terisi = true;
+        });
+        const nav = document.querySelector(`[data-nav-soal="${idSoal}"]`);
+        if (nav) {
+          nav.style.background = terisi ? '#18181b' : '#fff';
+          nav.style.color = terisi ? '#fff' : '#18181b';
+        }
+        if (terisi) terjawab++;
+      });
+      badge.textContent = `${terjawab} / ${totalSoal} terjawab`;
+    }
+
+    form.addEventListener('input', perbaruiProgres);
+    form.addEventListener('change', perbaruiProgres);
+    perbaruiProgres();
   })();
 </script>
 @endsection
