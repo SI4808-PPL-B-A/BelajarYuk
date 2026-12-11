@@ -279,6 +279,80 @@ class KeahlianPengajarTest extends TestCase
         ]);
     }
 
+    public function test_admin_dapat_mengubah_kode_keahlian(): void
+    {
+        $this->loginAdmin();
+
+        $keahlian = $this->buatKeahlian();
+        $pengajar = $this->buatPengajar();
+
+        $pengajar->keahlian()->attach($keahlian->id_keahlian);
+
+        $response = $this->patch(
+            route('admin.keahlian.update', $keahlian),
+            [
+                'kode' => 'MTK-01',
+                'nama_bidang' => $keahlian->nama_bidang,
+                'deskripsi' => $keahlian->deskripsi,
+            ]
+        );
+
+        $response->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('keahlian_pengajar', [
+            'id_keahlian' => $keahlian->id_keahlian,
+            'kode' => 'MTK-01',
+            'nama_bidang' => 'Matematika',
+            'deskripsi' => 'Keahlian bidang matematika',
+        ]);
+
+        $this->assertDatabaseMissing('keahlian_pengajar', [
+            'id_keahlian' => $keahlian->id_keahlian,
+            'kode' => 'MTK',
+        ]);
+
+        $this->assertDatabaseHas('pengajar_keahlian', [
+            'id_pengajar' => $pengajar->id_pengajar,
+            'id_keahlian' => $keahlian->id_keahlian,
+        ]);
+    }
+
+    public function test_admin_tidak_dapat_mengubah_kode_keahlian_menjadi_duplikat(): void
+    {
+        $this->loginAdmin();
+
+        $keahlian1 = $this->buatKeahlian();
+
+        $keahlian2 = $this->buatKeahlian([
+            'kode' => 'FIS',
+            'nama_bidang' => 'Fisika',
+        ]);
+
+        $response = $this->patch(
+            route('admin.keahlian.update', $keahlian1),
+            [
+                'kode' => 'FIS',
+                'nama_bidang' => $keahlian1->nama_bidang,
+                'deskripsi' => $keahlian1->deskripsi,
+            ]
+        );
+
+        $response->assertSessionHasErrors('kode');
+
+        $this->assertDatabaseHas('keahlian_pengajar', [
+            'id_keahlian' => $keahlian1->id_keahlian,
+            'kode' => 'MTK',
+        ]);
+
+        $this->assertDatabaseHas('keahlian_pengajar', [
+            'id_keahlian' => $keahlian2->id_keahlian,
+            'kode' => 'FIS',
+        ]);
+
+        $this->assertDatabaseCount('keahlian_pengajar', 2);
+    }
+
     public function test_admin_dapat_melepas_tautan_keahlian(): void
     {
         $this->loginAdmin();
@@ -449,6 +523,19 @@ class KeahlianPengajarTest extends TestCase
         ]);
 
         $this->actingAs($siswa);
+
+        $response = $this->get(route('admin.keahlian.index'));
+
+        $response->assertForbidden();
+    }
+
+    public function test_pengajar_tidak_dapat_mengakses_manajemen_keahlian(): void
+    {
+        $pengajar = User::factory()->create([
+            'role' => 'pengajar',
+        ]);
+
+        $this->actingAs($pengajar);
 
         $response = $this->get(route('admin.keahlian.index'));
 
