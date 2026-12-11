@@ -136,6 +136,25 @@
                           onclick="bukaModalEditKuis({{ $kuis->id_kuis }}, @js($kuis->judul), {{ (int) $kuis->id_kelas }}, @js($kuis->mulai_pada?->format('Y-m-d\TH:i') ?? ''), @js($kuis->selesai_pada?->format('Y-m-d\TH:i') ?? ''), @js($kuis->status))">
                           Ubah
                         </button>
+                        <button type="button" class="nb-action"
+                          onclick="bukaModalDuplikatKuis({{ $kuis->id_kuis }}, @js($kuis->judul), {{ (int) $kuis->id_kelas }})">
+                          Duplikat
+                        </button>
+                        @if($kuis->status !== 'aktif')
+                          <form method="POST" action="{{ route('kuis.status', $kuis->id_kuis) }}" style="display:inline;">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="status" value="aktif">
+                            <button type="submit" class="nb-action">Aktifkan</button>
+                          </form>
+                        @else
+                          <form method="POST" action="{{ route('kuis.status', $kuis->id_kuis) }}" style="display:inline;">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="status" value="selesai">
+                            <button type="submit" class="nb-action">Selesaikan</button>
+                          </form>
+                        @endif
                         <form method="POST" action="{{ route('kuis.destroy', $kuis->id_kuis) }}" style="display:inline;" onsubmit="return confirm('Hapus kuis ini? Bila aktif dan sudah ada jawaban siswa, status akan diubah menjadi Selesai.')">
                           @csrf
                           @method('DELETE')
@@ -268,6 +287,33 @@
     </div>
   </div>
 
+  {{-- Modal Duplikat Kuis --}}
+  <div id="modalDuplikatKuis" class="nb-modal-overlay">
+    <div class="nb-modal-box">
+      <h3 class="nb-title" style="font-size:19px;">Duplikat Paket Kuis</h3>
+      <p class="nb-subtitle" style="margin-bottom:14px;">Salin seluruh butir soal &amp; bobot kuis ini ke kelas lain sebagai Draf.</p>
+      <form id="formDuplikatKuis" method="POST" action="">
+        @csrf
+        <div class="nb-form-group">
+          <label for="dup_judul_kuis">Judul Kuis Baru *</label>
+          <input type="text" id="dup_judul_kuis" name="judul" required>
+        </div>
+        <div class="nb-form-group">
+          <label for="dup_id_kelas">Kelas Tujuan *</label>
+          <select id="dup_id_kelas" name="id_kelas" required>
+            @foreach($daftarKelas as $kls)
+              <option value="{{ $kls->id_kelas }}">{{ $kls->nama }} ({{ $kls->mataPelajaran?->nama ?? '-' }})</option>
+            @endforeach
+          </select>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
+          <button type="button" class="nb-btn-white" onclick="document.getElementById('modalDuplikatKuis').classList.remove('active')">Batal</button>
+          <button type="submit" class="nb-btn-black">Duplikat Kuis</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     function bukaModalEditKuis(id, judul, idKelas, mulai, selesai, status) {
       document.getElementById('formEditKuis').action = '/kuis/' + id;
@@ -277,6 +323,13 @@
       document.getElementById('edit_selesai_pada').value = selesai || '';
       document.getElementById('edit_status_kuis').value = status;
       document.getElementById('modalEditKuis').classList.add('active');
+    }
+
+    function bukaModalDuplikatKuis(id, judul, idKelas) {
+      document.getElementById('formDuplikatKuis').action = '/kuis/' + id + '/duplikat';
+      document.getElementById('dup_judul_kuis').value = judul + ' (Salinan)';
+      document.getElementById('dup_id_kelas').value = idKelas;
+      document.getElementById('modalDuplikatKuis').classList.add('active');
     }
 
     window.addEventListener('click', function (e) {
