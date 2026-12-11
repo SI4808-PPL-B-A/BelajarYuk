@@ -154,10 +154,12 @@ class PengumpulanTugasController extends Controller
 
         $semuaTugasIni = PengumpulanTugas::where('id_tugas', $tugas->id_tugas)->get();
         $statistik = $this->pengumpulanService->hitungStatistik($semuaTugasIni);
+        $belumMengumpulkan = $this->pengumpulanService->siswaBelumMengumpulkan($tugas);
 
         return view('pengumpulan.rekap', [
             'tugas'             => $tugas,
             'daftarPengumpulan' => $daftarPengumpulan,
+            'belumMengumpulkan' => $belumMengumpulkan,
             'statistik'         => $statistik,
             'q'                 => $q,
             'filterStatus'      => $filterStatus,
