@@ -27,10 +27,9 @@
           <table class="nb-table">
             <thead>
               <tr>
-                <th style="width:60px;">Urut</th>
+                <th style="width:170px;">Urut &amp; Bobot</th>
                 <th>Pernyataan Soal &amp; Kunci</th>
                 <th style="width:130px;">Tipe</th>
-                <th style="width:80px;">Bobot</th>
                 <th style="width:90px;">Aksi</th>
               </tr>
             </thead>
@@ -41,7 +40,21 @@
                   $kunci = $soal->kunci->first();
                 @endphp
                 <tr>
-                  <td><strong>#{{ $soal->pivot->urutan }}</strong></td>
+                  <td>
+                    <form method="POST" action="{{ route('kuis.soal.update', [$kuis->id_kuis, $soal->id_soal]) }}" style="display:flex; flex-direction:column; gap:4px;">
+                      @csrf
+                      @method('PATCH')
+                      <div style="display:flex; gap:4px; align-items:center;">
+                        <label style="font-size:11px; font-weight:700; width:36px;">Urut</label>
+                        <input type="number" name="urutan" min="1" value="{{ $soal->pivot->urutan }}" required style="width:62px; padding:3px 6px; font-size:12px; border:1.5px solid #18181b; border-radius:6px;">
+                      </div>
+                      <div style="display:flex; gap:4px; align-items:center;">
+                        <label style="font-size:11px; font-weight:700; width:36px;">Bobot</label>
+                        <input type="number" name="bobot" min="1" max="100" value="{{ $soal->pivot->bobot }}" required style="width:62px; padding:3px 6px; font-size:12px; border:1.5px solid #18181b; border-radius:6px;">
+                      </div>
+                      <button type="submit" class="nb-action" style="justify-content:center;">Simpan Bobot</button>
+                    </form>
+                  </td>
                   <td>
                     <div style="font-weight:700; white-space:pre-line;">{{ $ekstrak['teks'] }}</div>
                     @if(! empty($ekstrak['opsi']))
@@ -58,7 +71,6 @@
                     @endif
                   </td>
                   <td><span class="nb-badge">{{ \App\Support\EvaluasiHelper::labelTipeSoal($soal->tipe) }}</span></td>
-                  <td><strong>{{ $soal->pivot->bobot }} poin</strong></td>
                   <td>
                     <form method="POST" action="{{ route('kuis.soal.detach', [$kuis->id_kuis, $soal->id_soal]) }}" onsubmit="return confirm('Lepas butir soal ini dari kuis?')">
                       @csrf
@@ -69,7 +81,7 @@
                 </tr>
               @empty
                 <tr>
-                  <td colspan="5" style="text-align:center; padding:24px; color:#71717a;">
+                  <td colspan="4" style="text-align:center; padding:24px; color:#71717a;">
                     Kuis ini belum memiliki butir soal. Pilih dari Bank Soal atau buat soal cepat di bawah.
                   </td>
                 </tr>
