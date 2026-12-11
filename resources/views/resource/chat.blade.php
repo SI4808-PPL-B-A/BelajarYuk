@@ -15,7 +15,7 @@
     )->pluck('nama', 'id_pengguna');
 @endphp
 
-<div style="display:flex; flex-direction:column; gap:1rem; max-width:920px; margin:0 auto;">
+<div style="display:flex; flex-direction:column; gap:1rem; width:100%;">
     {{-- Navigasi Kembali --}}
     <div>
         <a href="{{ route($s . '.index') }}"
