@@ -129,6 +129,12 @@
                                     <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
                                 </span>
                             </a>
+                            <a href="{{ route('admin.beasiswa.index') }}" data-menu-teks="kelola beasiswa program pendidikan ba-15 pbi-20 zacky dhaffary" class="menu-item {{ request()->routeIs('admin.beasiswa.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Kelola Beasiswa &amp; Program</b>
+                                    <small class="menu-item-pic">PBI-20 (BA-15) · Zacky Dhaffary</small>
+                                </span>
+                            </a>
                             <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Presensi Kehadiran</b>
@@ -166,6 +172,12 @@
                                     <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
                                 </span>
                             </a>
+                            <a href="{{ route('pengajar.beasiswa.index') }}" data-menu-teks="beasiswa program pendidikan pengajar ba-15 pbi-20 zacky dhaffary" class="menu-item {{ request()->routeIs('pengajar.beasiswa.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Beasiswa &amp; Program</b>
+                                    <small class="menu-item-pic">PBI-20 (BA-15) · Zacky Dhaffary</small>
+                                </span>
+                            </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Forum Kelas</b>
@@ -183,6 +195,12 @@
                                 <span class="menu-label">
                                     <b>Pengumuman</b>
                                     <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('siswa.beasiswa.index') }}" data-menu-teks="beasiswa program pendidikan siswa ba-15 pbi-20 zacky dhaffary" class="menu-item {{ request()->routeIs('siswa.beasiswa.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Beasiswa &amp; Program</b>
+                                    <small class="menu-item-pic">PBI-20 (BA-15) · Zacky Dhaffary</small>
                                 </span>
                             </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
