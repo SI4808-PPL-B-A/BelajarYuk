@@ -245,5 +245,63 @@ class Pbi10TugasTest extends TestCase
 
         $response->assertSessionHasErrors('metode_pengumpulan');
     }
+
+    public function test_pengajar_bisa_menduplikat_tugas_ke_kelas_lain(): void
+    {
+        $tugas = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Latihan Integral',
+            'deskripsi'          => 'Kerjakan nomor 1-5.',
+            'kelas'              => '11A',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'aktif',
+        ]);
+
+        $this->actingAs($this->pengajar)->post(route('tugas.duplikat', $tugas), [
+            'kelas'       => '11B',
+            'batas_waktu' => now()->addDays(5)->format('Y-m-d H:i:s'),
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('tugas', [
+            'judul'              => 'Latihan Integral',
+            'kelas'              => '11B',
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'terbit',
+        ]);
+    }
+
+    public function test_pengajar_bisa_mengekspor_rekap_tugas_csv_dan_siswa_ditolak(): void
+    {
+        Tugas::create([
+            'user_id'     => $this->pengajar->id,
+            'judul'       => 'Tugas Ekspor CSV',
+            'kelas'       => '8C',
+            'batas_waktu' => now()->addDays(2),
+            'status'      => 'aktif',
+        ]);
+
+        $this->actingAs($this->siswa)->get(route('tugas.ekspor'))->assertStatus(403);
+
+        $res = $this->actingAs($this->pengajar)->get(route('tugas.ekspor'));
+        $res->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $res->headers->get('Content-Type'));
+        $this->assertStringContainsString('Tugas Ekspor CSV', $res->getContent());
+    }
+
+    public function test_membuat_tugas_mencatat_log_audit(): void
+    {
+        $this->actingAs($this->pengajar)->post(route('tugas.store'), [
+            'judul'       => 'Tugas Tercatat Audit',
+            'kelas'       => '7D',
+            'batas_waktu' => now()->addDays(2)->format('Y-m-d H:i:s'),
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('log_audit', [
+            'id_pengguna'     => $this->pengajar->id,
+            'aksi'            => 'buat',
+            'tabel_terdampak' => 'tugas',
+        ]);
+    }
 }
 
