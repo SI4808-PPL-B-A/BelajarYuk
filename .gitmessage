@@ -1,10 +1,14 @@
-# <type>(<scope>): BA-<nomor> <subjek, maks 72 karakter>
+# BA-<nomor> <type>: <subjek, maks 72 karakter>
+# Contoh:
+# BA-15 feat: tambah halaman manajemen beasiswa dan program
+# BA-15 feat: tambah routing beasiswa dan program
+# BA-15 fix: perbaiki validasi input tenggat
+# BA-15 test: tambah skenario pengujian beasiswa
 #
 # type  : feat | fix | test | refactor | style | docs | chore | perf | revert
-# scope : siswa | pengajar | keahlian | jenjang | mapel | kelas | materi | bab-topik
-#         | bank-soal | tugas | pengumpulan | kuis | nilai | absensi | catatan
-#         | forum | pesan | bimbingan | pengumuman | beasiswa | testimoni
-#         | auth | roles | notifikasi | dashboard | layout | seeder | test | config
+# Aturan:
+# - Commit kecil-kecil & rutin (1 perubahan / 1 file = 1 commit)
+# - Pisahkan commit perubahan routes/web.php dan selalu pull dari main dulu
 #
 # Body (opsional) : jelaskan MENGAPA perubahan dibuat, bukan apa barisnya.
 # Pisahkan dari subjek dengan satu baris kosong, maks 72 karakter per baris.
