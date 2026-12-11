@@ -16,6 +16,7 @@
             </p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="{{ route('tugas.pengumpulan.ekspor', $tugas->id_tugas) }}" class="nb-btn-black">Ekspor CSV</a>
             <a href="{{ route('pengumpulan.index') }}" class="nb-btn-white">← Semua Pengumpulan</a>
             <a href="{{ route('pengajar.dashboard') }}" class="nb-btn-white">Dashboard Tugas</a>
           </div>
@@ -66,6 +67,7 @@
                 <th>Waktu Kirim</th>
                 <th>Jawaban &amp; Catatan</th>
                 <th>Status</th>
+                <th>Nilai (0–100)</th>
               </tr>
             </thead>
             <tbody>
@@ -107,10 +109,18 @@
                   <td>
                     <span class="nb-badge {{ $kelasBadge }}">{{ $item->labelStatus() }}</span>
                   </td>
+                  <td>
+                    <form method="POST" action="{{ route('pengumpulan.nilai', $item->id_pengumpulan) }}" style="display:flex; gap:4px; align-items:center;">
+                      @csrf
+                      @method('PATCH')
+                      <input type="number" name="nilai" min="0" max="100" value="{{ $item->nilai }}" placeholder="0–100" required style="width:70px; padding:4px 6px; font-size:12px; border:1.5px solid #18181b; border-radius:6px;">
+                      <button type="submit" class="nb-action">Simpan</button>
+                    </form>
+                  </td>
                 </tr>
               @empty
                 <tr>
-                  <td colspan="5" style="text-align:center; padding:28px; color:#71717a;">
+                  <td colspan="6" style="text-align:center; padding:28px; color:#71717a;">
                     Belum ada siswa yang mengumpulkan jawaban untuk tugas ini.
                   </td>
                 </tr>
@@ -118,6 +128,22 @@
             </tbody>
           </table>
         </div>
+
+        {{-- Daftar Siswa Belum Mengumpulkan --}}
+        @if(isset($belumMengumpulkan) && $belumMengumpulkan->isNotEmpty())
+          <details style="margin-top:16px; border:2px solid #18181b; border-radius:10px; padding:12px 14px; background:#fafafa;">
+            <summary style="cursor:pointer; font-weight:800; font-size:14px;">
+              Siswa Belum Mengumpulkan ({{ $belumMengumpulkan->count() }} siswa)
+            </summary>
+            <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px;">
+              @foreach($belumMengumpulkan as $sb)
+                <span class="nb-badge nb-badge-warn">
+                  {{ $sb->pengguna?->nama ?? 'Siswa' }} ({{ $sb->nis }})
+                </span>
+              @endforeach
+            </div>
+          </details>
+        @endif
       </div>
     </div>
 
