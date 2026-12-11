@@ -141,6 +141,12 @@
                             <span style="color:#71717a; font-weight:500;">({{ $riwayatTugas->count() }} riwayat)</span>
                           @endif
                         </div>
+                        @if($kumpul->nilai !== null)
+                          <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap;">
+                            <span class="nb-badge nb-badge-ok">Nilai: {{ $kumpul->nilai }}/100</span>
+                            <span class="nb-badge nb-badge-muted">Terkunci (Sudah Dinilai)</span>
+                          </div>
+                        @endif
                       @endif
                     </td>
                     <td>
@@ -265,6 +271,11 @@
                     </td>
                     <td>
                       <span class="nb-badge {{ $kelasBadge }}">{{ $item->labelStatus() }}</span>
+                      @if($item->nilai !== null)
+                        <div style="margin-top:4px;">
+                          <span class="nb-badge nb-badge-ok">Nilai: {{ $item->nilai }}/100</span>
+                        </div>
+                      @endif
                     </td>
                     <td>
                       @if($item->tugas)
