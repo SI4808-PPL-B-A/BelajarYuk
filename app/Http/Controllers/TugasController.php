@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreTugasRequest;
 use App\Models\Tugas;
+use App\Support\EvaluasiHelper;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -60,28 +62,12 @@ class TugasController extends Controller
     public function store(Request $request)
     {
         $user = auth()->user();
-        $role = $user->peran ?? $user->role;
-        $uid = (int) ($user->id_pengguna ?? $user->id);
-
-        if (! in_array($role, ['pengajar', 'admin'], true)) {
+        if (! in_array(EvaluasiHelper::peran($user), ['pengajar', 'admin'], true)) {
             abort(403, 'Hanya pengajar atau admin yang dapat membuat tugas.');
         }
 
-        $validated = $request->validate([
-            'judul'              => ['required', 'string', 'max:255'],
-            'deskripsi'          => ['nullable', 'string'],
-            'kelas'              => ['required', 'string', 'max:50'],
-            'batas_waktu'        => ['required', 'date'],
-            'metode_pengumpulan' => ['nullable', 'in:berkas,tautan,ketikan'],
-            'lampiran'           => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg,zip,xls,xlsx,ppt,pptx'],
-        ], [
-            'judul.required'       => 'Judul tugas wajib diisi.',
-            'kelas.required'       => 'Kelas penerima wajib dipilih.',
-            'batas_waktu.required' => 'Batas waktu tugas wajib ditentukan.',
-            'metode_pengumpulan.in'=> 'Metode pengumpulan harus berupa berkas, tautan, atau ketikan.',
-            'lampiran.max'         => 'Ukuran berkas lampiran maksimal 10MB.',
-            'lampiran.mimes'       => 'Format berkas harus berupa PDF, Word, Excel, PPT, Gambar (PNG/JPG), atau ZIP.',
-        ]);
+        $uid = EvaluasiHelper::userId($user);
+        $validated = $request->validate(StoreTugasRequest::aturan(), StoreTugasRequest::pesan());
 
         $lampiranPath = null;
         if ($request->hasFile('lampiran')) {
