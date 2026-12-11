@@ -85,12 +85,12 @@ class PerbaikanTampilanTest extends TestCase
     {
         $html = $this->actingAs($this->akun('admin@belajaryuk.test'))->get('/beranda')->content();
 
-        // Pastikan PBI Sprint 1 + Sprint 2 Penugasan & Evaluasi (Bayu) tampil beserta PIC
+        // Pastikan PBI Sprint 1 + Sprint 2 PBI-11 (Bayu) tampil beserta PIC
         foreach ([
             'PBI-01', 'PBI-02', 'INF-02', 'Tiara Nurul Islami',
             'PBI-04', 'PBI-05', 'PBI-06', 'Ramdani Cahyo Bagaskara',
             'PBI-07', 'PBI-08', 'Muhammad Manhal Syariffudin',
-            'PBI-10', 'PBI-11', 'PBI-12', 'Bayu Samudera',
+            'PBI-10', 'PBI-11', 'Bayu Samudera',
             'PBI-14', 'Hans Dhika Slamet',
             'PBI-16', 'Ahmad Dzakki Nafiis Naaaifah',
             'PBI-19', 'INF-01', 'Zacky Dhaffary',
@@ -98,8 +98,8 @@ class PerbaikanTampilanTest extends TestCase
             $this->assertStringContainsString($teksAktif, $html);
         }
 
-        // Pastikan PBI Sprint 2 milik modul lain belum tampil di sidebar
-        foreach (['PBI-03', 'PBI-09', 'PBI-13', 'PBI-15', 'PBI-17', 'PBI-18', 'PBI-20', 'PBI-21'] as $pbiSprint2) {
+        // Pastikan PBI-12 (di-hide sementara) & PBI Sprint 2 milik modul lain belum tampil di sidebar
+        foreach (['PBI-03', 'PBI-09', 'PBI-12', 'PBI-13', 'PBI-15', 'PBI-17', 'PBI-18', 'PBI-20', 'PBI-21'] as $pbiSprint2) {
             $this->assertStringNotContainsString($pbiSprint2, $html);
         }
     }

@@ -82,7 +82,7 @@
                 'Manajemen Pengguna' => ['cakupan' => 'PBI-01, PBI-02 & INF-02', 'pic' => 'Tiara Nurul Islami'],
                 'Data Induk Akademik' => ['cakupan' => 'PBI-04 s/d PBI-06', 'pic' => 'Ramdani Cahyo Bagaskara'],
                 'Konten Pembelajaran' => ['cakupan' => 'PBI-08 & PBI-07 (Bab ➔ Topik ➔ Materi)', 'pic' => 'Muhammad Manhal Syariffudin'],
-                'Penugasan dan Evaluasi' => ['cakupan' => 'PBI-10 s/d PBI-12', 'pic' => 'Bayu Samudera'],
+                'Penugasan dan Evaluasi' => ['cakupan' => 'PBI-10 & PBI-11', 'pic' => 'Bayu Samudera'],
                 'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-14', 'pic' => 'Hans Dhika Slamet'],
                 'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
                 'Informasi Publik' => ['cakupan' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary'],
@@ -154,12 +154,6 @@
                                     <small class="menu-item-pic">PBI-11 · Bayu Samudera</small>
                                 </span>
                             </a>
-                            <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian pengajar pbi-12 bayu samudera" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Kuis &amp; Ujian</b>
-                                    <small class="menu-item-pic">PBI-12 · Bayu Samudera</small>
-                                </span>
-                            </a>
                             <a href="{{ route('materi.index') }}" data-menu-teks="kelola konten materi bab topik pbi-07 pbi-08 muhammad manhal syariffudin" class="menu-item {{ request()->is('materi*', 'bab*', 'topik*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Bab, Topik &amp; Materi Belajar</b>
@@ -195,12 +189,6 @@
                                 <span class="menu-label">
                                     <b>Pengumpulan Jawaban</b>
                                     <small class="menu-item-pic">PBI-11 · Bayu Samudera</small>
-                                </span>
-                            </a>
-                            <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian siswa pbi-12 bayu samudera" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Kuis &amp; Ujian</b>
-                                    <small class="menu-item-pic">PBI-12 · Bayu Samudera</small>
                                 </span>
                             </a>
                             <a href="{{ route('siswa.pengumuman') }}" data-menu-teks="pengumuman siswa pbi-19 inf-01 zacky dhaffary" class="menu-item {{ request()->routeIs('siswa.pengumuman') ? 'aktif' : '' }}">
@@ -286,14 +274,6 @@
                                        class="menu-item {{ request()->is('pengumpulan*', 'tugas/*/pengumpulan*') ? 'aktif' : '' }}">
                                         <span class="menu-label">
                                             <b>PBI-11 · Pengumpulan Jawaban</b>
-                                            <small class="menu-item-pic">PIC: Bayu Samudera</small>
-                                        </span>
-                                    </a>
-                                    <a href="{{ route('kuis.index') }}"
-                                       data-menu-teks="pbi-12 kuis dan ujian evaluasi bayu samudera"
-                                       class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
-                                        <span class="menu-label">
-                                            <b>PBI-12 · Kuis dan Ujian</b>
                                             <small class="menu-item-pic">PIC: Bayu Samudera</small>
                                         </span>
                                     </a>
