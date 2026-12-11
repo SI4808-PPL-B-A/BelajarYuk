@@ -19,6 +19,7 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::put('/pengumpulan/{pengumpulan}', [PengumpulanTugasController::class, 'update'])->name('pengumpulan.update');
     Route::delete('/pengumpulan/{pengumpulan}', [PengumpulanTugasController::class, 'destroy'])->name('pengumpulan.destroy');
     Route::get('/pengumpulan/{pengumpulan}/unduh', [PengumpulanTugasController::class, 'download'])->name('pengumpulan.download');
+    Route::patch('/pengumpulan/{pengumpulan}/nilai', [PengumpulanTugasController::class, 'nilai'])->name('pengumpulan.nilai');
 
     // ─── PBI-12: Kuis dan Ujian (BA-19) ─────────────────────────────────────
     Route::get('/kuis', [KuisController::class, 'index'])->name('kuis.index');

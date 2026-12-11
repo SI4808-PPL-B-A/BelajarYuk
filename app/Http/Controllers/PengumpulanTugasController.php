@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PengumpulanTugas;
 use App\Models\Tugas;
+use App\Services\EvaluasiAktivitasService;
 use App\Services\PengumpulanService;
 use App\Support\EvaluasiHelper;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class PengumpulanTugasController extends Controller
 {
     public function __construct(
         private readonly PengumpulanService $pengumpulanService,
+        private readonly EvaluasiAktivitasService $aktivitas,
     ) {
     }
     public function index(Request $request)
@@ -346,6 +348,36 @@ class PengumpulanTugasController extends Controller
         }
 
         return Storage::disk('public')->download($path);
+    }
+
+    public function nilai(Request $request, PengumpulanTugas $pengumpulan)
+    {
+        $user = auth()->user();
+        if (! in_array(EvaluasiHelper::peran($user), ['pengajar', 'admin'], true)) {
+            abort(403, 'Hanya pengajar atau admin yang berhak memberi nilai pengumpulan.');
+        }
+
+        $validated = $request->validate([
+            'nilai'   => ['required', 'integer', 'min:0', 'max:100'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'nilai.required' => 'Nilai wajib diisi.',
+            'nilai.min'      => 'Nilai minimal adalah 0.',
+            'nilai.max'      => 'Nilai maksimal adalah 100.',
+        ]);
+
+        $data = ['nilai' => (int) $validated['nilai']];
+        if (array_key_exists('catatan', $validated) && $validated['catatan'] !== null) {
+            $data['catatan'] = $validated['catatan'];
+        }
+        $pengumpulan->update($data);
+
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'ubah', 'pengumpulan_tugas', (int) $pengumpulan->id_pengumpulan, $request->ip());
+        $idPenerima = $pengumpulan->siswa?->id_pengguna ?? $pengumpulan->user_id;
+        $judulTugas = $pengumpulan->tugas?->judul ?? 'Tugas';
+        $this->aktivitas->kirimNotifikasi($idPenerima, 'tugas', "Pengumpulan pada tugas '{$judulTugas}' telah diberi nilai: {$pengumpulan->nilai}/100.");
+
+        return redirect()->back()->with('success', "Nilai {$pengumpulan->nilai}/100 berhasil disimpan.");
     }
 
     /**
