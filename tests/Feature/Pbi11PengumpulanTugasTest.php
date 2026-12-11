@@ -216,4 +216,70 @@ class Pbi11PengumpulanTugasTest extends TestCase
         $this->actingAs($this->pengajar)->get(route('pengumpulan.download', $kumpulA))
             ->assertOk();
     }
+
+    public function test_pengajar_dapat_memberi_nilai_dan_revisi_siswa_terkunci_setelah_dinilai(): void
+    {
+        $tugas = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Tugas Dinilai',
+            'kelas'              => '12A',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'aktif',
+        ]);
+
+        $this->actingAs($this->siswaA)->post(route('pengumpulan.store', $tugas), [
+            'isi_teks' => 'Jawaban siap dinilai',
+            'aksi'     => 'kirim',
+        ])->assertRedirect();
+
+        $kumpul = PengumpulanTugas::firstOrFail();
+
+        // Siswa tidak boleh memberi nilai
+        $this->actingAs($this->siswaA)->patch(route('pengumpulan.nilai', $kumpul), ['nilai' => 100])
+            ->assertStatus(403);
+
+        // Pengajar memberi nilai
+        $this->actingAs($this->pengajar)->patch(route('pengumpulan.nilai', $kumpul), [
+            'nilai'   => 92,
+            'catatan' => 'Analisis sangat rapi.',
+        ])->assertRedirect();
+
+        $kumpul->refresh();
+        $this->assertSame(92, $kumpul->nilai);
+        $this->assertSame('Analisis sangat rapi.', $kumpul->catatan);
+
+        // Setelah dinilai, siswa tidak bisa revisi lagi
+        $this->actingAs($this->siswaA)->put(route('pengumpulan.update', $kumpul), [
+            'isi_teks' => 'Coba ubah setelah dinilai',
+            'aksi'     => 'kirim',
+        ])->assertRedirect()->assertSessionHas('error');
+
+        $this->assertSame('Jawaban siap dinilai', $kumpul->fresh()->isi_teks);
+    }
+
+    public function test_pengajar_dapat_mengekspor_rekap_pengumpulan_csv_dan_siswa_ditolak(): void
+    {
+        $tugas = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Tugas Ekspor CSV',
+            'kelas'              => '9B',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'aktif',
+        ]);
+
+        $this->actingAs($this->siswaA)->post(route('pengumpulan.store', $tugas), [
+            'isi_teks' => 'Isi jawaban ekspor',
+            'aksi'     => 'kirim',
+        ])->assertRedirect();
+
+        $this->actingAs($this->siswaA)->get(route('tugas.pengumpulan.ekspor', $tugas))
+            ->assertStatus(403);
+
+        $res = $this->actingAs($this->pengajar)->get(route('tugas.pengumpulan.ekspor', $tugas));
+        $res->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $res->headers->get('Content-Type'));
+        $this->assertStringContainsString('Siswa A', $res->getContent());
+    }
 }
