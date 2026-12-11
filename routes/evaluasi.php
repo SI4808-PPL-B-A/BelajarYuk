@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\KuisController;
 use App\Http\Controllers\PengumpulanTugasController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,4 +15,20 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::put('/pengumpulan/{pengumpulan}', [PengumpulanTugasController::class, 'update'])->name('pengumpulan.update');
     Route::delete('/pengumpulan/{pengumpulan}', [PengumpulanTugasController::class, 'destroy'])->name('pengumpulan.destroy');
     Route::get('/pengumpulan/{pengumpulan}/unduh', [PengumpulanTugasController::class, 'download'])->name('pengumpulan.download');
+
+    // ─── PBI-12: Kuis dan Ujian (BA-19) ─────────────────────────────────────
+    Route::get('/kuis', [KuisController::class, 'index'])->name('kuis.index');
+    Route::post('/kuis', [KuisController::class, 'store'])->name('kuis.store');
+    Route::put('/kuis/{kuis}', [KuisController::class, 'update'])->name('kuis.update');
+    Route::delete('/kuis/{kuis}', [KuisController::class, 'destroy'])->name('kuis.destroy');
+
+    Route::get('/kuis/{kuis}/soal', [KuisController::class, 'soalIndex'])->name('kuis.soal.index');
+    Route::post('/kuis/{kuis}/soal', [KuisController::class, 'attachSoal'])->name('kuis.soal.attach');
+    Route::post('/kuis/{kuis}/soal/baru', [KuisController::class, 'createAndAttachSoal'])->name('kuis.soal.create');
+    Route::delete('/kuis/{kuis}/soal/{soal}', [KuisController::class, 'detachSoal'])->name('kuis.soal.detach');
+
+    Route::get('/kuis/{kuis}/kerjakan', [KuisController::class, 'kerjakan'])->name('kuis.kerjakan');
+    Route::post('/kuis/{kuis}/kerjakan', [KuisController::class, 'submit'])->name('kuis.submit');
+    Route::get('/kuis/{kuis}/hasil', [KuisController::class, 'hasil'])->name('kuis.hasil');
+    Route::patch('/kuis/{kuis}/jawaban/{jawaban}/nilai', [KuisController::class, 'nilaiJawaban'])->name('kuis.jawaban.nilai');
 });
