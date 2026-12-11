@@ -54,7 +54,7 @@ class Pbi17PercakapanPribadiTest extends TestCase
         ]);
     }
 
-    public function test_peserta_bisa_membuka_ruang_chat_percakapan_pribadi(): void
+    public function test_peserta_bisa_membuka_ruang_chat_dan_otomatis_menandai_dibaca(): void
     {
         $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
         $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
@@ -68,16 +68,81 @@ class Pbi17PercakapanPribadiTest extends TestCase
             'terbuka_pada' => now(),
         ]);
 
-        PesanPribadi::create([
+        $pesan = PesanPribadi::create([
             'id_percakapan' => $percakapan->id_percakapan,
             'id_pengguna_pengirim' => $siswaUser->id_pengguna,
             'isi' => 'Permisi, boleh tanya tugas?',
             'waktu_kirim' => now(),
         ]);
 
+        $this->assertNull($pesan->dibaca_pada);
+
         $this->actingAs($pengajarUser)
             ->get("/percakapan/{$percakapan->id_percakapan}")
             ->assertOk()
             ->assertSee('Permisi, boleh tanya tugas?');
+
+        $this->assertNotNull($pesan->fresh()->dibaca_pada);
+    }
+
+    public function test_siswa_lain_tidak_bisa_membuka_percakapan_pribadi_orang_lain(): void
+    {
+        $daftarSiswa = Pengguna::where('peran', 'siswa')->take(2)->get();
+        $this->assertGreaterThanOrEqual(2, $daftarSiswa->count(), 'Seeder harus menyediakan minimal 2 siswa.');
+
+        $siswaPemilik = $daftarSiswa[0];
+        $siswaLain = $daftarSiswa[1];
+        $siswaModel = Siswa::where('id_pengguna', $siswaPemilik->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswaModel->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $response = $this->actingAs($siswaLain)->get("/percakapan/{$percakapan->id_percakapan}");
+        $this->assertContains($response->getStatusCode(), [403, 404]);
+    }
+
+    public function test_peserta_bisa_menutup_percakapan_dan_menghapus_pesan(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $pesan = PesanPribadi::create([
+            'id_percakapan' => $percakapan->id_percakapan,
+            'id_pengguna_pengirim' => $siswaUser->id_pengguna,
+            'isi' => 'Pesan uji yang akan dihapus.',
+            'waktu_kirim' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->patch("/percakapan/{$percakapan->id_percakapan}", ['status' => 'tertutup'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('percakapan_pribadi', [
+            'id_percakapan' => $percakapan->id_percakapan,
+            'status' => 'tertutup',
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->delete("/percakapan/{$percakapan->id_percakapan}/anak/{$pesan->getKey()}")
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('pesan_pribadi', [
+            $pesan->getKeyName() => $pesan->getKey(),
+        ]);
     }
 }
