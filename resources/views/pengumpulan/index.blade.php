@@ -189,6 +189,25 @@
           </div>
         @else
           {{-- TAMPILAN PENGAJAR / ADMIN --}}
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+            <div style="border:2px solid #18181b; border-radius:10px; padding:10px 14px; background:#fff;">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Entri</div>
+              <div style="font-size:22px; font-weight:900; color:#18181b;">{{ $daftarPengumpulan->count() }}</div>
+            </div>
+            <div style="border:2px solid #166534; border-radius:10px; padding:10px 14px; background:#dcfce7;">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Tepat Waktu</div>
+              <div style="font-size:22px; font-weight:900; color:#166534;">{{ $daftarPengumpulan->where('status', 'tepat_waktu')->count() }}</div>
+            </div>
+            <div style="border:2px solid #991b1b; border-radius:10px; padding:10px 14px; background:#fee2e2;">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#991b1b;">Terlambat</div>
+              <div style="font-size:22px; font-weight:900; color:#991b1b;">{{ $daftarPengumpulan->where('status', 'terlambat')->count() }}</div>
+            </div>
+            <div style="border:2px solid #075985; border-radius:10px; padding:10px 14px; background:#e0f2fe;">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#075985;">Draf</div>
+              <div style="font-size:22px; font-weight:900; color:#075985;">{{ $daftarPengumpulan->where('status', 'draf')->count() }}</div>
+            </div>
+          </div>
+
           <div class="nb-table-wrap">
             <table class="nb-table">
               <thead>
