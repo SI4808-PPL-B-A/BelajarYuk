@@ -332,6 +332,44 @@ class KuisController extends Controller
             ->with('success', "Status kuis '{$kuis->judul}' berhasil diubah menjadi " . ucfirst($validated['status']) . '.');
     }
 
+    public function duplikat(Request $request, Kuis $kuis)
+    {
+        $this->pastikanPengajarAtauAdmin();
+
+        $validated = $request->validate([
+            'id_kelas' => ['required', 'integer', 'exists:kelas,id_kelas'],
+            'judul'    => ['nullable', 'string', 'max:255'],
+        ], [
+            'id_kelas.required' => 'Kelas tujuan duplikasi wajib dipilih.',
+        ]);
+
+        $kuis->load('soal');
+        $pengajar = EvaluasiHelper::resolvePengajar(auth()->user());
+
+        $salinan = DB::transaction(function () use ($kuis, $validated, $pengajar) {
+            $baru = Kuis::create([
+                'id_kelas'     => (int) $validated['id_kelas'],
+                'id_pengajar'  => $pengajar->id_pengajar,
+                'judul'        => ! empty($validated['judul']) ? $validated['judul'] : $kuis->judul . ' (Salinan)',
+                'mulai_pada'   => $kuis->mulai_pada,
+                'selesai_pada' => $kuis->selesai_pada,
+                'status'       => 'draf',
+            ]);
+
+            foreach ($kuis->soal as $soal) {
+                $baru->soal()->attach($soal->id_soal, [
+                    'bobot'  => (int) ($soal->pivot->bobot ?? 10),
+                    'urutan' => (int) ($soal->pivot->urutan ?? 1),
+                ]);
+            }
+
+            return $baru;
+        });
+
+        return redirect()->route('kuis.soal.index', $salinan)
+            ->with('success', "Kuis '{$salinan->judul}' beserta {$kuis->soal->count()} butir soal berhasil diduplikat sebagai Draf.");
+    }
+
     public function kerjakan(Kuis $kuis)
     {
         $user = auth()->user();
