@@ -555,6 +555,54 @@ class KuisController extends Controller
             ->with('success', 'Nilai jawaban uraian berhasil disimpan.');
     }
 
+    public function exportHasilCsv(Kuis $kuis)
+    {
+        $this->pastikanPengajarAtauAdmin();
+
+        $kuis->load('soal');
+        $totalBobot = $kuis->totalBobot();
+
+        $semuaJawaban = JawabanKuis::with(['siswa.pengguna'])
+            ->where('id_kuis', $kuis->id_kuis)
+            ->orderBy('id_siswa')
+            ->get();
+
+        $rekap = $semuaJawaban->groupBy('id_siswa')->map(function ($rows) {
+            $siswaModel = $rows->first()->siswa;
+
+            return [
+                'nis'        => $siswaModel?->nis ?? '-',
+                'nama'       => $siswaModel?->pengguna?->nama ?? 'Siswa',
+                'dijawab'    => $rows->count(),
+                'skor'       => (float) $rows->sum(fn ($r) => (float) ($r->skor ?? 0)),
+                'menunggu'   => $rows->whereNull('skor')->count(),
+            ];
+        });
+
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['NIS', 'Nama Siswa', 'Jumlah Dijawab', 'Skor Diperoleh', 'Bobot Maksimal', 'Persentase', 'Uraian Menunggu']);
+        foreach ($rekap as $row) {
+            $persen = $totalBobot > 0 ? round(($row['skor'] / $totalBobot) * 100, 1) : 0;
+            fputcsv($handle, [
+                $row['nis'],
+                $row['nama'],
+                $row['dijawab'],
+                $row['skor'],
+                $totalBobot,
+                $persen . '%',
+                $row['menunggu'],
+            ]);
+        }
+        rewind($handle);
+        $csv = stream_get_contents($handle) ?: '';
+        fclose($handle);
+
+        return response($csv, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="hasil-kuis-' . $kuis->id_kuis . '.csv"',
+        ]);
+    }
+
     private function pastikanPengajarAtauAdmin(): void
     {
         $peran = EvaluasiHelper::peran(auth()->user());
