@@ -197,7 +197,7 @@ return [
 
     'PBI-17' => [
         'pbi' => 'PBI-17', 'cakupan_modul' => 'PBI-17', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah',
-        'slug' => 'percakapan', 'model' => App\Models\PercakapanPribadi::class, 'kelompok' => 'Interaksi dan Konsultasi',
+        'slug' => 'percakapan', 'tampilan' => 'chat', 'model' => App\Models\PercakapanPribadi::class, 'kelompok' => 'Interaksi dan Konsultasi',
         'label' => 'Percakapan Pribadi', 'satu' => 'Percakapan',
         'manage' => ['siswa', 'pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'peserta',
         'columns' => ['siswa.pengguna.nama', 'pengajar.pengguna.nama', 'status', 'terbuka_pada'],
