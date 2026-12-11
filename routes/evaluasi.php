@@ -26,11 +26,13 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/kuis', [KuisController::class, 'index'])->name('kuis.index');
     Route::post('/kuis', [KuisController::class, 'store'])->name('kuis.store');
     Route::put('/kuis/{kuis}', [KuisController::class, 'update'])->name('kuis.update');
+    Route::patch('/kuis/{kuis}/status', [KuisController::class, 'toggleStatus'])->name('kuis.status');
     Route::delete('/kuis/{kuis}', [KuisController::class, 'destroy'])->name('kuis.destroy');
 
     Route::get('/kuis/{kuis}/soal', [KuisController::class, 'soalIndex'])->name('kuis.soal.index');
     Route::post('/kuis/{kuis}/soal', [KuisController::class, 'attachSoal'])->name('kuis.soal.attach');
     Route::post('/kuis/{kuis}/soal/baru', [KuisController::class, 'createAndAttachSoal'])->name('kuis.soal.create');
+    Route::patch('/kuis/{kuis}/soal/{soal}', [KuisController::class, 'updateSoalPivot'])->name('kuis.soal.update');
     Route::delete('/kuis/{kuis}/soal/{soal}', [KuisController::class, 'detachSoal'])->name('kuis.soal.detach');
 
     Route::get('/kuis/{kuis}/kerjakan', [KuisController::class, 'kerjakan'])->name('kuis.kerjakan');

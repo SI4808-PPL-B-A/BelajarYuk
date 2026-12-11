@@ -300,6 +300,38 @@ class KuisController extends Controller
             ->with('success', 'Butir soal berhasil dilepas dari kuis.');
     }
 
+    public function updateSoalPivot(Request $request, Kuis $kuis, Soal $soal)
+    {
+        $this->pastikanPengajarAtauAdmin();
+
+        $validated = $request->validate([
+            'bobot'  => ['required', 'integer', 'min:1', 'max:100'],
+            'urutan' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $kuis->soal()->updateExistingPivot($soal->id_soal, [
+            'bobot'  => (int) $validated['bobot'],
+            'urutan' => (int) $validated['urutan'],
+        ]);
+
+        return redirect()->route('kuis.soal.index', $kuis)
+            ->with('success', 'Bobot dan urutan butir soal berhasil diperbarui.');
+    }
+
+    public function toggleStatus(Request $request, Kuis $kuis)
+    {
+        $this->pastikanPengajarAtauAdmin();
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:draf,aktif,selesai'],
+        ]);
+
+        $kuis->update(['status' => $validated['status']]);
+
+        return redirect()->route('kuis.index')
+            ->with('success', "Status kuis '{$kuis->judul}' berhasil diubah menjadi " . ucfirst($validated['status']) . '.');
+    }
+
     public function kerjakan(Kuis $kuis)
     {
         $user = auth()->user();
