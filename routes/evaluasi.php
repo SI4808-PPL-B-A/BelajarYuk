@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\Route;
 // Dimuat oleh EvaluasiServiceProvider agar routes/web.php tetap bebas konflik.
 
 Route::middleware(['web', 'auth'])->group(function () {
+    // ─── PBI-10: Utilitas Tugas Tambahan (BA-13) ─────────────────────────────
+    Route::post('/tugas/{tugas}/duplikat', [\App\Http\Controllers\TugasController::class, 'duplikat'])->name('tugas.duplikat');
+    Route::get('/tugas-evaluasi/ekspor', [\App\Http\Controllers\TugasController::class, 'exportCsv'])->name('tugas.ekspor');
+
     // ─── PBI-11: Pengumpulan Jawaban (BA-18) ────────────────────────────────
     Route::get('/pengumpulan', [PengumpulanTugasController::class, 'index'])->name('pengumpulan.index');
     Route::get('/tugas/{tugas}/pengumpulan', [PengumpulanTugasController::class, 'byTugas'])->name('tugas.pengumpulan.index');
