@@ -235,6 +235,13 @@ class PengumpulanTugasController extends Controller
             ]);
         }
 
+        $this->aktivitas->catatAudit($uid, 'buat', 'pengumpulan_tugas', (int) $pengumpulan->id_pengumpulan, $request->ip());
+        if ($aksi === 'kirim') {
+            $idPengajarPengguna = $tugas->pengajar?->id_pengguna ?? $tugas->user_id;
+            $namaSiswa = $user->nama ?? $user->name ?? 'Siswa';
+            $this->aktivitas->kirimNotifikasi($idPengajarPengguna, 'tugas', "{$namaSiswa} mengumpulkan jawaban untuk tugas '{$tugas->judul}' (Versi {$pengumpulan->versi}).");
+        }
+
         $labelStatus = EvaluasiHelper::labelStatusPengumpulan($pengumpulan->status);
         $pesan = $aksi === 'draf'
             ? "Draf jawaban untuk '{$tugas->judul}' berhasil disimpan (Versi {$pengumpulan->versi})."
@@ -298,6 +305,13 @@ class PengumpulanTugasController extends Controller
             'status'      => $statusBaru,
         ]);
 
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'ubah', 'pengumpulan_tugas', (int) $pengumpulan->id_pengumpulan, $request->ip());
+        if ($aksi === 'kirim') {
+            $idPengajarPengguna = $tugas->pengajar?->id_pengguna ?? $tugas->user_id;
+            $namaSiswa = $user->nama ?? $user->name ?? 'Siswa';
+            $this->aktivitas->kirimNotifikasi($idPengajarPengguna, 'tugas', "{$namaSiswa} memperbarui jawaban tugas '{$tugas->judul}' ke Versi {$versiBaru}.");
+        }
+
         $labelStatus = EvaluasiHelper::labelStatusPengumpulan($statusBaru);
 
         return redirect()->route('pengumpulan.index')
@@ -325,7 +339,9 @@ class PengumpulanTugasController extends Controller
             Storage::disk('public')->delete($path);
         }
 
+        $idPengumpulan = (int) $pengumpulan->id_pengumpulan;
         $pengumpulan->delete();
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'hapus', 'pengumpulan_tugas', $idPengumpulan);
 
         return redirect()->route('pengumpulan.index')->with('success', 'Draf pengumpulan berhasil ditarik.');
     }
