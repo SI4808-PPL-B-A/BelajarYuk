@@ -39,5 +39,6 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/kuis/{kuis}/kerjakan', [KuisController::class, 'kerjakan'])->name('kuis.kerjakan');
     Route::post('/kuis/{kuis}/kerjakan', [KuisController::class, 'submit'])->name('kuis.submit');
     Route::get('/kuis/{kuis}/hasil', [KuisController::class, 'hasil'])->name('kuis.hasil');
+    Route::get('/kuis/{kuis}/hasil/ekspor', [KuisController::class, 'exportHasilCsv'])->name('kuis.hasil.ekspor');
     Route::patch('/kuis/{kuis}/jawaban/{jawaban}/nilai', [KuisController::class, 'nilaiJawaban'])->name('kuis.jawaban.nilai');
 });
