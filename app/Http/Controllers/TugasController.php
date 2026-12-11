@@ -15,12 +15,14 @@ class TugasController extends Controller
     public function index()
     {
         $user = auth()->user();
+        $role = $user->peran ?? $user->role;
+        $uid = (int) ($user->id_pengguna ?? $user->id);
 
-        if ($user->role === 'pengajar' || $user->role === 'admin') {
+        if ($role === 'pengajar' || $role === 'admin') {
             $daftarTugas = Tugas::withCount('pengumpulan')
-                ->where(function ($q) use ($user) {
-                    $q->where('user_id', $user->id)
-                      ->orWhere('id_pengajar', $user->id);
+                ->where(function ($q) use ($uid) {
+                    $q->where('user_id', $uid)
+                      ->orWhere('id_pengajar', $uid);
                 })
                 ->orderBy('created_at', 'desc')
                 ->get();
@@ -34,12 +36,21 @@ class TugasController extends Controller
             return view('dashboard.pengajar', compact('daftarTugas'));
         }
 
-        // Siswa: melihat tugas yang aktif / untuk kelasnya
+        // Siswa: melihat tugas yang aktif / untuk kelasnya beserta status pengumpulan pribadi
         $daftarTugas = Tugas::with('pengajar')
             ->orderBy('batas_waktu', 'asc')
             ->get();
 
-        return view('dashboard.siswa', compact('daftarTugas'));
+        $idSiswa = $user->siswa?->id_siswa;
+        $pengumpulanSaya = $idSiswa
+            ? \App\Models\PengumpulanTugas::where('id_siswa', $idSiswa)
+                ->orderByDesc('versi')
+                ->get()
+                ->unique('id_tugas')
+                ->keyBy('id_tugas')
+            : collect();
+
+        return view('dashboard.siswa', compact('daftarTugas', 'pengumpulanSaya'));
     }
 
     /**
@@ -48,20 +59,26 @@ class TugasController extends Controller
      */
     public function store(Request $request)
     {
-        if (!in_array(auth()->user()->role, ['pengajar', 'admin'])) {
+        $user = auth()->user();
+        $role = $user->peran ?? $user->role;
+        $uid = (int) ($user->id_pengguna ?? $user->id);
+
+        if (! in_array($role, ['pengajar', 'admin'], true)) {
             abort(403, 'Hanya pengajar atau admin yang dapat membuat tugas.');
         }
 
         $validated = $request->validate([
-            'judul'       => ['required', 'string', 'max:255'],
-            'deskripsi'   => ['nullable', 'string'],
-            'kelas'       => ['required', 'string', 'max:50'],
-            'batas_waktu' => ['required', 'date'],
-            'lampiran'    => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg,zip,xls,xlsx,ppt,pptx'],
+            'judul'              => ['required', 'string', 'max:255'],
+            'deskripsi'          => ['nullable', 'string'],
+            'kelas'              => ['required', 'string', 'max:50'],
+            'batas_waktu'        => ['required', 'date'],
+            'metode_pengumpulan' => ['nullable', 'in:berkas,tautan,ketikan'],
+            'lampiran'           => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg,zip,xls,xlsx,ppt,pptx'],
         ], [
             'judul.required'       => 'Judul tugas wajib diisi.',
             'kelas.required'       => 'Kelas penerima wajib dipilih.',
             'batas_waktu.required' => 'Batas waktu tugas wajib ditentukan.',
+            'metode_pengumpulan.in'=> 'Metode pengumpulan harus berupa berkas, tautan, atau ketikan.',
             'lampiran.max'         => 'Ukuran berkas lampiran maksimal 10MB.',
             'lampiran.mimes'       => 'Format berkas harus berupa PDF, Word, Excel, PPT, Gambar (PNG/JPG), atau ZIP.',
         ]);
@@ -72,30 +89,34 @@ class TugasController extends Controller
         }
 
         $tugas = Tugas::create([
-            'user_id'     => auth()->id(),
-            'judul'       => $validated['judul'],
-            'deskripsi'   => $validated['deskripsi'] ?? null,
-            'lampiran'    => $lampiranPath,
-            'kelas'       => $validated['kelas'],
-            'batas_waktu' => Carbon::parse($validated['batas_waktu']),
-            'status'      => 'aktif',
+            'user_id'            => $uid,
+            'judul'              => $validated['judul'],
+            'deskripsi'          => $validated['deskripsi'] ?? null,
+            'lampiran'           => $lampiranPath,
+            'kelas'              => $validated['kelas'],
+            'batas_waktu'        => Carbon::parse($validated['batas_waktu']),
+            'metode_pengumpulan' => $validated['metode_pengumpulan'] ?? 'berkas',
+            'status'             => 'aktif',
         ]);
 
         return redirect()->back()->with('success', "Tugas '{$tugas->judul}' berhasil dibuat! Notifikasi otomatis telah dikirim ke siswa kelas {$tugas->kelas}.");
     }
 
     /**
-     * Mengubah informasi tugas (judul, deskripsi, kelas, lampiran).
+     * Mengubah informasi tugas (judul, deskripsi, kelas, metode pengumpulan, lampiran).
      */
     public function update(Request $request, Tugas $tugas)
     {
         $this->authorizeAccess($tugas);
 
         $validated = $request->validate([
-            'judul'     => ['required', 'string', 'max:255'],
-            'deskripsi' => ['nullable', 'string'],
-            'kelas'     => ['required', 'string', 'max:50'],
-            'lampiran'  => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg,zip,xls,xlsx,ppt,pptx'],
+            'judul'              => ['required', 'string', 'max:255'],
+            'deskripsi'          => ['nullable', 'string'],
+            'kelas'              => ['required', 'string', 'max:50'],
+            'metode_pengumpulan' => ['nullable', 'in:berkas,tautan,ketikan'],
+            'lampiran'           => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg,zip,xls,xlsx,ppt,pptx'],
+        ], [
+            'metode_pengumpulan.in' => 'Metode pengumpulan harus berupa berkas, tautan, atau ketikan.',
         ]);
 
         $data = [
@@ -103,6 +124,10 @@ class TugasController extends Controller
             'deskripsi' => $validated['deskripsi'] ?? null,
             'kelas'     => $validated['kelas'],
         ];
+
+        if (! empty($validated['metode_pengumpulan'])) {
+            $data['metode_pengumpulan'] = $validated['metode_pengumpulan'];
+        }
 
         if ($request->hasFile('lampiran')) {
             // Hapus file lama jika ada
@@ -184,8 +209,12 @@ class TugasController extends Controller
 
     private function authorizeAccess(Tugas $tugas): void
     {
-        $role = auth()->user()->role;
-        if (!in_array($role, ['pengajar', 'admin']) || ($role !== 'admin' && $tugas->user_id !== auth()->id())) {
+        $user = auth()->user();
+        $role = $user->peran ?? $user->role;
+        $uid = (int) ($user->id_pengguna ?? $user->id);
+
+        $adalahPemilik = ($tugas->user_id === $uid) || ($tugas->id_pengajar === $uid);
+        if (! in_array($role, ['pengajar', 'admin'], true) || ($role !== 'admin' && ! $adalahPemilik)) {
             abort(403, 'Anda tidak memiliki hak untuk mengelola tugas ini.');
         }
     }

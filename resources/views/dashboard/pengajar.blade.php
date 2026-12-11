@@ -434,12 +434,19 @@
             </thead>
             <tbody>
               @forelse ($daftarTugas as $tugas)
+                @php
+                  $labelMetode = ['berkas' => 'Unggah Berkas', 'tautan' => 'Tautan', 'ketikan' => 'Ketikan'][$tugas->metode_pengumpulan ?? 'berkas'] ?? 'Unggah Berkas';
+                @endphp
                 <tr>
                   <td>
                     <strong>{{ $tugas->judul }}</strong>
                     @if($tugas->deskripsi)
                       <div style="font-size: 12px; color: #666; margin-top: 3px;">{{ Str::limit($tugas->deskripsi, 40) }}</div>
                     @endif
+                    <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+                      <span style="display:inline-block; padding:2px 7px; font-size:11px; font-weight:700; border:1px solid #18181b; border-radius:5px; background:#f4f4f5;">Metode: {{ $labelMetode }}</span>
+                      <span style="display:inline-block; padding:2px 7px; font-size:11px; font-weight:700; border:1px solid #18181b; border-radius:5px; background:#fff;">{{ $tugas->pengumpulan_count ?? 0 }} terkumpul</span>
+                    </div>
 
                     @if($tugas->lampiran)
                       <div>
@@ -458,8 +465,14 @@
                   </td>
                   <td>
                     <div class="actions">
+                      @if(Route::has('tugas.pengumpulan.index'))
+                        <a href="{{ route('tugas.pengumpulan.index', $tugas->id_tugas) }}" class="action-link" style="background:#18181b; color:#fff; border-color:#18181b;">
+                          Lihat Pengumpulan
+                        </a>
+                      @endif
+
                       <button type="button" class="action-link"
-                        onclick="openEditModal({{ $tugas->id }}, @js($tugas->judul), @js($tugas->kelas), @js($tugas->deskripsi), @js($tugas->lampiran ? asset('storage/' . $tugas->lampiran) : null))">
+                        onclick="openEditModal({{ $tugas->id }}, @js($tugas->judul), @js($tugas->kelas), @js($tugas->deskripsi), @js($tugas->lampiran ? asset('storage/' . $tugas->lampiran) : null), @js($tugas->metode_pengumpulan ?? 'berkas'))">
                         Ubah
                       </button>
 
@@ -560,6 +573,15 @@
       </div>
 
       <div class="form-group">
+        <label for="create_metode">Metode Pengumpulan Jawaban *</label>
+        <select id="create_metode" name="metode_pengumpulan">
+          <option value="berkas">Unggah Berkas (PDF/DOCX/PPT/Gambar)</option>
+          <option value="tautan">Kirim Tautan (Link Video/Drive)</option>
+          <option value="ketikan">Ketik Jawaban Langsung</option>
+        </select>
+      </div>
+
+      <div class="form-group">
         <label for="create_deskripsi">Deskripsi / Petunjuk Pengerjaan</label>
         <textarea id="create_deskripsi" name="deskripsi" rows="3" placeholder="Tulis instruksi pengerjaan..."></textarea>
       </div>
@@ -602,6 +624,15 @@
               @endforeach
             </optgroup>
           @endforeach
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="edit_metode">Metode Pengumpulan Jawaban</label>
+        <select id="edit_metode" name="metode_pengumpulan">
+          <option value="berkas">Unggah Berkas (PDF/DOCX/PPT/Gambar)</option>
+          <option value="tautan">Kirim Tautan (Link Video/Drive)</option>
+          <option value="ketikan">Ketik Jawaban Langsung</option>
         </select>
       </div>
 
@@ -668,11 +699,15 @@
     document.getElementById(id).classList.remove('active');
   }
 
-  function openEditModal(id, judul, kelas, deskripsi, lampiranUrl) {
+  function openEditModal(id, judul, kelas, deskripsi, lampiranUrl, metode) {
     document.getElementById('formEdit').action = `/tugas/${id}`;
     document.getElementById('edit_judul').value = judul;
     document.getElementById('edit_kelas').value = kelas;
     document.getElementById('edit_deskripsi').value = deskripsi || '';
+    const metodeEl = document.getElementById('edit_metode');
+    if (metodeEl) {
+      metodeEl.value = metode || 'berkas';
+    }
     
     const previewEl = document.getElementById('edit_lampiran_preview');
     if (lampiranUrl) {
