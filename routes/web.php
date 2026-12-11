@@ -15,6 +15,7 @@ use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ResourceController;
+use App\Http\Controllers\TestimoniController;
 use App\Http\Controllers\TugasController;
 use App\Models\Tugas;
 use Illuminate\Http\Request;
@@ -165,6 +166,11 @@ Route::middleware('auth')->group(function () {
         Route::patch('/pengumuman/{id}/status', [PengumumanController::class, 'updateStatus'])->name('pengumuman.status');
         Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy'])->name('pengumuman.destroy');
 
+        // BA-16 - PBI-21: Moderasi Testimoni & Umpan Balik (Zacky)
+        Route::get('/testimoni', [TestimoniController::class, 'indexAdmin'])->name('testimoni.index');
+        Route::patch('/testimoni/{testimoni}/moderasi', [TestimoniController::class, 'moderate'])->name('testimoni.moderate');
+        Route::delete('/testimoni/{testimoni}', [TestimoniController::class, 'destroyAdmin'])->name('testimoni.destroy');
+
         // PBI-01, PBI-02: Kelola Pengguna (Siswa & Pengajar - Tiara)
         Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
         Route::post('/pengguna/siswa', [PenggunaController::class, 'storeSiswa'])->name('pengguna.siswa.store');
@@ -179,6 +185,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:pengajar')->prefix('pengajar')->name('pengajar.')->group(function () {
         Route::get('/dashboard', [TugasController::class, 'index'])->name('dashboard');
         Route::get('/pengumuman', [PengumumanController::class, 'indexPengajar'])->name('pengumuman');
+
+        // BA-16 - PBI-21: Daftar Testimoni Terpublikasi (Pengajar)
+        Route::get('/testimoni', [TestimoniController::class, 'indexPengajar'])->name('testimoni.index');
     });
 
     // ---------------------------------------------------------
@@ -187,6 +196,12 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:siswa')->prefix('siswa')->name('siswa.')->group(function () {
         Route::get('/dashboard', [TugasController::class, 'index'])->name('dashboard');
         Route::get('/pengumuman', [PengumumanController::class, 'indexSiswa'])->name('pengumuman');
+
+        // BA-16 - PBI-21: Testimoni & Umpan Balik (Siswa)
+        Route::get('/testimoni', [TestimoniController::class, 'indexSiswa'])->name('testimoni.index');
+        Route::post('/testimoni', [TestimoniController::class, 'storeSiswa'])->name('testimoni.store');
+        Route::put('/testimoni/{testimoni}', [TestimoniController::class, 'updateSiswa'])->name('testimoni.update');
+        Route::delete('/testimoni/{testimoni}', [TestimoniController::class, 'destroySiswa'])->name('testimoni.destroy');
     });
 
     // ---------------------------------------------------------
