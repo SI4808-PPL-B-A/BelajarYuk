@@ -1,0 +1,408 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\JawabanKuis;
+use App\Models\JenjangPendidikan;
+use App\Models\Kelas;
+use App\Models\Kuis;
+use App\Models\KunciJawaban;
+use App\Models\MataPelajaran;
+use App\Models\Soal;
+use App\Models\User;
+use App\Support\EvaluasiHelper;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class Pbi12KuisUjianTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $pengajar;
+    private User $siswa;
+    private Kelas $kelas;
+    private MataPelajaran $mapel;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->pengajar = User::factory()->create(['role' => 'pengajar', 'name' => 'Pak Bayu']);
+        $this->siswa = User::factory()->create(['role' => 'siswa', 'name' => 'Nadia Siswa']);
+
+        $jenjang = JenjangPendidikan::create(['nama' => 'SMP', 'urutan' => 1]);
+        $this->mapel = MataPelajaran::create([
+            'kode'       => 'MTK-SMP',
+            'nama'       => 'Matematika SMP',
+            'id_jenjang' => $jenjang->id_jenjang,
+        ]);
+
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $this->kelas = Kelas::create([
+            'nama'         => 'Kelas 8A',
+            'id_mapel'     => $this->mapel->id_mapel,
+            'id_pengajar'  => $pengajarModel->id_pengajar,
+            'tahun_ajaran' => '2026/2027',
+            'kuota'        => 30,
+            'status_aktif' => true,
+        ]);
+    }
+
+    public function test_pengajar_dapat_membuat_kuis_dan_siswa_ditolak(): void
+    {
+        $payload = [
+            'judul'        => 'Kuis Persamaan Linear',
+            'id_kelas'     => $this->kelas->id_kelas,
+            'mulai_pada'   => now()->subHour()->format('Y-m-d H:i:s'),
+            'selesai_pada' => now()->addDays(2)->format('Y-m-d H:i:s'),
+            'status'       => 'aktif',
+        ];
+
+        $this->actingAs($this->siswa)->post(route('kuis.store'), $payload)->assertStatus(403);
+
+        $response = $this->actingAs($this->pengajar)->post(route('kuis.store'), $payload);
+        $kuis = Kuis::where('judul', 'Kuis Persamaan Linear')->firstOrFail();
+        $response->assertRedirect(route('kuis.soal.index', $kuis));
+
+        // Validasi selesai_pada harus setelah mulai_pada
+        $this->actingAs($this->pengajar)->post(route('kuis.store'), [
+            'judul'        => 'Kuis Jadwal Salah',
+            'id_kelas'     => $this->kelas->id_kelas,
+            'mulai_pada'   => now()->addDays(3)->format('Y-m-d H:i:s'),
+            'selesai_pada' => now()->addDay()->format('Y-m-d H:i:s'),
+            'status'       => 'draf',
+        ])->assertSessionHasErrors('selesai_pada');
+    }
+
+    public function test_pengajar_dapat_melampirkan_membuat_dan_melepas_butir_soal(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $kuis = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Kelola Soal',
+            'status'      => 'draf',
+        ]);
+
+        // Soal dari bank soal
+        $soalBank = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'benar_salah',
+            'pernyataan' => '2 + 2 = 4 adalah pernyataan benar.',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+        KunciJawaban::create(['id_soal' => $soalBank->id_soal, 'jawaban_benar' => 'Benar']);
+
+        $this->actingAs($this->pengajar)->post(route('kuis.soal.attach', $kuis), [
+            'id_soal' => $soalBank->id_soal,
+            'bobot'   => 30,
+            'urutan'  => 1,
+        ])->assertRedirect(route('kuis.soal.index', $kuis));
+
+        // Buat soal cepat + kunci jawaban sekaligus
+        $this->actingAs($this->pengajar)->post(route('kuis.soal.create', $kuis), [
+            'id_mapel'      => $this->mapel->id_mapel,
+            'tipe'          => 'pilihan_ganda',
+            'pernyataan'    => 'Berapakah hasil 5 x 3?',
+            'opsi_a'        => '10',
+            'opsi_b'        => '15',
+            'opsi_c'        => '20',
+            'opsi_d'        => '25',
+            'jawaban_benar' => 'B',
+            'pembahasan'    => '5 x 3 = 15',
+            'bobot'         => 70,
+        ])->assertRedirect(route('kuis.soal.index', $kuis));
+
+        $kuis->refresh();
+        $this->assertCount(2, $kuis->soal);
+        $this->assertSame(100, $kuis->totalBobot());
+
+        // Lepas soal pertama
+        $this->actingAs($this->pengajar)->delete(route('kuis.soal.detach', [$kuis, $soalBank]))
+            ->assertRedirect(route('kuis.soal.index', $kuis));
+        $this->assertCount(1, $kuis->fresh()->soal);
+    }
+
+    public function test_siswa_mengerjakan_kuis_auto_grading_dan_penilaian_manual_uraian(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $kuis = Kuis::create([
+            'id_kelas'     => $this->kelas->id_kelas,
+            'id_pengajar'  => $pengajarModel->id_pengajar,
+            'judul'        => 'Ujian Campuran',
+            'mulai_pada'   => now()->subHour(),
+            'selesai_pada' => now()->addHours(4),
+            'status'       => 'aktif',
+        ]);
+
+        $pg = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'pilihan_ganda',
+            'pernyataan' => "Hasil 6 + 4?\nA. 8\nB. 10\nC. 12\nD. 14",
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+        KunciJawaban::create(['id_soal' => $pg->id_soal, 'jawaban_benar' => 'B']);
+
+        $isian = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'isian',
+            'pernyataan' => 'Ibu kota Indonesia saat ini?',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+        KunciJawaban::create(['id_soal' => $isian->id_soal, 'jawaban_benar' => 'Jakarta']);
+
+        $uraian = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'uraian',
+            'pernyataan' => 'Jelaskan konsep aljabar.',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+
+        $kuis->soal()->attach([
+            $pg->id_soal     => ['bobot' => 30, 'urutan' => 1],
+            $isian->id_soal  => ['bobot' => 30, 'urutan' => 2],
+            $uraian->id_soal => ['bobot' => 40, 'urutan' => 3],
+        ]);
+
+        $this->actingAs($this->siswa)->get(route('kuis.kerjakan', $kuis))
+            ->assertOk()
+            ->assertSee('Ujian Campuran');
+
+        $this->actingAs($this->siswa)->post(route('kuis.submit', $kuis), [
+            'jawaban' => [
+                $pg->id_soal     => 'b', // case-insensitive match
+                $isian->id_soal  => 'Bandung', // salah
+                $uraian->id_soal => 'Aljabar adalah cabang matematika tentang simbol dan aturan manipulasinya.',
+            ],
+        ])->assertRedirect(route('kuis.hasil', $kuis));
+
+        $this->assertDatabaseHas('jawaban_kuis', [
+            'id_kuis' => $kuis->id_kuis,
+            'id_soal' => $pg->id_soal,
+            'skor'    => 30.0,
+        ]);
+        $this->assertDatabaseHas('jawaban_kuis', [
+            'id_kuis' => $kuis->id_kuis,
+            'id_soal' => $isian->id_soal,
+            'skor'    => 0.0,
+        ]);
+
+        $jwbUraian = JawabanKuis::where('id_kuis', $kuis->id_kuis)
+            ->where('id_soal', $uraian->id_soal)
+            ->firstOrFail();
+        $this->assertNull($jwbUraian->skor);
+
+        // Siswa tidak boleh kirim dua kali
+        $this->actingAs($this->siswa)->post(route('kuis.submit', $kuis), ['jawaban' => []])
+            ->assertRedirect(route('kuis.hasil', $kuis));
+
+        // Siswa ditolak memberi nilai
+        $this->actingAs($this->siswa)->patch(route('kuis.jawaban.nilai', [$kuis, $jwbUraian]), [
+            'skor' => 40,
+        ])->assertStatus(403);
+
+        // Pengajar memberi nilai uraian manual
+        $this->actingAs($this->pengajar)->patch(route('kuis.jawaban.nilai', [$kuis, $jwbUraian]), [
+            'skor'      => 35,
+            'penilaian' => 'Penjelasan sangat baik.',
+        ])->assertRedirect(route('kuis.hasil', $kuis));
+
+        $jwbUraian->refresh();
+        $this->assertSame(35.0, (float) $jwbUraian->skor);
+        $this->assertSame('Penjelasan sangat baik.', $jwbUraian->penilaian);
+    }
+
+    public function test_pengajar_mengubah_jadwal_dan_aturan_hapus_kuis(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $kuisDraf = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Draf',
+            'status'      => 'draf',
+        ]);
+
+        $this->actingAs($this->pengajar)->put(route('kuis.update', $kuisDraf), [
+            'judul'        => 'Kuis Draf Diperbarui',
+            'id_kelas'     => $this->kelas->id_kelas,
+            'mulai_pada'   => now()->subDay()->format('Y-m-d H:i:s'),
+            'selesai_pada' => now()->addDay()->format('Y-m-d H:i:s'),
+            'status'       => 'aktif',
+        ])->assertRedirect(route('kuis.index'));
+
+        $this->assertDatabaseHas('kuis', [
+            'id_kuis' => $kuisDraf->id_kuis,
+            'judul'   => 'Kuis Draf Diperbarui',
+            'status'  => 'aktif',
+        ]);
+
+        // Tambah soal + jawaban siswa -> saat aktif dihapus, status menjadi selesai (tidak hilang)
+        $soal = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'isian',
+            'pernyataan' => '1 + 1?',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+        $kuisDraf->soal()->attach($soal->id_soal, ['bobot' => 10, 'urutan' => 1]);
+        $siswaModel = EvaluasiHelper::resolveSiswa($this->siswa);
+        JawabanKuis::create([
+            'id_kuis'          => $kuisDraf->id_kuis,
+            'id_siswa'         => $siswaModel->id_siswa,
+            'id_soal'          => $soal->id_soal,
+            'pilihan_terpilih' => '2',
+            'skor'             => 10,
+            'penilaian'        => 'Benar (otomatis)',
+        ]);
+
+        $this->actingAs($this->pengajar)->delete(route('kuis.destroy', $kuisDraf))
+            ->assertRedirect(route('kuis.index'));
+        $this->assertDatabaseHas('kuis', ['id_kuis' => $kuisDraf->id_kuis, 'status' => 'selesai']);
+
+        // Kuis tanpa jawaban bisa dihapus permanen
+        $kuisKosong = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Kosong',
+            'status'      => 'draf',
+        ]);
+        $this->actingAs($this->pengajar)->delete(route('kuis.destroy', $kuisKosong))
+            ->assertRedirect(route('kuis.index'));
+        $this->assertDatabaseMissing('kuis', ['id_kuis' => $kuisKosong->id_kuis]);
+    }
+
+    public function test_pengajar_dapat_mengubah_bobot_urutan_soal_dan_status_cepat_kuis(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $kuis = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Ubah Bobot',
+            'status'      => 'draf',
+        ]);
+
+        $soal = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'isian',
+            'pernyataan' => 'Berapa 9 + 1?',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+        $kuis->soal()->attach($soal->id_soal, ['bobot' => 10, 'urutan' => 1]);
+
+        $this->actingAs($this->pengajar)->patch(route('kuis.soal.update', [$kuis, $soal]), [
+            'bobot'  => 50,
+            'urutan' => 2,
+        ])->assertRedirect(route('kuis.soal.index', $kuis));
+
+        $this->assertDatabaseHas('kuis_soal', [
+            'id_kuis' => $kuis->id_kuis,
+            'id_soal' => $soal->id_soal,
+            'bobot'   => 50,
+            'urutan'  => 2,
+        ]);
+
+        $this->actingAs($this->pengajar)->patch(route('kuis.status', $kuis), [
+            'status' => 'aktif',
+        ])->assertRedirect(route('kuis.index'));
+
+        $this->assertDatabaseHas('kuis', ['id_kuis' => $kuis->id_kuis, 'status' => 'aktif']);
+    }
+
+    public function test_pengajar_dapat_menduplikat_kuis_beserta_butir_soalnya(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $kuisAsal = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Paket A',
+            'status'      => 'aktif',
+        ]);
+
+        $soal = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'benar_salah',
+            'pernyataan' => '10 > 5',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+        $kuisAsal->soal()->attach($soal->id_soal, ['bobot' => 25, 'urutan' => 1]);
+
+        $this->actingAs($this->pengajar)->post(route('kuis.duplikat', $kuisAsal), [
+            'id_kelas' => $this->kelas->id_kelas,
+            'judul'    => 'Kuis Paket B',
+        ])->assertRedirect();
+
+        $salinan = Kuis::where('judul', 'Kuis Paket B')->firstOrFail();
+        $this->assertSame('draf', $salinan->status);
+        $this->assertCount(1, $salinan->soal);
+    }
+
+    public function test_pengajar_dapat_mengekspor_hasil_kuis_csv_dan_siswa_ditolak(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $kuis = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Ekspor CSV',
+            'status'      => 'aktif',
+        ]);
+
+        $soal = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'isian',
+            'pernyataan' => '2 + 3?',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+        $kuis->soal()->attach($soal->id_soal, ['bobot' => 100, 'urutan' => 1]);
+
+        $siswaModel = EvaluasiHelper::resolveSiswa($this->siswa);
+        JawabanKuis::create([
+            'id_kuis'          => $kuis->id_kuis,
+            'id_siswa'         => $siswaModel->id_siswa,
+            'id_soal'          => $soal->id_soal,
+            'pilihan_terpilih' => '5',
+            'skor'             => 100,
+            'penilaian'        => 'Benar (otomatis)',
+        ]);
+
+        $this->actingAs($this->siswa)->get(route('kuis.hasil.ekspor', $kuis))->assertStatus(403);
+
+        $res = $this->actingAs($this->pengajar)->get(route('kuis.hasil.ekspor', $kuis));
+        $res->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $res->headers->get('Content-Type'));
+        $this->assertStringContainsString('Nadia Siswa', $res->getContent());
+    }
+
+    public function test_siswa_ditolak_mengerjakan_kuis_draf_atau_kadaluarsa(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+
+        $kuisDraf = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Belum Terbit',
+            'status'      => 'draf',
+        ]);
+        $this->actingAs($this->siswa)->get(route('kuis.kerjakan', $kuisDraf))
+            ->assertRedirect(route('kuis.index'))
+            ->assertSessionHas('error');
+
+        $kuisKadaluarsa = Kuis::create([
+            'id_kelas'     => $this->kelas->id_kelas,
+            'id_pengajar'  => $pengajarModel->id_pengajar,
+            'judul'        => 'Kuis Terlewat',
+            'mulai_pada'   => now()->subDays(5),
+            'selesai_pada' => now()->subDay(),
+            'status'       => 'aktif',
+        ]);
+        $this->actingAs($this->siswa)->get(route('kuis.kerjakan', $kuisKadaluarsa))
+            ->assertRedirect(route('kuis.index'))
+            ->assertSessionHas('error');
+    }
+}

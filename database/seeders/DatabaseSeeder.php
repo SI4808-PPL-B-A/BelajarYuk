@@ -538,5 +538,6 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call(KontenJenjangSeeder::class);
+        $this->call(EvaluasiSprint2Seeder::class);
     }
 }

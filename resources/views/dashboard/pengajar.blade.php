@@ -396,18 +396,43 @@
           <div>
             <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Modul Penugasan dan Evaluasi · Sprint 1 (PBI-10) · PIC: Bayu Samudera</span>
             <h2 class="card-title">PBI-10 Kelola Tugas</h2>
-            <p class="card-subtitle">Penanggung Jawab: <b>Bayu Samudera</b> · Buat tugas baru, edit informasi, perpanjang batas waktu, atau tutup tugas kelas (Kelas 7A–12D).</p>
+            <p class="card-subtitle">Penanggung Jawab: <b>Bayu Samudera</b> · Buat tugas baru, edit informasi, perpanjang batas waktu, duplikat ke kelas lain, atau tutup tugas (Kelas 7A–12D).</p>
           </div>
-          <button type="button" class="btn-black" onclick="openModal('modalCreate')">
-            + Buat Tugas
-          </button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            @if(Route::has('tugas.ekspor'))
+              <a href="{{ route('tugas.ekspor') }}" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">Ekspor CSV</a>
+            @endif
+            <button type="button" class="btn-black" onclick="openModal('modalCreate')">
+              + Buat Tugas
+            </button>
+          </div>
         </div>
 
-        <!-- Drill-Down Filter Kelas (7A-12D) & Pencarian Tugas -->
+        <!-- Ringkasan Statistik PBI-10 -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <div style="border:2px solid #18181b; border-radius:10px; padding:10px 12px; background:#fff;">
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Tugas</div>
+            <div style="font-size:22px; font-weight:900;">{{ $daftarTugas->count() }}</div>
+          </div>
+          <div style="border:2px solid #166534; border-radius:10px; padding:10px 12px; background:#dcfce7;">
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Aktif</div>
+            <div style="font-size:22px; font-weight:900; color:#166534;">{{ $daftarTugas->where('status', 'aktif')->count() }}</div>
+          </div>
+          <div style="border:2px solid #71717a; border-radius:10px; padding:10px 12px; background:#f4f4f5;">
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Ditutup</div>
+            <div style="font-size:22px; font-weight:900; color:#52525b;">{{ $daftarTugas->where('status', '!=', 'aktif')->count() }}</div>
+          </div>
+          <div style="border:2px solid #18181b; border-radius:10px; padding:10px 12px; background:#fafafa;">
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Pengumpulan</div>
+            <div style="font-size:22px; font-weight:900;">{{ $daftarTugas->sum('pengumpulan_count') }}</div>
+          </div>
+        </div>
+
+        <!-- Drill-Down Filter Kelas (7A-12D), Status, Metode & Pencarian Tugas -->
         <div style="margin-bottom:16px; padding:12px; border:2px solid #18181b; border-radius:10px; background:#fafafa;">
-          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px;">
-            <input type="search" id="cariTugasPengajar" oninput="filterTabelTugasPengajar()" placeholder="Cari judul tugas, deskripsi, atau kelas (mis. 8A, 12D)…" style="max-width:340px; padding:7px 11px; font-size:13px; border:2px solid #18181b; border-radius:8px; background:#fff;">
-            <select id="filterKelasTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:210px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+            <input type="search" id="cariTugasPengajar" oninput="filterTabelTugasPengajar()" placeholder="Cari judul tugas, deskripsi, atau kelas (mis. 8A, 12D)…" style="flex:1; min-width:220px; padding:7px 11px; font-size:13px; border:2px solid #18181b; border-radius:8px; background:#fff;">
+            <select id="filterKelasTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:190px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
               <option value="">Semua Kelas (7A–12D)</option>
               @foreach([7, 8, 9, 10, 11, 12] as $tk)
                 <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
@@ -417,6 +442,17 @@
                   @endforeach
                 </optgroup>
               @endforeach
+            </select>
+            <select id="filterStatusTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:150px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+              <option value="">Semua Status</option>
+              <option value="aktif">Aktif</option>
+              <option value="ditutup">Ditutup</option>
+            </select>
+            <select id="filterMetodeTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:170px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+              <option value="">Semua Metode</option>
+              <option value="berkas">Unggah Berkas</option>
+              <option value="tautan">Tautan</option>
+              <option value="ketikan">Ketikan</option>
             </select>
           </div>
         </div>
@@ -434,12 +470,19 @@
             </thead>
             <tbody>
               @forelse ($daftarTugas as $tugas)
-                <tr>
+                @php
+                  $labelMetode = ['berkas' => 'Unggah Berkas', 'tautan' => 'Tautan', 'ketikan' => 'Ketikan'][$tugas->metode_pengumpulan ?? 'berkas'] ?? 'Unggah Berkas';
+                @endphp
+                <tr data-status="{{ $tugas->status }}" data-metode="{{ $tugas->metode_pengumpulan ?? 'berkas' }}">
                   <td>
                     <strong>{{ $tugas->judul }}</strong>
                     @if($tugas->deskripsi)
                       <div style="font-size: 12px; color: #666; margin-top: 3px;">{{ Str::limit($tugas->deskripsi, 40) }}</div>
                     @endif
+                    <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+                      <span style="display:inline-block; padding:2px 7px; font-size:11px; font-weight:700; border:1px solid #18181b; border-radius:5px; background:#f4f4f5;">Metode: {{ $labelMetode }}</span>
+                      <span style="display:inline-block; padding:2px 7px; font-size:11px; font-weight:700; border:1px solid #18181b; border-radius:5px; background:#fff;">{{ $tugas->pengumpulan_count ?? 0 }} terkumpul</span>
+                    </div>
 
                     @if($tugas->lampiran)
                       <div>
@@ -458,8 +501,14 @@
                   </td>
                   <td>
                     <div class="actions">
+                      @if(Route::has('tugas.pengumpulan.index'))
+                        <a href="{{ route('tugas.pengumpulan.index', $tugas->id_tugas) }}" class="action-link" style="background:#18181b; color:#fff; border-color:#18181b;">
+                          Lihat Pengumpulan
+                        </a>
+                      @endif
+
                       <button type="button" class="action-link"
-                        onclick="openEditModal({{ $tugas->id }}, @js($tugas->judul), @js($tugas->kelas), @js($tugas->deskripsi), @js($tugas->lampiran ? asset('storage/' . $tugas->lampiran) : null))">
+                        onclick="openEditModal({{ $tugas->id }}, @js($tugas->judul), @js($tugas->kelas), @js($tugas->deskripsi), @js($tugas->lampiran ? asset('storage/' . $tugas->lampiran) : null), @js($tugas->metode_pengumpulan ?? 'berkas'))">
                         Ubah
                       </button>
 
@@ -467,6 +516,13 @@
                         onclick="openPerpanjangModal({{ $tugas->id }}, @js($tugas->judul), '{{ $tugas->batas_waktu->format('Y-m-d\TH:i') }}')">
                         Perpanjang
                       </button>
+
+                      @if(Route::has('tugas.duplikat'))
+                        <button type="button" class="action-link"
+                          onclick="openDuplikatModal({{ $tugas->id }}, @js($tugas->judul), '{{ $tugas->batas_waktu->format('Y-m-d\TH:i') }}')">
+                          Duplikat
+                        </button>
+                      @endif
 
                       <form method="POST" action="{{ route('tugas.status', $tugas->id) }}" style="display:inline;">
                         @csrf
@@ -560,6 +616,15 @@
       </div>
 
       <div class="form-group">
+        <label for="create_metode">Metode Pengumpulan Jawaban *</label>
+        <select id="create_metode" name="metode_pengumpulan">
+          <option value="berkas">Unggah Berkas (PDF/DOCX/PPT/Gambar)</option>
+          <option value="tautan">Kirim Tautan (Link Video/Drive)</option>
+          <option value="ketikan">Ketik Jawaban Langsung</option>
+        </select>
+      </div>
+
+      <div class="form-group">
         <label for="create_deskripsi">Deskripsi / Petunjuk Pengerjaan</label>
         <textarea id="create_deskripsi" name="deskripsi" rows="3" placeholder="Tulis instruksi pengerjaan..."></textarea>
       </div>
@@ -606,6 +671,15 @@
       </div>
 
       <div class="form-group">
+        <label for="edit_metode">Metode Pengumpulan Jawaban</label>
+        <select id="edit_metode" name="metode_pengumpulan">
+          <option value="berkas">Unggah Berkas (PDF/DOCX/PPT/Gambar)</option>
+          <option value="tautan">Kirim Tautan (Link Video/Drive)</option>
+          <option value="ketikan">Ketik Jawaban Langsung</option>
+        </select>
+      </div>
+
+      <div class="form-group">
         <label for="edit_deskripsi">Deskripsi</label>
         <textarea id="edit_deskripsi" name="deskripsi" rows="3"></textarea>
       </div>
@@ -646,6 +720,40 @@
   </div>
 </div>
 
+<!-- Modal Duplikat Tugas ke Kelas Lain -->
+<div id="modalDuplikat" class="modal-overlay">
+  <div class="modal-box">
+    <h3 class="modal-title">Duplikat Tugas</h3>
+    <p class="modal-subtitle" id="duplikat_tugas_name"></p>
+
+    <form id="formDuplikat" method="POST" action="">
+      @csrf
+      <div class="form-group">
+        <label for="duplikat_kelas">Kelas Tujuan *</label>
+        <select id="duplikat_kelas" name="kelas" required>
+          @foreach([7, 8, 9, 10, 11, 12] as $tk)
+            <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
+              @foreach(['A', 'B', 'C', 'D'] as $hrf)
+                <option value="{{ $tk }}{{ $hrf }}">Kelas {{ $tk }}{{ $hrf }}</option>
+              @endforeach
+            </optgroup>
+          @endforeach
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="duplikat_batas_waktu">Batas Waktu Baru</label>
+        <input type="datetime-local" id="duplikat_batas_waktu" name="batas_waktu">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeModal('modalDuplikat')">Batal</button>
+        <button type="submit" class="btn-black">Duplikat Tugas</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
   function openModal(id) {
     document.getElementById(id).classList.add('active');
@@ -654,13 +762,19 @@
   function filterTabelTugasPengajar() {
     const q = (document.getElementById('cariTugasPengajar')?.value || '').trim().toLowerCase();
     const kls = (document.getElementById('filterKelasTugasPengajar')?.value || '').trim().toLowerCase();
+    const status = (document.getElementById('filterStatusTugasPengajar')?.value || '').trim().toLowerCase();
+    const metode = (document.getElementById('filterMetodeTugasPengajar')?.value || '').trim().toLowerCase();
     document.querySelectorAll('.pbi-table tbody tr').forEach(tr => {
       if (tr.children.length < 2) return;
       const teks = tr.textContent.toLowerCase();
       const kolomKls = (tr.children[1]?.textContent || '').trim().toLowerCase();
+      const rowStatus = (tr.dataset.status || '').toLowerCase();
+      const rowMetode = (tr.dataset.metode || '').toLowerCase();
       const cocokQ = !q || teks.includes(q);
       const cocokKls = !kls || kolomKls.includes(kls);
-      tr.style.display = (cocokQ && cocokKls) ? '' : 'none';
+      const cocokStatus = !status || rowStatus === status;
+      const cocokMetode = !metode || rowMetode === metode;
+      tr.style.display = (cocokQ && cocokKls && cocokStatus && cocokMetode) ? '' : 'none';
     });
   }
 
@@ -668,11 +782,15 @@
     document.getElementById(id).classList.remove('active');
   }
 
-  function openEditModal(id, judul, kelas, deskripsi, lampiranUrl) {
+  function openEditModal(id, judul, kelas, deskripsi, lampiranUrl, metode) {
     document.getElementById('formEdit').action = `/tugas/${id}`;
     document.getElementById('edit_judul').value = judul;
     document.getElementById('edit_kelas').value = kelas;
     document.getElementById('edit_deskripsi').value = deskripsi || '';
+    const metodeEl = document.getElementById('edit_metode');
+    if (metodeEl) {
+      metodeEl.value = metode || 'berkas';
+    }
     
     const previewEl = document.getElementById('edit_lampiran_preview');
     if (lampiranUrl) {
@@ -689,6 +807,13 @@
     document.getElementById('perpanjang_tugas_name').textContent = `Tugas: ${judul}`;
     document.getElementById('perpanjang_batas_waktu').value = batasWaktuIso;
     openModal('modalPerpanjang');
+  }
+
+  function openDuplikatModal(id, judul, batasWaktuIso) {
+    document.getElementById('formDuplikat').action = `/tugas/${id}/duplikat`;
+    document.getElementById('duplikat_tugas_name').textContent = `Salin tugas: ${judul}`;
+    document.getElementById('duplikat_batas_waktu').value = batasWaktuIso;
+    openModal('modalDuplikat');
   }
 
   window.onclick = function(event) {

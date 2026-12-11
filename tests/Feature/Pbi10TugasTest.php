@@ -203,5 +203,105 @@ class Pbi10TugasTest extends TestCase
         $response = $this->actingAs($this->siswa)->post(route('tugas.store'), $payload);
         $response->assertStatus(403);
     }
+
+    public function test_pengajar_bisa_mengatur_dan_mengubah_metode_pengumpulan(): void
+    {
+        $response = $this->actingAs($this->pengajar)->post(route('tugas.store'), [
+            'judul'              => 'Tugas Presentasi Video',
+            'kelas'              => '10A',
+            'batas_waktu'        => now()->addDays(4)->format('Y-m-d H:i:s'),
+            'metode_pengumpulan' => 'tautan',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('tugas', [
+            'judul'              => 'Tugas Presentasi Video',
+            'metode_pengumpulan' => 'tautan',
+        ]);
+
+        $tugas = Tugas::where('judul', 'Tugas Presentasi Video')->firstOrFail();
+
+        $this->actingAs($this->pengajar)->put(route('tugas.update', $tugas), [
+            'judul'              => 'Tugas Esai Singkat',
+            'kelas'              => '10A',
+            'metode_pengumpulan' => 'ketikan',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('tugas', [
+            'id_tugas'           => $tugas->id_tugas,
+            'judul'              => 'Tugas Esai Singkat',
+            'metode_pengumpulan' => 'ketikan',
+        ]);
+    }
+
+    public function test_metode_pengumpulan_tidak_valid_ditolak_validasi(): void
+    {
+        $response = $this->actingAs($this->pengajar)->post(route('tugas.store'), [
+            'judul'              => 'Tugas Invalid Metode',
+            'kelas'              => '8A',
+            'batas_waktu'        => now()->addDays(2)->format('Y-m-d H:i:s'),
+            'metode_pengumpulan' => 'telepati',
+        ]);
+
+        $response->assertSessionHasErrors('metode_pengumpulan');
+    }
+
+    public function test_pengajar_bisa_menduplikat_tugas_ke_kelas_lain(): void
+    {
+        $tugas = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Latihan Integral',
+            'deskripsi'          => 'Kerjakan nomor 1-5.',
+            'kelas'              => '11A',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'aktif',
+        ]);
+
+        $this->actingAs($this->pengajar)->post(route('tugas.duplikat', $tugas), [
+            'kelas'       => '11B',
+            'batas_waktu' => now()->addDays(5)->format('Y-m-d H:i:s'),
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('tugas', [
+            'judul'              => 'Latihan Integral',
+            'kelas'              => '11B',
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'terbit',
+        ]);
+    }
+
+    public function test_pengajar_bisa_mengekspor_rekap_tugas_csv_dan_siswa_ditolak(): void
+    {
+        Tugas::create([
+            'user_id'     => $this->pengajar->id,
+            'judul'       => 'Tugas Ekspor CSV',
+            'kelas'       => '8C',
+            'batas_waktu' => now()->addDays(2),
+            'status'      => 'aktif',
+        ]);
+
+        $this->actingAs($this->siswa)->get(route('tugas.ekspor'))->assertStatus(403);
+
+        $res = $this->actingAs($this->pengajar)->get(route('tugas.ekspor'));
+        $res->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $res->headers->get('Content-Type'));
+        $this->assertStringContainsString('Tugas Ekspor CSV', $res->getContent());
+    }
+
+    public function test_membuat_tugas_mencatat_log_audit(): void
+    {
+        $this->actingAs($this->pengajar)->post(route('tugas.store'), [
+            'judul'       => 'Tugas Tercatat Audit',
+            'kelas'       => '7D',
+            'batas_waktu' => now()->addDays(2)->format('Y-m-d H:i:s'),
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('log_audit', [
+            'id_pengguna'     => $this->pengajar->id,
+            'aksi'            => 'buat',
+            'tabel_terdampak' => 'tugas',
+        ]);
+    }
 }
 
