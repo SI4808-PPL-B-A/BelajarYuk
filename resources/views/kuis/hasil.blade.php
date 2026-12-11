@@ -21,10 +21,11 @@
             </p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a href="{{ route('kuis.index') }}" class="nb-btn-white">← Daftar Kuis</a>
             @if(! $isSiswa)
+              <a href="{{ route('kuis.hasil.ekspor', $kuis->id_kuis) }}" class="nb-btn-black">Ekspor Hasil CSV</a>
               <a href="{{ route('kuis.soal.index', $kuis->id_kuis) }}" class="nb-btn-white">Kelola Soal</a>
             @endif
+            <a href="{{ route('kuis.index') }}" class="nb-btn-white">← Daftar Kuis</a>
           </div>
         </div>
 
@@ -89,6 +90,27 @@
           </div>
         @else
           {{-- TAMPILAN REKAP & PENILAIAN PENGAJAR / ADMIN --}}
+          @if(isset($analitik))
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+              <div style="border:2px solid #18181b; border-radius:10px; padding:12px 14px; background:#fff;">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Peserta Mengerjakan</div>
+                <div style="font-size:24px; font-weight:900; color:#18181b;">{{ $analitik['jumlah_peserta'] }}</div>
+              </div>
+              <div style="border:2px solid #075985; border-radius:10px; padding:12px 14px; background:#e0f2fe;">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#075985;">Rata-Rata Kelas</div>
+                <div style="font-size:24px; font-weight:900; color:#075985;">{{ number_format($analitik['rata_rata'], 1) }}</div>
+              </div>
+              <div style="border:2px solid #166534; border-radius:10px; padding:12px 14px; background:#dcfce7;">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Skor Tertinggi</div>
+                <div style="font-size:24px; font-weight:900; color:#166534;">{{ number_format($analitik['tertinggi'], 1) }}</div>
+              </div>
+              <div style="border:2px solid #991b1b; border-radius:10px; padding:12px 14px; background:#fee2e2;">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#991b1b;">Skor Terendah</div>
+                <div style="font-size:24px; font-weight:900; color:#991b1b;">{{ number_format($analitik['terendah'], 1) }}</div>
+              </div>
+            </div>
+          @endif
+
           <div class="nb-table-wrap mb-6">
             <table class="nb-table">
               <thead>
@@ -126,6 +148,39 @@
               </tbody>
             </table>
           </div>
+
+          @if(isset($analisisSoal) && ! empty($analisisSoal) && $kuis->soal->isNotEmpty())
+            <details style="margin-bottom:20px; border:2px solid #18181b; border-radius:10px; padding:14px; background:#fff;">
+              <summary style="cursor:pointer; font-weight:800; font-size:14px;">
+                Analisis Tingkat Kebenaran per Butir Soal ({{ $kuis->soal->count() }} butir)
+              </summary>
+              <div class="nb-table-wrap mt-3">
+                <table class="nb-table">
+                  <thead>
+                    <tr>
+                      <th>Urut</th>
+                      <th>Pernyataan Singkat</th>
+                      <th>Tipe</th>
+                      <th>Benar Penuh</th>
+                      <th>Persentase</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @foreach($kuis->soal as $idx => $sItem)
+                      @php $stSoal = $analisisSoal[$sItem->id_soal] ?? ['dijawab' => 0, 'benar' => 0, 'persentase' => 0]; @endphp
+                      <tr>
+                        <td><strong>#{{ $idx + 1 }}</strong></td>
+                        <td>{{ Str::limit($sItem->pernyataan, 75) }}</td>
+                        <td><span class="nb-badge">{{ \App\Support\EvaluasiHelper::labelTipeSoal($sItem->tipe) }}</span></td>
+                        <td>{{ $stSoal['benar'] }} / {{ $stSoal['dijawab'] }}</td>
+                        <td><strong>{{ $stSoal['persentase'] }}%</strong></td>
+                      </tr>
+                    @endforeach
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          @endif
 
           @foreach($rekapPerSiswa as $rekap)
             <div style="border:2px solid #18181b; border-radius:10px; padding:16px; margin-bottom:16px; background:#fafafa;">
