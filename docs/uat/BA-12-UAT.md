@@ -1,4 +1,3 @@
-
 # User Acceptance Testing (UAT)
 
 ## BA-12 - PBI-03 Manajemen Bidang Keahlian Pengajar
@@ -11,8 +10,9 @@
 - PIC: Tiara Nurul Islami
 - NIM: 102022400230
 - Penguji: Tiara Nurul Islami (Developer)
-- Aktor: Admin, Siswa, dan Pengguna Tanpa Login
-- Tanggal Pengujian: 7 Desember 2026
+- Aktor: Admin, Pengajar, Siswa, dan Pengguna Tanpa Login
+- Tanggal Pengujian Awal: 7 Desember 2026
+- Tanggal Pengujian Revisi: 11 Desember 2026
 - Metode: Manual Functional Testing dan Automated Feature Testing
 - Environment: Local Development
 - Database Pengujian: SQLite
@@ -27,6 +27,12 @@ penghapusan data keahlian.
 Pengujian juga dilakukan untuk memastikan validasi data,
 perlindungan terhadap dependensi kelas dan bimbingan aktif,
 serta pembatasan hak akses pengguna.
+
+Pengujian tambahan dilakukan berdasarkan hasil peer code
+review untuk memastikan perubahan kode keahlian dapat
+dilakukan melalui form edit, kode duplikat ditolak, dan
+pengguna dengan peran pengajar tidak dapat mengakses
+halaman manajemen keahlian khusus admin.
 
 ### 3. Skenario UAT
 
@@ -46,35 +52,100 @@ serta pembatasan hak akses pengguna.
 | UAT-12 | AC-04, AC-05 | Validasi pelepasan tautan | Lepaskan keahlian pengajar dengan kelas atau bimbingan aktif | Sistem menolak pelepasan tautan | Pelepasan ditolak pada kedua kondisi dependensi | PASS |
 | UAT-13 | Security | Akses tanpa login | Buka /admin/keahlian tanpa login | Sistem mengarahkan pengguna ke halaman login | Pengguna diarahkan ke halaman login | PASS |
 | UAT-14 | Security | Akses sebagai siswa | Login sebagai siswa dan akses /admin/keahlian | Sistem menolak akses | Sistem menampilkan 403 Forbidden | PASS |
+| UAT-15 | AC-04 | Menampilkan kolom kode pada form edit | Buka form edit bidang keahlian Fisika | Form menampilkan kode, nama bidang, dan deskripsi | Ketiga kolom berhasil ditampilkan | PASS |
+| UAT-16 | AC-04 | Mengubah kode keahlian | Ubah kode FIS menjadi FIS-01 melalui form edit | Sistem menerima perubahan kode yang valid | Notifikasi keberhasilan pembaruan ditampilkan | PASS |
+| UAT-17 | AC-04 | Validasi kode duplikat saat edit | Ubah kode Fisika menjadi KIM yang telah digunakan bidang Kimia | Sistem menolak perubahan kode duplikat | Pesan validasi kode sudah digunakan ditampilkan | PASS |
+
+Skenario UAT-01 hingga UAT-14 dilaksanakan pada
+7 Desember 2026.
+
+Skenario UAT-15 hingga UAT-17 merupakan pengujian tambahan
+pada 11 Desember 2026 setelah perbaikan berdasarkan hasil
+peer code review.
+
+Seluruh skenario manual tersebut dilaksanakan oleh
+developer sebagai pengujian fungsional berdasarkan
+acceptance criteria.
 
 ### 4. Automated Testing
 
 - Framework: PHPUnit / Laravel Feature Testing
 - File: tests/Feature/KeahlianPengajarTest.php
 - Database: SQLite in-memory
-- Tanggal Pengujian: 7 Desember 2026
-- Perintah Pengujian:
+- Tanggal Pengujian Awal: 7 Desember 2026
+- Tanggal Pengujian Terakhir: 11 Desember 2026
 
-    php artisan test --filter=KeahlianPengajarTest
+Perintah pengujian:
 
-Hasil pengujian terakhir setelah perbaikan notifikasi:
+```powershell
+$env:APP_ENV = "testing"
+$env:DB_CONNECTION = "sqlite"
+$env:DB_DATABASE = ":memory:"
+$env:DB_URL = ""
 
-| Indikator | Hasil |
-|---|---|
-| Total Tests | 16 |
-| Passed | 16 |
-| Failed | 0 |
-| Assertions | 44 |
-| Success Rate | 100% |
-| Duration | 2.05 seconds |
-| Status | PASS |
+php artisan config:clear
+php artisan test --filter=KeahlianPengajarTest
+```
+
+#### 4.1 Daftar Automated Feature Tests
+
+| No. | Skenario Pengujian | Status |
+|---|---|---|
+| 1 | Admin dapat menambahkan keahlian | PASS |
+| 2 | Kode keahlian tidak boleh duplikat | PASS |
+| 3 | Nama dan kode keahlian wajib diisi | PASS |
+| 4 | Admin dapat menautkan beberapa keahlian | PASS |
+| 5 | Admin dapat melihat daftar keahlian | PASS |
+| 6 | Daftar keahlian menampilkan jumlah pengajar | PASS |
+| 7 | Admin dapat memfilter pengajar berdasarkan keahlian | PASS |
+| 8 | Admin dapat mengubah keahlian | PASS |
+| 9 | Admin dapat mengubah kode keahlian | PASS |
+| 10 | Admin tidak dapat mengubah kode keahlian menjadi duplikat | PASS |
+| 11 | Admin dapat melepas tautan keahlian | PASS |
+| 12 | Admin dapat menghapus keahlian yang tidak digunakan | PASS |
+| 13 | Keahlian tidak dapat dihapus jika ada kelas aktif | PASS |
+| 14 | Keahlian tidak dapat dilepas jika ada kelas aktif | PASS |
+| 15 | Keahlian tidak dapat dihapus jika ada bimbingan aktif | PASS |
+| 16 | Keahlian tidak dapat dilepas jika ada bimbingan aktif | PASS |
+| 17 | Pengguna belum login tidak dapat mengakses keahlian | PASS |
+| 18 | Siswa tidak dapat mengakses manajemen keahlian | PASS |
+| 19 | Pengajar tidak dapat mengakses manajemen keahlian | PASS |
+
+#### 4.2 Perbandingan Hasil Automated Testing
+
+| Indikator | 7 Desember 2026 | 11 Desember 2026 |
+|---|---|---|
+| Total Tests | 16 | 19 |
+| Passed | 16 | 19 |
+| Failed | 0 | 0 |
+| Assertions | 44 | 55 |
+| Success Rate | 100% | 100% |
+| Duration | 2.05 seconds | 8.58 seconds |
+| Status | PASS | PASS |
+
+Hasil pengujian terakhir:
+
+```text
+PASS Tests\Feature\KeahlianPengajarTest
+
+Tests:    19 passed (55 assertions)
+Duration: 8.58s
+```
 
 Seluruh automated feature testing berhasil dijalankan,
 mencakup AC-01 hingga AC-05, validasi input, dependensi
 kelas aktif, dependensi bimbingan aktif, serta pembatasan
 hak akses pengguna.
 
+Pengujian tambahan memastikan perubahan kode keahlian
+tersimpan pada database tanpa menghilangkan tautan
+keahlian pengajar, kode duplikat ditolak, dan akses
+halaman manajemen keahlian oleh pengajar menghasilkan
+HTTP 403 Forbidden.
+
 ### 5. Temuan dan Perbaikan
+
+#### 5.1 Temuan Pengujian Fungsional
 
 | ID | Temuan | Penyebab | Perbaikan | Status |
 |---|---|---|---|---|
@@ -92,15 +163,54 @@ Perbaikan hanya dilakukan pada halaman manajemen keahlian
 tanpa mengubah layout global maupun fitur anggota kelompok
 lain.
 
+#### 5.2 Temuan Peer Code Review
+
+Perbaikan dilakukan pada 11 Desember 2026 berdasarkan
+masukan reviewer pada Pull Request #16.
+
+| ID | Temuan Reviewer | Tindakan Perbaikan | Status |
+|---|---|---|---|
+| CR-01 | Terdapat baris kosong sebelum tag pembuka PHP pada routes/web.php | Menghapus baris kosong untuk menghindari potensi masalah headers already sent | Addressed |
+| CR-02 | Indentasi kartu manajemen keahlian pada dashboard admin kurang konsisten | Merapikan indentasi kartu tanpa mengubah fungsi | Addressed |
+| CR-03 | Indentasi method detach() tidak konsisten | Merapikan indentasi method tanpa mengubah logika program | Addressed |
+| CR-04 | Form edit belum menyediakan kolom kode keahlian | Menambahkan input kode keahlian beserta label pada form edit | Addressed |
+| CR-05 | Pengujian hak akses belum mencakup peran pengajar | Menambahkan automated feature test untuk memastikan akses pengajar menghasilkan HTTP 403 | Addressed |
+
+#### 5.3 Riwayat Commit Perbaikan
+
+| Commit | Deskripsi |
+|---|---|
+| fb786bf | BA-12 fix: remove leading whitespace in routes file |
+| c3bc122 | BA-12 style: fix dashboard card indentation |
+| d45ea2f | BA-12 style: fix detach method indentation |
+| d5e1fa5 | BA-12 feat: enable expertise code editing |
+| 85bd61f | BA-12 test: cover expertise code updates and teacher access restriction |
+
+Seluruh perubahan telah diverifikasi melalui pemeriksaan
+Git diff, pemeriksaan sintaks PHP pada file terkait,
+pengujian manual tambahan, dan automated feature testing.
+
+Perbaikan dibuat dalam commit terpisah agar setiap
+perubahan dapat ditelusuri dan diperiksa oleh reviewer.
+
+Status Addressed menunjukkan bahwa perbaikan telah
+dilakukan oleh developer. Persetujuan akhir reviewer
+masih menunggu proses review ulang.
+
 ### 6. Regression Testing
 
-Pengujian ulang dilakukan setelah perbaikan BUG-01.
+Pengujian ulang dilakukan setelah perbaikan BUG-01
+dan setelah penyelesaian catatan peer code review.
 
-| ID | Skenario | Actual Result | Status |
-|---|---|---|---|
-| RT-01 | Menambahkan keahlian baru | Notifikasi keberhasilan muncul satu kali dan data berhasil ditambahkan | PASS |
-| RT-02 | Menambahkan kode duplikat | Notifikasi error muncul satu kali dan data duplikat ditolak | PASS |
-| RT-03 | Menjalankan ulang automated feature testing | 16 tests passed dengan 44 assertions | PASS |
+| ID | Tanggal | Skenario | Actual Result | Status |
+|---|---|---|---|---|
+| RT-01 | 7 Desember 2026 | Menambahkan keahlian baru | Notifikasi keberhasilan muncul satu kali dan data berhasil ditambahkan | PASS |
+| RT-02 | 7 Desember 2026 | Menambahkan kode duplikat | Notifikasi error muncul satu kali dan data duplikat ditolak | PASS |
+| RT-03 | 7 Desember 2026 | Menjalankan ulang automated feature testing | 16 tests passed dengan 44 assertions | PASS |
+| RT-04 | 11 Desember 2026 | Mengubah kode keahlian | Notifikasi keberhasilan ditampilkan dan automated test memastikan kode tersimpan serta tautan pengajar tetap tersedia | PASS |
+| RT-05 | 11 Desember 2026 | Mengubah kode menjadi duplikat | Sistem menolak kode duplikat dan automated test memastikan data sebelumnya tetap tersimpan | PASS |
+| RT-06 | 11 Desember 2026 | Mengakses halaman keahlian sebagai pengajar melalui feature test | Sistem mengembalikan HTTP 403 Forbidden | PASS |
+| RT-07 | 11 Desember 2026 | Menjalankan ulang seluruh automated feature testing BA-12 | 19 tests passed dengan 55 assertions | PASS |
 
 ### 7. Catatan Implementasi dan Batasan
 
@@ -125,22 +235,49 @@ telah dikembalikan menjadi aktif setelah pengujian.
 Data keahlian pengujian masih tersimpan pada database
 sementara dan tidak menjadi bagian dari commit.
 
+Pengujian perubahan kode keahlian dilakukan menggunakan
+database SQLite sementara. Kode Fisika dikembalikan
+menjadi FIS setelah pengujian.
+
+Automated feature testing menggunakan SQLite in-memory
+untuk menghindari perubahan terhadap database pengujian
+manual maupun database utama.
+
+Pengujian hak akses pengajar dilakukan melalui PHPUnit
+dengan memeriksa respons HTTP 403 Forbidden pada halaman
+manajemen keahlian.
+
+Pengujian ulang PHPUnit terbatas pada file
+KeahlianPengajarTest.php dan tidak mencakup seluruh
+automated test suite milik anggota kelompok lain.
+
+Pengujian browser otomatis menggunakan Laravel Dusk
+dan persetujuan UAT oleh pengguna akhir belum dilakukan.
+
 ### 8. Hasil Akhir Pengujian
 
 | Indikator | Hasil |
 |---|---|
-| Total Skenario Manual | 14 |
-| Passed | 14 |
-| Failed | 0 |
-| Not Tested | 0 |
+| Total Skenario Manual | 17 |
+| Manual Tests Passed | 17 |
+| Manual Tests Failed | 0 |
+| Not Tested pada Skenario Manual Terdaftar | 0 |
 | Manual Testing Success Rate | 100% |
-| Automated Tests Passed | 16/16 |
-| Total Assertions | 44 |
-| Regression Testing | 3/3 PASS |
-| Temuan Minor | 1 |
-| Temuan Terselesaikan | 1 |
-| Tanggal Pengujian | 7 Desember 2026 |
+| Automated Tests Passed | 19/19 |
+| Automated Tests Failed | 0 |
+| Total Assertions | 55 |
+| Automated Testing Success Rate | 100% |
+| Automated Testing Duration | 8.58 seconds |
+| Regression Testing | 7/7 PASS |
+| Temuan Pengujian Fungsional | 1 |
+| Temuan Fungsional Terselesaikan | 1 |
+| Catatan Peer Code Review | 5 |
+| Catatan Review Ditangani Developer | 5/5 |
+| Tanggal Pengujian Awal | 7 Desember 2026 |
+| Tanggal Pengujian Terakhir | 11 Desember 2026 |
 | Status Functional Testing | PASS |
+| Status Peer Re-review | Pending |
+| Status Laravel Dusk Testing | Not Tested |
 | Status End-User Acceptance | Pending |
 
 ### 9. Kesimpulan
@@ -150,15 +287,26 @@ testing, fitur manajemen bidang keahlian pengajar telah
 memenuhi skenario pengujian yang disusun berdasarkan
 acceptance criteria BA-12.
 
-Seluruh 14 skenario pengujian manual dan 16 automated
+Sebanyak 17 skenario pengujian manual dan 19 automated
 feature tests berhasil dijalankan tanpa kegagalan pada
-hasil akhir pengujian.
+skenario yang telah diuji.
 
 Temuan notifikasi ganda telah diperbaiki dan diverifikasi
 melalui regression testing.
 
-Fitur dinyatakan lulus pengujian fungsional oleh developer
-dan siap diajukan untuk Pull Request serta peer code review.
+Seluruh lima catatan peer code review telah ditangani,
+meliputi perbaikan format kode, penambahan kolom kode
+pada form edit, serta penambahan pengujian hak akses
+pengajar.
 
-Persetujuan UAT oleh pengguna akhir dan pengujian browser
-otomatis menggunakan Laravel Dusk belum dilakukan.
+Pengujian ulang PHPUnit menghasilkan 19 passed dengan
+55 assertions dan tidak ditemukan kegagalan pada
+automated feature testing BA-12.
+
+Fitur dinyatakan lulus pengujian fungsional oleh developer
+dan siap diajukan kembali untuk peer code review pada
+Pull Request #16.
+
+Persetujuan akhir reviewer, persetujuan UAT oleh pengguna
+akhir, dan pengujian browser otomatis menggunakan
+Laravel Dusk masih belum dilakukan.
