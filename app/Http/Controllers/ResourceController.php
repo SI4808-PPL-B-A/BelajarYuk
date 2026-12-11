@@ -392,7 +392,7 @@ class ResourceController extends Controller
         }
     }
 
-    // â”€â”€â”€ GET /{modul} â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─── GET /{modul} ──────────────────────────────────────────────────────
     public function index(Request $request)
     {
         $res = $this->res($request);
@@ -461,7 +461,7 @@ class ResourceController extends Controller
             ->unique()->values()->all();
     }
 
-    // â”€â”€â”€ GET /{modul}/baru  &  POST /{modul} â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─── GET /{modul}/baru  &  POST /{modul} ───────────────────────────────
     public function create(Request $request)
     {
         $res = $this->res($request);
@@ -503,7 +503,7 @@ class ResourceController extends Controller
             ->with('sukses', $res['satu'].' berhasil dibuat.');
     }
 
-    /** Peta id sumber â†’ cara pengumpulan, dipakai formulir agar kolom jawaban menyesuaikan. */
+    /** Peta id sumber → cara pengumpulan, dipakai formulir agar kolom jawaban menyesuaikan. */
     protected function metodePeta(array $res): array
     {
         $m = $res['metode_dari'] ?? null;
@@ -521,7 +521,7 @@ class ResourceController extends Controller
         return $query->get()->mapWithKeys(fn ($o) => [(string) $o->{$pk} => $o->{$m['kolom']}])->all();
     }
 
-    // â”€â”€â”€ GET /{modul}/{id} â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─── GET /{modul}/{id} ─────────────────────────────────────────────────
     public function show(Request $request, $id)
     {
         $res = $this->res($request);
@@ -576,7 +576,7 @@ class ResourceController extends Controller
         return Tampilan::mitra($row);
     }
 
-    // â”€â”€â”€ GET /{modul}/{id}/ubah, PUT, PATCH â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─── GET /{modul}/{id}/ubah, PUT, PATCH ────────────────────────────────
     public function edit(Request $request, $id)
     {
         $res = $this->res($request);
@@ -872,7 +872,7 @@ class ResourceController extends Controller
         $petakan = function ($o) use ($label, $tambahan, $pk) {
             $teks = $this->label($o, $label);
             if ($tambahan && ($lain = data_get($o, $tambahan))) {
-                $teks .= ' â€” ' . (is_object($lain) ? $this->label($lain) : $lain);
+                $teks .= ' — ' . (is_object($lain) ? $this->label($lain) : $lain);
             }
 
             return [$o->{$pk} => Str::limit($teks, 90)];
@@ -920,7 +920,7 @@ class ResourceController extends Controller
         return class_basename($o).' #'.($o->{$o->getKeyName()} ?? '');
     }
 
-    // â”€â”€â”€ Pivot: menautkan & melepas (PBI-03, PBI-06, PBI-12) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─── Pivot: menautkan & melepas (PBI-03, PBI-06, PBI-12) ───────────────
     public function attach(Request $request, $id)
     {
         $res = $this->res($request);
@@ -989,7 +989,7 @@ class ResourceController extends Controller
         ]))->all();
     }
 
-    // â”€â”€â”€ Anak: balasan, pesan, kunci jawaban, jawaban kuis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─── Anak: balasan, pesan, kunci jawaban, jawaban kuis ─────────────────
     public function storeChild(Request $request, $id)
     {
         $res = $this->res($request);
@@ -1096,7 +1096,7 @@ class ResourceController extends Controller
             ->orderBy((new ($c['model']))->getKeyName())->get();
     }
 
-    // â”€â”€â”€ INF-03: jejak audit dan notifikasi â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─── INF-03: jejak audit dan notifikasi ────────────────────────────────
     protected function audit($row, string $aksi): void
     {
         LogAudit::create([

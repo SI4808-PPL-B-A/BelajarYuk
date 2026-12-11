@@ -68,7 +68,7 @@ class PenggunaController extends Controller
             'nama'                => ['required', 'string', 'max:150'],
             'email'               => ['required', 'email', 'max:150', 'unique:users,email'],
             'password'            => ['required', 'string', 'min:6'],
-            'nidn'                => ['required', 'string', 'max:20', 'unique:pengajar,nidn'],
+            'nidn'                => ['required', 'digits:12', 'unique:pengajar,nidn'],
             'pendidikan_terakhir' => ['nullable', 'string', 'max:100'],
             'biografi'            => ['nullable', 'string', 'max:500'],
         ]);
