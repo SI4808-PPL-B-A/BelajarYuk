@@ -382,6 +382,40 @@ class PengumpulanTugasController extends Controller
         return redirect()->back()->with('success', "Nilai {$pengumpulan->nilai}/100 berhasil disimpan.");
     }
 
+    public function exportCsv(Tugas $tugas)
+    {
+        if (! in_array(EvaluasiHelper::peran(auth()->user()), ['pengajar', 'admin'], true)) {
+            abort(403, 'Hanya pengajar atau admin yang dapat mengekspor rekap pengumpulan.');
+        }
+
+        $items = PengumpulanTugas::with(['siswa.pengguna'])
+            ->where('id_tugas', $tugas->id_tugas)
+            ->orderByDesc('waktu_kirim')
+            ->get();
+
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['NIS', 'Nama Siswa', 'Versi', 'Status', 'Waktu Kirim', 'Nilai', 'Catatan']);
+        foreach ($items as $item) {
+            fputcsv($handle, [
+                $item->siswa?->nis ?? '-',
+                $item->siswa?->pengguna?->nama ?? 'Siswa',
+                $item->versi,
+                $item->labelStatus(),
+                $item->waktu_kirim ? $item->waktu_kirim->format('Y-m-d H:i') : '-',
+                $item->nilai ?? '-',
+                $item->catatan ?? '',
+            ]);
+        }
+        rewind($handle);
+        $csv = stream_get_contents($handle) ?: '';
+        fclose($handle);
+
+        return response($csv, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="rekap-pengumpulan-tugas-' . $tugas->id_tugas . '.csv"',
+        ]);
+    }
+
     /**
      * Validasi adaptif berdasarkan metode pengumpulan tugas (berkas, tautan, atau ketikan).
      */

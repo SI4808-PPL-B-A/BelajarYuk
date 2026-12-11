@@ -15,6 +15,7 @@ Route::middleware(['web', 'auth'])->group(function () {
     // ─── PBI-11: Pengumpulan Jawaban (BA-18) ────────────────────────────────
     Route::get('/pengumpulan', [PengumpulanTugasController::class, 'index'])->name('pengumpulan.index');
     Route::get('/tugas/{tugas}/pengumpulan', [PengumpulanTugasController::class, 'byTugas'])->name('tugas.pengumpulan.index');
+    Route::get('/tugas/{tugas}/pengumpulan/ekspor', [PengumpulanTugasController::class, 'exportCsv'])->name('tugas.pengumpulan.ekspor');
     Route::post('/tugas/{tugas}/pengumpulan', [PengumpulanTugasController::class, 'store'])->name('pengumpulan.store');
     Route::put('/pengumpulan/{pengumpulan}', [PengumpulanTugasController::class, 'update'])->name('pengumpulan.update');
     Route::delete('/pengumpulan/{pengumpulan}', [PengumpulanTugasController::class, 'destroy'])->name('pengumpulan.destroy');
