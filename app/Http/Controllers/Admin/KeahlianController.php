@@ -75,25 +75,25 @@ class KeahlianController extends Controller
     }
 
     public function detach(Pengajar $pengajar, KeahlianPengajar $keahlian)
-{
-    if ($pengajar->kelas()->where('status_aktif', true)->exists()) {
-        return back()->withErrors([
-            'detach' => 'Keahlian tidak dapat dilepas karena pengajar masih memiliki kelas aktif.',
-        ]);
+    {
+        if ($pengajar->kelas()->where('status_aktif', true)->exists()) {
+            return back()->withErrors([
+                'detach' => 'Keahlian tidak dapat dilepas karena pengajar masih memiliki kelas aktif.',
+            ]);
+        }
+
+        if ($pengajar->bimbingan()
+            ->whereIn('status', ['menunggu', 'disetujui'])
+            ->exists()) {
+            return back()->withErrors([
+                'detach' => 'Keahlian tidak dapat dilepas karena pengajar masih memiliki bimbingan berjalan.',
+            ]);
+        }
+
+        $pengajar->keahlian()->detach($keahlian->id_keahlian);
+
+        return back()->with('success', 'Tautan keahlian berhasil dilepas.');
     }
-
-    if ($pengajar->bimbingan()
-        ->whereIn('status', ['menunggu', 'disetujui'])
-        ->exists()) {
-        return back()->withErrors([
-            'detach' => 'Keahlian tidak dapat dilepas karena pengajar masih memiliki bimbingan berjalan.',
-        ]);
-    }
-
-    $pengajar->keahlian()->detach($keahlian->id_keahlian);
-
-    return back()->with('success', 'Tautan keahlian berhasil dilepas.');
-}
 
     public function destroy(KeahlianPengajar $keahlian)
     {
