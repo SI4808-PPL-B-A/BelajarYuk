@@ -315,6 +315,7 @@
         <div class="nb-form-group" id="grupBerkas" style="display:none;">
           <label for="kumpulBerkas">Unggah Berkas Jawaban (PDF, Word, Excel, PPT, Gambar, ZIP)</label>
           <input type="file" id="kumpulBerkas" name="berkas" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.zip">
+          <small style="display:block; font-size:11px; color:#52525b; margin-top:4px;">Ukuran maksimal berkas 10 MB. Pastikan nama file jelas sebelum dikirim.</small>
           <div id="infoBerkasLama" style="font-size:12px; color:#52525b; margin-top:4px;"></div>
         </div>
 
