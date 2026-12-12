@@ -297,4 +297,74 @@ class Pbi17PercakapanPribadiTest extends TestCase
             'id_percakapan' => $percakapan->id_percakapan,
         ]);
     }
+
+    public function test_lawan_bicara_tidak_dapat_mengubah_pesan_milik_pengirim_lain(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+        $pengajarUser = Pengguna::findOrFail($pengajar->id_pengguna);
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $pesan = PesanPribadi::create([
+            'id_percakapan' => $percakapan->id_percakapan,
+            'id_pengguna_pengirim' => $siswaUser->id_pengguna,
+            'isi' => 'Pesan asli dari siswa.',
+            'waktu_kirim' => now(),
+        ]);
+
+        $this->actingAs($pengajarUser)
+            ->patch("/percakapan/{$percakapan->id_percakapan}/anak/{$pesan->id_pesan}", [
+                'isi' => 'Diubah paksa oleh lawan bicara.',
+            ])
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('pesan_pribadi', [
+            'id_pesan' => $pesan->id_pesan,
+            'isi' => 'Pesan asli dari siswa.',
+        ]);
+    }
+
+    public function test_pembaruan_pesan_tidak_dapat_mengubah_field_sistem_pengirim_dan_dibaca_pada(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+        $pengajarUser = Pengguna::findOrFail($pengajar->id_pengguna);
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $pesan = PesanPribadi::create([
+            'id_percakapan' => $percakapan->id_percakapan,
+            'id_pengguna_pengirim' => $siswaUser->id_pengguna,
+            'isi' => 'Pesan awal siswa.',
+            'waktu_kirim' => now(),
+            'dibaca_pada' => null,
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->patch("/percakapan/{$percakapan->id_percakapan}/anak/{$pesan->id_pesan}", [
+                'isi' => 'Pesan setelah diperbarui.',
+                'id_pengguna_pengirim' => $pengajarUser->id_pengguna,
+                'dibaca_pada' => now()->toDateTimeString(),
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $pesan->refresh();
+        $this->assertSame('Pesan setelah diperbarui.', $pesan->isi);
+        $this->assertSame((int) $siswaUser->id_pengguna, (int) $pesan->id_pengguna_pengirim);
+        $this->assertNull($pesan->dibaca_pada);
+    }
 }
