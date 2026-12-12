@@ -135,6 +135,12 @@
                                     <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
                                 </span>
                             </a>
+                            <a href="{{ route('admin.testimoni.index') }}" data-menu-teks="moderasi testimoni umpan balik rating ba-16 pbi-21 zacky dhaffary" class="menu-item {{ request()->routeIs('admin.testimoni.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Moderasi Testimoni</b>
+                                    <small class="menu-item-pic">PBI-21 (BA-16) · Zacky Dhaffary</small>
+                                </span>
+                            </a>
                             <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Presensi Kehadiran</b>
@@ -172,6 +178,12 @@
                                     <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
                                 </span>
                             </a>
+                            <a href="{{ route('pengajar.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan pengajar ba-16 pbi-21 zacky dhaffary" class="menu-item {{ request()->routeIs('pengajar.testimoni.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Testimoni &amp; Ulasan</b>
+                                    <small class="menu-item-pic">PBI-21 (BA-16) · Zacky Dhaffary</small>
+                                </span>
+                            </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Forum Kelas</b>
@@ -189,6 +201,12 @@
                                 <span class="menu-label">
                                     <b>Pengumuman</b>
                                     <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('siswa.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan siswa ba-16 pbi-21 zacky dhaffary" class="menu-item {{ request()->routeIs('siswa.testimoni.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Testimoni &amp; Ulasan</b>
+                                    <small class="menu-item-pic">PBI-21 (BA-16) · Zacky Dhaffary</small>
                                 </span>
                             </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
