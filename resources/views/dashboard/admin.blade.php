@@ -42,6 +42,14 @@
         Kelola Siswa &amp; Pengajar (PBI-01, 02) &rarr;
       </a>
     </div>
+    <div class="bg-white border-thick rounded-brutal p-6 shadow-[3px_3px_0px_#111]">
+      <div class="text-xs font-bold uppercase text-gray-500 tracking-wider">Bidang Keahlian Pengajar</div>
+      <div class="text-3xl font-black mt-2">{{ \App\Models\KeahlianPengajar::count() }}</div>
+      <div class="text-xs text-gray-600 mt-1">Bidang keahlian yang terdaftar</div>
+      <a href="{{ route('admin.keahlian.index') }}" class="inline-block mt-4 text-xs font-bold underline hover:text-blue-600">
+        Kelola Keahlian Pengajar (PBI-03) &rarr;
+      </a>
+    </div>
 
     <div class="bg-white border-thick rounded-brutal p-6 shadow-[3px_3px_0px_#111]">
       <div class="text-xs font-bold uppercase text-gray-500 tracking-wider">Status Sistem</div>
