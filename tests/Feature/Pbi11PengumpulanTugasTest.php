@@ -342,4 +342,40 @@ class Pbi11PengumpulanTugasTest extends TestCase
             'tabel_terdampak' => 'pengumpulan_tugas',
         ]);
     }
+
+    public function test_siswa_dapat_memfilter_pengumpulan_berdasarkan_status_dan_kelas(): void
+    {
+        $tugas8A = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Tugas Filter 8A',
+            'kelas'              => '8A',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'aktif',
+        ]);
+
+        $tugas9B = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Tugas Filter 9B',
+            'kelas'              => '9B',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'ketikan',
+            'status'             => 'aktif',
+        ]);
+
+        $this->actingAs($this->siswaA)->post(route('pengumpulan.store', $tugas8A), [
+            'isi_teks' => 'Sudah dikirim tepat waktu',
+            'aksi'     => 'kirim',
+        ])->assertRedirect();
+
+        $this->actingAs($this->siswaA)->get(route('pengumpulan.index', ['status' => 'tepat_waktu']))
+            ->assertOk()
+            ->assertSee('Tugas Filter 8A')
+            ->assertDontSee('Tugas Filter 9B');
+
+        $this->actingAs($this->siswaA)->get(route('pengumpulan.index', ['status' => 'belum', 'kelas' => '9B']))
+            ->assertOk()
+            ->assertSee('Tugas Filter 9B')
+            ->assertDontSee('Tugas Filter 8A');
+    }
 }
