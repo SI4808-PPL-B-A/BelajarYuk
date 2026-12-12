@@ -253,12 +253,20 @@
     }
   </style>
 </head>
-<body class="app peran-pengajar">
+@php
+  $peranAktif = request()->is('siswa/*') ? 'siswa' : (request()->is('admin/*') ? 'admin' : 'pengajar');
+  $profilPeran = match ($peranAktif) {
+    'siswa' => ['chip' => 'Siswa', 'inisial' => 'S', 'nama' => 'Siswa BelajarYuk', 'email' => 'siswa@belajaryuk.com', 'beranda' => route('siswa.konten.index')],
+    'admin' => ['chip' => 'Admin', 'inisial' => 'A', 'nama' => 'Admin BelajarYuk', 'email' => 'admin@belajaryuk.com', 'beranda' => route('admin.konten.index')],
+    default => ['chip' => 'Pengajar', 'inisial' => 'M', 'nama' => 'Muhammad Manhal S.', 'email' => 'pengajar@belajaryuk.com', 'beranda' => route('pengajar.konten.index')],
+  };
+@endphp
+<body class="app peran-{{ $peranAktif }}">
   {{-- Layout cadangan standalone: dipakai hanya bila layouts.app (di main) belum ada --}}
   <header class="topbar">
     <div class="topbar-kiri">
       <button class="toggle" data-togglesb aria-label="Buka menu">☰</button>
-      <a class="merek" href="{{ route('pengajar.konten.index') }}">
+      <a class="merek" href="{{ $profilPeran['beranda'] }}">
         <span class="merek-logo-box">BY</span>
         <span class="merek-teks"><b>Belajar</b><i>Yuk</i></span>
       </a>
@@ -272,11 +280,11 @@
         </svg>
       </span>
       <div class="akun-box">
-        <span class="avatar-inisial">M</span>
-        <span class="peran-chip">Pengajar</span>
+        <span class="avatar-inisial">{{ $profilPeran['inisial'] }}</span>
+        <span class="peran-chip">{{ $profilPeran['chip'] }}</span>
         <span class="peran-akun">
-          <strong>Muhammad Manhal S.</strong>
-          <small>pengajar@belajaryuk.com</small>
+          <strong>{{ $profilPeran['nama'] }}</strong>
+          <small>{{ $profilPeran['email'] }}</small>
         </span>
       </div>
     </div>
@@ -291,35 +299,37 @@
       <p id="sidebar-cari-kosong" class="sidebar-kosong" style="display:none;">Menu tidak ditemukan.</p>
 
       <nav id="sidebar-nav">
-        <a class="tautan-beranda" href="{{ route('pengajar.konten.index') }}" data-menu-teks="beranda pengajar">
-          Beranda <span class="poV">Pengajar</span>
+        <a class="tautan-beranda" href="{{ $profilPeran['beranda'] }}" data-menu-teks="beranda {{ $peranAktif }}">
+          Beranda <span class="poV">{{ $profilPeran['chip'] }}</span>
         </a>
 
         <details class="menu-grup menu-drilldown" open>
           <summary class="menu-grup-kepala">
             <span class="menu-grup-info">
               <span class="menu-grup-judul">Konten Pembelajaran</span>
-              <small class="menu-grup-meta">PBI-08, PBI-07 &amp; PBI-09 · Muhammad Manhal Syariffudin</small>
+              <small class="menu-grup-meta">PBI-08{{ $peranAktif === 'pengajar' ? ', PBI-07 & PBI-09' : ' & PBI-07' }} · Muhammad Manhal Syariffudin</small>
             </span>
             <span class="menu-grup-panah" aria-hidden="true">▾</span>
           </summary>
           <div class="menu-grup-isi">
-            <a href="{{ route('pengajar.konten.index') }}"
+            <a href="{{ $profilPeran['beranda'] }}"
                data-menu-teks="pbi-08 pbi-07 bab topik materi belajar konten pembelajaran muhammad manhal syariffudin"
-               class="menu-item {{ request()->routeIs('pengajar.konten.*') ? 'aktif' : '' }}">
+               class="menu-item {{ request()->routeIs($peranAktif . '.konten.*') ? 'aktif' : '' }}">
               <span class="menu-label">
                 <b>PBI-08 &amp; PBI-07 · Bab, Topik &amp; Materi</b>
                 <small class="menu-item-pic">PIC: Muhammad Manhal Syariffudin</small>
               </span>
             </a>
-            <a href="{{ route('pengajar.soal.index') }}"
-               data-menu-teks="pbi-09 bank soal kunci jawaban pilihan ganda esai muhammad manhal syariffudin"
-               class="menu-item {{ request()->routeIs('pengajar.soal.*') ? 'aktif' : '' }}">
-              <span class="menu-label">
-                <b>PBI-09 · Bank Soal &amp; Kunci Jawaban</b>
-                <small class="menu-item-pic">PIC: Muhammad Manhal Syariffudin</small>
-              </span>
-            </a>
+            @if($peranAktif === 'pengajar')
+              <a href="{{ route('pengajar.soal.index') }}"
+                 data-menu-teks="pbi-09 bank soal kunci jawaban pilihan ganda esai muhammad manhal syariffudin"
+                 class="menu-item {{ request()->routeIs('pengajar.soal.*') ? 'aktif' : '' }}">
+                <span class="menu-label">
+                  <b>PBI-09 · Bank Soal &amp; Kunci Jawaban</b>
+                  <small class="menu-item-pic">PIC: Muhammad Manhal Syariffudin</small>
+                </span>
+              </a>
+            @endif
           </div>
         </details>
 
