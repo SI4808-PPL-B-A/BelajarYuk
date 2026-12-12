@@ -471,6 +471,9 @@ class ResourceController extends Controller
     {
         $res = $this->res($request);
         abort_unless($this->canManage($res), 403);
+        if (($res['slug'] ?? '') === 'percakapan') {
+            abort_unless((auth()->user()?->peran ?? auth()->user()?->role) === 'siswa', 403);
+        }
 
         return view('resource.form', [
             'res' => $res,
@@ -485,6 +488,9 @@ class ResourceController extends Controller
     {
         $res = $this->res($request);
         abort_unless($this->canManage($res), 403);
+        if (($res['slug'] ?? '') === 'percakapan') {
+            abort_unless((auth()->user()?->peran ?? auth()->user()?->role) === 'siswa', 403);
+        }
 
         $data = $request->validate($this->rules($res), [], $this->labels($res));
         $data = $this->prepare($res, $request, $data);
@@ -853,6 +859,9 @@ class ResourceController extends Controller
         abort_unless($c && ! ($c['readonly'] ?? false), 403);
         abort_unless($this->canManage($res), 403);
         $row = $this->item($res, $id);
+        if (($res['slug'] ?? '') === 'percakapan' && ($row->status ?? '') === 'tertutup') {
+            abort(403, 'Percakapan sudah tertutup.');
+        }
 
         $fields = collect($c['fields'] ?? [])->keyBy('name');
         $aturan = $fields->map(fn ($f) => array_values(array_filter(explode('|', $f['rules'] ?? 'nullable'))))->all();
@@ -874,7 +883,7 @@ class ResourceController extends Controller
         $data[$c['fk']] = $row->{$this->pk($res)};
 
         foreach (['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'] as $kolom) {
-            if (Schema::hasColumn($tbl, $kolom) && empty($data[$kolom])) {
+            if (Schema::hasColumn($tbl, $kolom) && ($kolom === 'id_pengguna_pengirim' || empty($data[$kolom]))) {
                 $data[$kolom] = auth()->id();
             }
         }
@@ -899,6 +908,9 @@ class ResourceController extends Controller
         $row = $this->item($res, $id);
 
         $anak = ($c['model'])::where($c['fk'], $row->{$this->pk($res)})->findOrFail($childId);
+        if (($res['slug'] ?? null) === 'percakapan') {
+            abort_unless((int) $anak->id_pengguna_pengirim === (int) auth()->id(), 403, 'Anda hanya dapat mengubah pesan milik sendiri.');
+        }
         $fields = collect($c['fields'] ?? [])->keyBy('name');
         $dikirim = $request->except(['_token', '_method']);
         $data = array_intersect_key($request->only($fields->keys()->all()), $dikirim);
@@ -910,6 +922,9 @@ class ResourceController extends Controller
             if (in_array(($f['type'] ?? ''), ['source', 'choice'], true) && ! array_key_exists($n, $data)) {
                 unset($data[$n]);
             }
+        }
+        if (($res['slug'] ?? null) === 'percakapan') {
+            unset($data['id_pengguna_pengirim'], $data['dibaca_pada']);
         }
         if (array_key_exists('dibaca_pada', $data) && ! $data['dibaca_pada']) {
             $data['dibaca_pada'] = now();
