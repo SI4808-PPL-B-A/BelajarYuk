@@ -166,6 +166,28 @@ class SoalController extends Controller
         ]);
     }
 
+    /**
+     * Halaman cetak lembar soal (tanpa kunci jawaban dan pembahasan).
+     * Dipakai pengajar untuk mencetak atau menyimpan PDF melalui dialog cetak browser.
+     */
+    public function cetakBank(BankSoal $bankSoal)
+    {
+        $daftarSoal = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)
+            ->where('status', 'aktif')
+            ->orderBy('id_soal')
+            ->get();
+
+        $mapel = $this->daftarMapel()->firstWhere('id_mapel', $bankSoal->id_mapel);
+
+        return view('pengajar.konten.soal.cetak', [
+            'bankSoal' => $bankSoal,
+            'namaMapel' => $mapel->nama ?? ('Mapel #' . $bankSoal->id_mapel),
+            'tingkatKesulitan' => self::TINGKAT_KESULITAN,
+            'daftarSoal' => $daftarSoal,
+            'totalBobot' => (int) $daftarSoal->sum('bobot'),
+        ]);
+    }
+
     public function storeSoal(Request $request, BankSoal $bankSoal)
     {
         $data = $this->validasiSoalManual($request);

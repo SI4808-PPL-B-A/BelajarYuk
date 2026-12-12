@@ -118,12 +118,13 @@
           <table class="pbi-table">
             <thead>
               <tr>
-                <th style="width: 30%;">Nama Bank Soal</th>
-                <th style="width: 18%;">Mata Pelajaran</th>
-                <th style="width: 12%;">Jenjang</th>
-                <th style="width: 14%;">Kesulitan</th>
-                <th style="width: 10%;">Soal</th>
+                <th style="width: 26%;">Nama Bank Soal</th>
+                <th style="width: 16%;">Mata Pelajaran</th>
+                <th style="width: 10%;">Jenjang</th>
+                <th style="width: 12%;">Kesulitan</th>
+                <th style="width: 8%;">Soal</th>
                 <th style="width: 16%;">Aksi</th>
+                <th style="width: 12%;">Cetak</th>
               </tr>
             </thead>
             <tbody>
@@ -176,10 +177,13 @@
                       </form>
                     </div>
                   </td>
+                  <td>
+                    <a href="{{ route('pengajar.soal.bank.cetak', $bank) }}" target="_blank" rel="noopener" class="action-link">Cetak</a>
+                  </td>
                 </tr>
               @empty
                 <tr>
-                  <td colspan="6" style="text-align:center; color:#71717a; padding:28px;">
+                  <td colspan="7" style="text-align:center; color:#71717a; padding:28px;">
                     Belum ada bank soal. Klik tombol <strong>+ Buat Bank Soal</strong> untuk membuat bank soal baru.
                   </td>
                 </tr>
