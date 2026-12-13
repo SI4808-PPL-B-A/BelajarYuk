@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PenggunaController extends Controller
@@ -27,16 +28,58 @@ class PenggunaController extends Controller
         ));
     }
 
+    public function showSiswa($id): View
+    {
+        $siswa = Siswa::with(['pengguna', 'jenjang'])
+            ->findOrFail($id);
+
+        $jenjangList = JenjangPendidikan::orderBy('urutan')->get();
+
+        return view('admin.pengguna.show-siswa', compact(
+            'siswa',
+            'jenjangList'
+        ));
+    }
+
     public function storeSiswa(Request $request)
     {
         $validated = $request->validate([
-            'nama'          => ['required', 'string', 'max:150'],
-            'email'         => ['required', 'email', 'max:150', 'unique:users,email'],
-            'password'      => ['required', 'string', 'min:6'],
-            'nis'           => ['required', 'string', 'max:20', 'unique:siswa,nis'],
-            'id_jenjang'    => ['nullable', 'exists:jenjang_pendidikan,id_jenjang'],
-            'tanggal_lahir' => ['nullable', 'date'],
-            'alamat'        => ['nullable', 'string', 'max:255'],
+            'nama' => [
+                'required',
+                'string',
+                'max:150',
+            ],
+            'email' => [
+                'required',
+                'email',
+                'max:150',
+                'unique:users,email',
+                'unique:pengguna,email',
+            ],
+            'password' => [
+                'required',
+                'string',
+                'min:6',
+            ],
+            'nis' => [
+                'required',
+                'string',
+                'max:20',
+                'unique:siswa,nis',
+            ],
+            'id_jenjang' => [
+                'nullable',
+                'exists:jenjang_pendidikan,id_jenjang',
+            ],
+            'tanggal_lahir' => [
+                'nullable',
+                'date',
+            ],
+            'alamat' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -58,7 +101,194 @@ class PenggunaController extends Controller
             );
         });
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Data siswa berhasil ditambahkan.');
+        return redirect()->route('admin.pengguna.index')
+            ->with('success', 'Data siswa berhasil ditambahkan.');
+    }
+
+    public function updateSiswa(Request $request, $id)
+    {
+        $siswa = Siswa::with('pengguna')->findOrFail($id);
+        $pengguna = $siswa->pengguna;
+
+        abort_unless($pengguna, 404);
+
+        $user = User::where('email', $pengguna->email)
+            ->where('role', 'siswa')
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            'nama' => [
+                'required',
+                'string',
+                'max:150',
+            ],
+            'email' => [
+                'required',
+                'email',
+                'max:150',
+                Rule::unique('users', 'email')
+                    ->ignore($user->id),
+                Rule::unique('pengguna', 'email')
+                    ->ignore($pengguna->id_pengguna, 'id_pengguna'),
+            ],
+            'nis' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('siswa', 'nis')
+                    ->ignore($siswa->id_siswa, 'id_siswa'),
+            ],
+            'id_jenjang' => [
+                'nullable',
+                'exists:jenjang_pendidikan,id_jenjang',
+            ],
+            'tanggal_lahir' => [
+                'nullable',
+                'date',
+            ],
+            'alamat' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+        ]);
+
+        DB::transaction(function () use (
+            $validated,
+            $siswa,
+            $pengguna,
+            $user
+        ) {
+            $user->update([
+                'name'  => $validated['nama'],
+                'email' => $validated['email'],
+            ]);
+
+            $pengguna->update([
+                'nama'  => $validated['nama'],
+                'email' => $validated['email'],
+            ]);
+
+            $siswa->update([
+                'nis'           => $validated['nis'],
+                'id_jenjang'    => $validated['id_jenjang'] ?? null,
+                'tanggal_lahir' => $validated['tanggal_lahir'] ?? null,
+                'alamat'        => $validated['alamat'] ?? null,
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.pengguna.siswa.show', $siswa->id_siswa)
+            ->with('success', 'Data siswa berhasil diperbarui.');
+    }
+
+    public function patchSiswa(Request $request, $id)
+    {
+        $siswa = Siswa::with('pengguna')->findOrFail($id);
+        $pengguna = $siswa->pengguna;
+
+        abort_unless($pengguna, 404);
+
+        $user = User::where('email', $pengguna->email)
+            ->where('role', 'siswa')
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            'nama' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:150',
+            ],
+            'email' => [
+                'sometimes',
+                'required',
+                'email',
+                'max:150',
+                Rule::unique('users', 'email')
+                    ->ignore($user->id),
+                Rule::unique('pengguna', 'email')
+                    ->ignore($pengguna->id_pengguna, 'id_pengguna'),
+            ],
+            'nis' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('siswa', 'nis')
+                    ->ignore($siswa->id_siswa, 'id_siswa'),
+            ],
+            'id_jenjang' => [
+                'sometimes',
+                'nullable',
+                'exists:jenjang_pendidikan,id_jenjang',
+            ],
+            'tanggal_lahir' => [
+                'sometimes',
+                'nullable',
+                'date',
+            ],
+            'alamat' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'max:255',
+            ],
+        ]);
+
+        if (empty($validated)) {
+            return back()->withErrors([
+                'data' => 'Minimal satu kolom harus diperbarui.',
+            ]);
+        }
+
+        DB::transaction(function () use (
+            $validated,
+            $siswa,
+            $pengguna,
+            $user
+        ) {
+            $userData = [];
+            $penggunaData = [];
+            $siswaData = [];
+
+            if (array_key_exists('nama', $validated)) {
+                $userData['name'] = $validated['nama'];
+                $penggunaData['nama'] = $validated['nama'];
+            }
+
+            if (array_key_exists('email', $validated)) {
+                $userData['email'] = $validated['email'];
+                $penggunaData['email'] = $validated['email'];
+            }
+
+            foreach ([
+                'nis',
+                'id_jenjang',
+                'tanggal_lahir',
+                'alamat',
+            ] as $field) {
+                if (array_key_exists($field, $validated)) {
+                    $siswaData[$field] = $validated[$field];
+                }
+            }
+
+            if (!empty($userData)) {
+                $user->update($userData);
+            }
+
+            if (!empty($penggunaData)) {
+                $pengguna->update($penggunaData);
+            }
+
+            if (!empty($siswaData)) {
+                $siswa->update($siswaData);
+            }
+        });
+
+        return redirect()
+            ->route('admin.pengguna.siswa.show', $siswa->id_siswa)
+            ->with('success', 'Sebagian data siswa berhasil diperbarui.');
     }
 
     public function storePengajar(Request $request)
@@ -90,24 +320,30 @@ class PenggunaController extends Controller
             );
         });
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Profil pengajar berhasil ditambahkan.');
+        return redirect()->route('admin.pengguna.index')
+            ->with('success', 'Profil pengajar berhasil ditambahkan.');
     }
 
     public function destroySiswa($id)
     {
-        $siswa = Siswa::findOrFail($id);
-        $idPengguna = $siswa->id_pengguna;
-        $siswa->delete();
+        $siswa = Siswa::with('pengguna')->findOrFail($id);
+        $pengguna = $siswa->pengguna;
 
-        if ($idPengguna) {
-            $pengguna = Pengguna::find($idPengguna);
-            if ($pengguna) {
-                User::where('email', $pengguna->email)->delete();
-                $pengguna->delete();
-            }
-        }
+        abort_unless($pengguna, 404);
+        abort_unless($pengguna->peran === 'siswa', 403);
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Data siswa berhasil dihapus.');
+        DB::transaction(function () use ($siswa, $pengguna) {
+            $siswa->delete();
+
+            User::where('email', $pengguna->email)
+                ->where('role', 'siswa')
+                ->delete();
+
+            $pengguna->delete();
+        });
+
+        return redirect()->route('admin.pengguna.index')
+            ->with('success', 'Data siswa berhasil dihapus.');
     }
 
     public function destroyPengajar($id)
@@ -118,12 +354,14 @@ class PenggunaController extends Controller
 
         if ($idPengguna) {
             $pengguna = Pengguna::find($idPengguna);
+
             if ($pengguna) {
                 User::where('email', $pengguna->email)->delete();
                 $pengguna->delete();
             }
         }
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Data pengajar berhasil dihapus.');
+        return redirect()->route('admin.pengguna.index')
+            ->with('success', 'Data pengajar berhasil dihapus.');
     }
 }
