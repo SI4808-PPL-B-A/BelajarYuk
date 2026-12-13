@@ -297,7 +297,7 @@ class PenggunaController extends Controller
             'nama'                => ['required', 'string', 'max:150'],
             'email'               => ['required', 'email', 'max:150', 'unique:users,email'],
             'password'            => ['required', 'string', 'min:6'],
-            'nidn'                => ['required', 'string', 'max:20', 'unique:pengajar,nidn'],
+            'nidn'                => ['required', 'digits:12', 'unique:pengajar,nidn'],
             'pendidikan_terakhir' => ['nullable', 'string', 'max:100'],
             'biografi'            => ['nullable', 'string', 'max:500'],
         ]);
@@ -349,17 +349,43 @@ class PenggunaController extends Controller
     public function destroyPengajar($id)
     {
         $pengajar = Pengajar::findOrFail($id);
-        $idPengguna = $pengajar->id_pengguna;
-        $pengajar->delete();
 
-        if ($idPengguna) {
-            $pengguna = Pengguna::find($idPengguna);
+        // BA-11: Mencegah penghapusan pengajar dengan kelas aktif
+        $memilikiKelasAktif = DB::table('kelas')
+            ->where('id_pengajar', $pengajar->id_pengajar)
+            ->where('status_aktif', true)
+            ->exists();
 
-            if ($pengguna) {
-                User::where('email', $pengguna->email)->delete();
-                $pengguna->delete();
-            }
+        if ($memilikiKelasAktif) {
+            return redirect()->route('admin.pengguna.index')
+                ->with('error', 'Penghapusan ditolak. Pengajar masih mengelola kelas aktif.');
         }
+
+        // Melindungi riwayat kelas nonaktif
+        $memilikiRiwayatKelas = DB::table('kelas')
+            ->where('id_pengajar', $pengajar->id_pengajar)
+            ->exists();
+
+        if ($memilikiRiwayatKelas) {
+            return redirect()->route('admin.pengguna.index')
+                ->with('error', 'Penghapusan ditolak. Pengajar masih memiliki riwayat kelas.');
+        }
+
+        // Menghapus profil dan akun dalam satu transaksi
+        DB::transaction(function () use ($pengajar) {
+            $idPengguna = $pengajar->id_pengguna;
+
+            $pengajar->delete();
+
+            if ($idPengguna) {
+                $pengguna = Pengguna::find($idPengguna);
+
+                if ($pengguna) {
+                    User::where('email', $pengguna->email)->delete();
+                    $pengguna->delete();
+                }
+            }
+        });
 
         return redirect()->route('admin.pengguna.index')
             ->with('success', 'Data pengajar berhasil dihapus.');
