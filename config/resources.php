@@ -17,6 +17,10 @@ return [
         'label' => 'Data Siswa', 'satu' => 'Siswa',
         'manage' => ['admin'], 'read' => ['admin', 'pengajar'], 'own' => null,
         'columns' => ['nis', 'pengguna.nama', 'jenjang.nama', 'alamat'],
+        'column_labels' => [
+            'pengguna.nama' => 'Nama Siswa',
+            'jenjang.nama' => 'Jenjang Pendidikan',
+        ],
         'fields' => [
             ['name' => 'id_pengguna', 'label' => 'Akun pengguna', 'type' => 'source', 'source' => App\Models\Pengguna::class, 'label_col' => 'nama', 'saring' => ['peran' => 'siswa'], 'rules' => 'required', 'hint' => 'Hanya akun berperan siswa'],
             ['name' => 'nis', 'label' => 'NIS', 'type' => 'text', 'rules' => 'required|digits:10|unique:siswa,nis', 'hint' => '10 digit angka'],

@@ -424,4 +424,34 @@ class ManajemenDataSiswaTest extends TestCase
 
         $response->assertForbidden();
     }
+
+    // TEST 15 - REGRESSION: Label kolom tabel data siswa
+
+    public function test_daftar_siswa_menampilkan_label_kolom_yang_jelas(): void
+    {
+        $siswa = $this->buatSiswa();
+
+        $response = $this->actingAs($this->admin)
+            ->get('/siswa');
+
+        $response->assertOk();
+
+        $response->assertSee(
+            '<th>Nama Siswa</th>',
+            false
+        );
+
+        $response->assertSee(
+            '<th>Jenjang Pendidikan</th>',
+            false
+        );
+
+        $response->assertDontSee(
+            '<th>Nama</th>',
+            false
+        );
+
+        $response->assertSee($siswa->nis);
+        $response->assertSee($siswa->pengguna->nama);
+    }
 }
