@@ -15,6 +15,7 @@ use App\Http\Controllers\MataPelajaranController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\BimbinganController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\TugasController;
 use App\Models\Tugas;
@@ -267,7 +268,18 @@ Route::middleware('auth')->group(function () {
     // ---------------------------------------------------------
     // Seluruh Modul PBI lainnya lewat ResourceController (PBI-01..21 + INF-03)
     // ---------------------------------------------------------
-    $skipSlugs = ['jenjang', 'mapel', 'kelas', 'tugas'];
+    // ---------------------------------------------------------
+    // PBI-18: Penjadwalan Bimbingan dan Konsultasi (BA-29)
+    // ---------------------------------------------------------
+    Route::get('/bimbingan', [BimbinganController::class, 'index'])->name('bimbingan.index');
+    Route::post('/bimbingan/slot', [BimbinganController::class, 'storeSlot'])->name('bimbingan.slot.store');
+    Route::patch('/bimbingan/slot/{slot}/tutup', [BimbinganController::class, 'toggleSlot'])->name('bimbingan.slot.toggle');
+    Route::delete('/bimbingan/slot/{slot}', [BimbinganController::class, 'destroySlot'])->name('bimbingan.slot.destroy');
+    Route::post('/bimbingan', [BimbinganController::class, 'store'])->name('bimbingan.store');
+    Route::patch('/bimbingan/{bimbingan}/status', [BimbinganController::class, 'updateStatus'])->name('bimbingan.status');
+    Route::delete('/bimbingan/{bimbingan}', [BimbinganController::class, 'destroy'])->name('bimbingan.destroy');
+
+    $skipSlugs = ['jenjang', 'mapel', 'kelas', 'tugas', 'bimbingan'];
     foreach (config('resources') as $kunci => $r) {
         $s = $r['slug'];
         if (in_array($s, $skipSlugs, true)) {

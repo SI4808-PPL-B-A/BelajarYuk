@@ -84,7 +84,7 @@
                 'Konten Pembelajaran' => ['cakupan' => 'PBI-08 & PBI-07 (Bab ➔ Topik ➔ Materi)', 'pic' => 'Muhammad Manhal Syariffudin'],
                 'Penugasan dan Evaluasi' => ['cakupan' => 'PBI-10', 'pic' => 'Bayu Samudera'],
                 'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-14', 'pic' => 'Hans Dhika Slamet'],
-                'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
+                'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16 s/d PBI-18', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
                 'Informasi Publik' => ['cakupan' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary'],
             ];
         @endphp

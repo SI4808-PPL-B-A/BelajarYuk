@@ -1,0 +1,295 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Pengajar;
+use App\Models\Pengguna;
+use App\Models\PermintaanBimbingan;
+use App\Models\Siswa;
+use App\Models\SlotBimbingan;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class Pbi18PenjadwalanBimbinganTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
+
+    private function buatPenggunaDanSiswaTambahan(string $email): Siswa
+    {
+        $contohSiswa = Siswa::with('pengguna')->firstOrFail();
+        $contohPengguna = $contohSiswa->pengguna;
+
+        $penggunaBaru = $contohPengguna->replicate();
+        $penggunaBaru->nama = 'Siswa Uji ' . substr(md5($email), 0, 5);
+        $penggunaBaru->email = $email;
+        $penggunaBaru->save();
+
+        $siswaBaru = $contohSiswa->replicate();
+        $siswaBaru->id_pengguna = $penggunaBaru->id_pengguna;
+        if (isset($siswaBaru->nis)) {
+            $siswaBaru->nis = '99' . random_int(100000, 999999);
+        }
+        $siswaBaru->save();
+
+        return $siswaBaru->fresh('pengguna');
+    }
+
+    private function buatPenggunaDanPengajarTambahan(string $email): Pengajar
+    {
+        $contohPengajar = Pengajar::with('pengguna')->firstOrFail();
+        $contohPengguna = $contohPengajar->pengguna;
+
+        $penggunaBaru = $contohPengguna->replicate();
+        $penggunaBaru->nama = 'Pengajar Uji ' . substr(md5($email), 0, 5);
+        $penggunaBaru->email = $email;
+        $penggunaBaru->save();
+
+        $pengajarBaru = $contohPengajar->replicate();
+        $pengajarBaru->id_pengguna = $penggunaBaru->id_pengguna;
+        if (isset($pengajarBaru->nidn)) {
+            $pengajarBaru->nidn = '88' . random_int(1000000000, 9999999999);
+        }
+        $pengajarBaru->save();
+
+        return $pengajarBaru->fresh('pengguna');
+    }
+
+    public function test_pengajar_dapat_membuka_slot_bimbingan_baru(): void
+    {
+        $pengajar = Pengajar::with('pengguna')->firstOrFail();
+
+        $res = $this->actingAs($pengajar->pengguna)
+            ->post(route('bimbingan.slot.store'), [
+                'slot_waktu' => '2026-12-20 10:00:00',
+                'topik' => 'Konsultasi Persiapan Ujian',
+                'kuota' => 2,
+            ]);
+
+        $res->assertRedirect(route('bimbingan.index'));
+        $this->assertDatabaseHas('slot_bimbingan', [
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Konsultasi Persiapan Ujian',
+            'kuota' => 2,
+            'status' => 'terbuka',
+        ]);
+    }
+
+    public function test_siswa_tidak_dapat_membuka_slot_bimbingan(): void
+    {
+        $siswa = Siswa::with('pengguna')->firstOrFail();
+
+        $this->actingAs($siswa->pengguna)
+            ->post(route('bimbingan.slot.store'), [
+                'slot_waktu' => '2026-12-21 09:00:00',
+                'topik' => 'Slot Ilegal',
+                'kuota' => 1,
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_siswa_dapat_mengajukan_bimbingan_pada_slot_tersedia_dan_sistem_menyimpan_permintaan(): void
+    {
+        $pengajar = Pengajar::with('pengguna')->firstOrFail();
+        $siswa = Siswa::with('pengguna')->firstOrFail();
+
+        $slot = SlotBimbingan::create([
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Konsultasi Fisika',
+            'slot_waktu' => '2026-12-22 13:00:00',
+            'kuota' => 1,
+            'status' => 'terbuka',
+            'dibuat_pada' => now(),
+        ]);
+
+        $res = $this->actingAs($siswa->pengguna)
+            ->post(route('bimbingan.store'), [
+                'id_slot' => $slot->id_slot,
+                'topik' => 'Bahas Soal Kinematika',
+                'catatan_siswa' => 'Kesulitan di nomor 4',
+            ]);
+
+        $res->assertRedirect(route('bimbingan.index'));
+        $this->assertDatabaseHas('permintaan_bimbingan', [
+            'id_slot' => $slot->id_slot,
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Bahas Soal Kinematika',
+            'status' => 'menunggu',
+        ]);
+        $this->assertSame('penuh', $slot->fresh()->status);
+    }
+
+    public function test_sistem_mencegah_pemesanan_pada_slot_yang_sudah_terisi(): void
+    {
+        $pengajar = Pengajar::with('pengguna')->firstOrFail();
+        $siswa1 = Siswa::with('pengguna')->firstOrFail();
+        $siswa2 = $this->buatPenggunaDanSiswaTambahan('siswa2.bimbingan@test.local');
+
+        $slot = SlotBimbingan::create([
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Slot Kuota 1',
+            'slot_waktu' => '2026-12-23 14:00:00',
+            'kuota' => 1,
+            'status' => 'terbuka',
+            'dibuat_pada' => now(),
+        ]);
+
+        $this->actingAs($siswa1->pengguna)
+            ->post(route('bimbingan.store'), [
+                'id_slot' => $slot->id_slot,
+                'topik' => 'Booking Pertama',
+            ])
+            ->assertRedirect(route('bimbingan.index'));
+
+        $this->actingAs($siswa2->pengguna)
+            ->post(route('bimbingan.store'), [
+                'id_slot' => $slot->id_slot,
+                'topik' => 'Booking Kedua Harus Ditolak',
+            ])
+            ->assertSessionHasErrors('id_slot');
+
+        $this->assertDatabaseMissing('permintaan_bimbingan', [
+            'id_slot' => $slot->id_slot,
+            'id_siswa' => $siswa2->id_siswa,
+        ]);
+    }
+
+    public function test_pengajar_dapat_menerima_permintaan_dan_siswa_dapat_melihat_statusnya(): void
+    {
+        $pengajar = Pengajar::with('pengguna')->firstOrFail();
+        $siswa = Siswa::with('pengguna')->firstOrFail();
+
+        $slot = SlotBimbingan::create([
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Konsultasi Kimia',
+            'slot_waktu' => '2026-12-24 10:00:00',
+            'kuota' => 1,
+            'status' => 'penuh',
+            'dibuat_pada' => now(),
+        ]);
+
+        $permintaan = PermintaanBimbingan::create([
+            'id_slot' => $slot->id_slot,
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Stoikiometri',
+            'slot_waktu' => $slot->slot_waktu,
+            'status' => 'menunggu',
+        ]);
+
+        $this->actingAs($pengajar->pengguna)
+            ->patch(route('bimbingan.status', $permintaan), [
+                'status' => 'disetujui',
+                'catatan_pengajar' => 'Siapkan buku latihan ya.',
+            ])
+            ->assertRedirect(route('bimbingan.index'));
+
+        $this->assertDatabaseHas('permintaan_bimbingan', [
+            'id_bimbingan' => $permintaan->id_bimbingan,
+            'status' => 'disetujui',
+            'catatan_pengajar' => 'Siapkan buku latihan ya.',
+        ]);
+
+        $this->actingAs($siswa->pengguna)
+            ->get(route('bimbingan.index'))
+            ->assertOk()
+            ->assertSee('Stoikiometri')
+            ->assertSee('disetujui')
+            ->assertSee('Siapkan buku latihan ya.');
+    }
+
+    public function test_pengajar_menolak_permintaan_membuka_kembali_slot_yang_penuh(): void
+    {
+        $pengajar = Pengajar::with('pengguna')->firstOrFail();
+        $siswa = Siswa::with('pengguna')->firstOrFail();
+
+        $slot = SlotBimbingan::create([
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Konsultasi Biologi',
+            'slot_waktu' => '2026-12-25 11:00:00',
+            'kuota' => 1,
+            'status' => 'penuh',
+            'dibuat_pada' => now(),
+        ]);
+
+        $permintaan = PermintaanBimbingan::create([
+            'id_slot' => $slot->id_slot,
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Genetika',
+            'slot_waktu' => $slot->slot_waktu,
+            'status' => 'menunggu',
+        ]);
+
+        $this->actingAs($pengajar->pengguna)
+            ->patch(route('bimbingan.status', $permintaan), [
+                'status' => 'ditolak',
+                'catatan_pengajar' => 'Jadwal bentrok rapat.',
+            ])
+            ->assertRedirect(route('bimbingan.index'));
+
+        $this->assertSame('ditolak', $permintaan->fresh()->status);
+        $this->assertSame('terbuka', $slot->fresh()->status);
+    }
+
+    public function test_pengajar_lain_tidak_dapat_memproses_permintaan_bimbingan_milik_pengajar_lain(): void
+    {
+        $pengajar1 = Pengajar::with('pengguna')->firstOrFail();
+        $pengajar2 = $this->buatPenggunaDanPengajarTambahan('pengajar2.bimbingan@test.local');
+        $siswa = Siswa::with('pengguna')->firstOrFail();
+
+        $permintaan = PermintaanBimbingan::create([
+            'id_slot' => null,
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar1->id_pengajar,
+            'topik' => 'Konsultasi Privat',
+            'slot_waktu' => '2026-12-26 15:00:00',
+            'status' => 'menunggu',
+        ]);
+
+        $this->actingAs($pengajar2->pengguna)
+            ->patch(route('bimbingan.status', $permintaan), [
+                'status' => 'disetujui',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_siswa_dapat_membatalkan_permintaan_menunggu_dan_slot_terbuka_kembali(): void
+    {
+        $pengajar = Pengajar::with('pengguna')->firstOrFail();
+        $siswa = Siswa::with('pengguna')->firstOrFail();
+
+        $slot = SlotBimbingan::create([
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Konsultasi Bahasa Inggris',
+            'slot_waktu' => '2026-12-27 16:00:00',
+            'kuota' => 1,
+            'status' => 'penuh',
+            'dibuat_pada' => now(),
+        ]);
+
+        $permintaan = PermintaanBimbingan::create([
+            'id_slot' => $slot->id_slot,
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Grammar Practice',
+            'slot_waktu' => $slot->slot_waktu,
+            'status' => 'menunggu',
+        ]);
+
+        $this->actingAs($siswa->pengguna)
+            ->patch(route('bimbingan.status', $permintaan), [
+                'status' => 'dibatalkan',
+            ])
+            ->assertRedirect(route('bimbingan.index'));
+
+        $this->assertSame('dibatalkan', $permintaan->fresh()->status);
+        $this->assertSame('terbuka', $slot->fresh()->status);
+    }
+}
