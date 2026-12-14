@@ -18,6 +18,8 @@ class MateriController extends Controller
     {
         $materi->load('topik.bab');
         $idMapel = $materi->topik?->bab?->id_mapel;
+        $this->pastikanSiswaBerhakMengaksesMateri($request, $idMapel);
+
         $namaMapel = 'Mapel #' . ($idMapel ?? '-');
 
         if ($idMapel && Schema::hasTable('mata_pelajaran')) {
@@ -47,6 +49,9 @@ class MateriController extends Controller
 
     public function berkas(Request $request, Materi $materi)
     {
+        $materi->loadMissing('topik.bab');
+        $this->pastikanSiswaBerhakMengaksesMateri($request, $materi->topik?->bab?->id_mapel);
+
         abort_unless($materi->tipe === 'pdf' && $materi->path_berkas, 404);
         abort_unless(Storage::disk('public')->exists($materi->path_berkas), 404, 'Berkas PDF tidak ditemukan.');
 
@@ -72,6 +77,20 @@ class MateriController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="' . $namaUnduh . '"',
         ]);
+    }
+
+    private function pastikanSiswaBerhakMengaksesMateri(Request $request, ?int $idMapel): void
+    {
+        if (! $request->is('siswa/*') || ! KontenController::wajibIsolasiKelasSiswa($request)) {
+            return;
+        }
+
+        $mapelDiizinkan = KontenController::mapelDiizinkanUntukSiswa($request);
+        abort_unless(
+            $idMapel !== null && in_array((int) $idMapel, $mapelDiizinkan, true),
+            403,
+            'Anda tidak terdaftar pada kelas mata pelajaran materi ini.'
+        );
     }
 
     private function ekstrakYoutubeEmbed(string $url): ?string
