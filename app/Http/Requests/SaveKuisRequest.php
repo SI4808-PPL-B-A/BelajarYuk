@@ -14,11 +14,16 @@ class SaveKuisRequest extends FormRequest
 
     public function rules(): array
     {
+        $selesaiRules = ['nullable', 'date'];
+        if ($this->filled('mulai_pada')) {
+            $selesaiRules[] = 'after:mulai_pada';
+        }
+
         return [
             'judul'        => ['required', 'string', 'max:255'],
             'id_kelas'     => ['required', 'integer', 'exists:kelas,id_kelas'],
             'mulai_pada'   => ['nullable', 'date'],
-            'selesai_pada' => ['nullable', 'date', 'after:mulai_pada'],
+            'selesai_pada' => $selesaiRules,
             'status'       => ['required', 'in:draf,aktif,selesai'],
         ];
     }

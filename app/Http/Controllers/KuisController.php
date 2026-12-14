@@ -8,6 +8,8 @@ use App\Models\Kelas;
 use App\Models\Kuis;
 use App\Models\KunciJawaban;
 use App\Models\MataPelajaran;
+use App\Models\Pengajar;
+use App\Models\Siswa;
 use App\Models\Soal;
 use App\Models\Topik;
 use App\Services\EvaluasiAktivitasService;
@@ -42,8 +44,22 @@ class KuisController extends Controller
             ->withCount('soal')
             ->orderByDesc('id_kuis');
 
+        $siswaAktif = null;
         if ($peran === 'siswa') {
-            $query->whereIn('status', ['aktif', 'selesai']);
+            $siswaAktif = EvaluasiHelper::resolveSiswa($user);
+            $kelasSiswaIds = Schema::hasTable('anggota_kelas')
+                ? DB::table('anggota_kelas')->where('id_siswa', $siswaAktif->id_siswa)->pluck('id_kelas')
+                : collect();
+
+            $query->whereIn('status', ['aktif', 'selesai'])
+                ->whereIn('id_kelas', $kelasSiswaIds);
+        } elseif ($peran === 'pengajar') {
+            $pengajarId = Pengajar::where('id_pengguna', EvaluasiHelper::userId($user))->value('id_pengajar');
+            if ($pengajarId !== null) {
+                $query->where('id_pengajar', (int) $pengajarId);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         if ($filterStatus !== '' && in_array($filterStatus, ['draf', 'aktif', 'selesai'], true)) {
@@ -69,7 +85,7 @@ class KuisController extends Controller
 
         $statusPengerjaanSaya = collect();
         if ($peran === 'siswa') {
-            $siswa = EvaluasiHelper::resolveSiswa($user);
+            $siswa = $siswaAktif ?? EvaluasiHelper::resolveSiswa($user);
             $statusPengerjaanSaya = JawabanKuis::where('id_siswa', $siswa->id_siswa)
                 ->get()
                 ->groupBy('id_kuis')
@@ -123,6 +139,7 @@ class KuisController extends Controller
 
     public function update(SaveKuisRequest $request, Kuis $kuis)
     {
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
         $validated = $request->validated();
 
         $kuis->update([
@@ -141,7 +158,7 @@ class KuisController extends Controller
 
     public function destroy(Kuis $kuis)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
         $uid = EvaluasiHelper::userId(auth()->user());
 
         $jumlahJawaban = $kuis->jawaban()->count();
@@ -164,7 +181,7 @@ class KuisController extends Controller
 
     public function soalIndex(Kuis $kuis)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
 
         $kuis->load(['kelas.mataPelajaran', 'soal.kunci', 'soal.mataPelajaran', 'soal.topik']);
 
@@ -195,7 +212,7 @@ class KuisController extends Controller
 
     public function attachSoal(Request $request, Kuis $kuis)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
 
         $validated = $request->validate([
             'id_soal' => ['required', 'integer', 'exists:soal,id_soal'],
@@ -221,7 +238,7 @@ class KuisController extends Controller
 
     public function createAndAttachSoal(Request $request, Kuis $kuis)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
 
         $rules = [
             'id_mapel'      => ['required', 'integer', 'exists:mata_pelajaran,id_mapel'],
@@ -306,7 +323,7 @@ class KuisController extends Controller
 
     public function detachSoal(Kuis $kuis, Soal $soal)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
 
         $kuis->soal()->detach($soal->id_soal);
 
@@ -316,7 +333,7 @@ class KuisController extends Controller
 
     public function updateSoalPivot(Request $request, Kuis $kuis, Soal $soal)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
 
         $validated = $request->validate([
             'bobot'  => ['required', 'integer', 'min:1', 'max:100'],
@@ -334,7 +351,7 @@ class KuisController extends Controller
 
     public function toggleStatus(Request $request, Kuis $kuis)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
 
         $validated = $request->validate([
             'status' => ['required', 'in:draf,aktif,selesai'],
@@ -352,7 +369,7 @@ class KuisController extends Controller
 
     public function duplikat(Request $request, Kuis $kuis)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
 
         $validated = $request->validate([
             'id_kelas' => ['required', 'integer', 'exists:kelas,id_kelas'],
@@ -394,10 +411,17 @@ class KuisController extends Controller
     {
         $user = auth()->user();
         $peran = EvaluasiHelper::peran($user);
-        $kuis->load(['kelas.mataPelajaran', 'soal.kunci']);
 
         if ($peran === 'siswa') {
             $siswa = EvaluasiHelper::resolveSiswa($user);
+            $this->pastikanAnggotaKelasKuis($kuis, $siswa);
+        } else {
+            $this->pastikanPemilikKuisAtauAdmin($kuis);
+        }
+
+        $kuis->load(['kelas.mataPelajaran', 'soal.kunci']);
+
+        if ($peran === 'siswa') {
             $sudahMengerjakan = JawabanKuis::where('id_kuis', $kuis->id_kuis)
                 ->where('id_siswa', $siswa->id_siswa)
                 ->exists();
@@ -438,6 +462,9 @@ class KuisController extends Controller
             abort(403, 'Hanya siswa yang dapat mengirimkan jawaban kuis.');
         }
 
+        $siswa = EvaluasiHelper::resolveSiswa($user);
+        $this->pastikanAnggotaKelasKuis($kuis, $siswa);
+
         $kuis->load(['soal.kunci']);
 
         if (! $kuis->sedangBerlangsung()) {
@@ -450,19 +477,18 @@ class KuisController extends Controller
                 ->with('error', 'Kuis belum memiliki butir soal.');
         }
 
-        $siswa = EvaluasiHelper::resolveSiswa($user);
-        $sudahAda = JawabanKuis::where('id_kuis', $kuis->id_kuis)
-            ->where('id_siswa', $siswa->id_siswa)
-            ->exists();
-
-        if ($sudahAda) {
-            return redirect()->route('kuis.hasil', $kuis)
-                ->with('error', 'Anda sudah mengirimkan jawaban untuk kuis ini sebelumnya.');
-        }
-
         $jawabanInput = (array) $request->input('jawaban', []);
 
-        DB::transaction(function () use ($kuis, $siswa, $jawabanInput) {
+        $sudahPernahKirim = DB::transaction(function () use ($kuis, $siswa, $jawabanInput): bool {
+            $sudahAda = JawabanKuis::where('id_kuis', $kuis->id_kuis)
+                ->where('id_siswa', $siswa->id_siswa)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($sudahAda) {
+                return true;
+            }
+
             foreach ($kuis->soal as $soal) {
                 $jawabanSiswa = trim((string) ($jawabanInput[$soal->id_soal] ?? ''));
                 $bobot = (float) ($soal->pivot->bobot ?? 1);
@@ -477,7 +503,14 @@ class KuisController extends Controller
                     'penilaian'        => $hasil['penilaian'],
                 ]);
             }
+
+            return false;
         });
+
+        if ($sudahPernahKirim) {
+            return redirect()->route('kuis.hasil', $kuis)
+                ->with('error', 'Anda sudah mengirimkan jawaban untuk kuis ini sebelumnya.');
+        }
 
         $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'buat', 'jawaban_kuis', (int) $kuis->id_kuis, $request->ip());
 
@@ -489,10 +522,12 @@ class KuisController extends Controller
     {
         $user = auth()->user();
         $peran = EvaluasiHelper::peran($user);
-        $kuis->load(['kelas.mataPelajaran', 'soal.kunci']);
 
         if ($peran === 'siswa') {
             $siswa = EvaluasiHelper::resolveSiswa($user);
+            $this->pastikanAnggotaKelasKuis($kuis, $siswa);
+
+            $kuis->load(['kelas.mataPelajaran', 'soal.kunci']);
             $jawabanSaya = JawabanKuis::with('soal.kunci')
                 ->where('id_kuis', $kuis->id_kuis)
                 ->where('id_siswa', $siswa->id_siswa)
@@ -519,6 +554,9 @@ class KuisController extends Controller
         }
 
         // Pengajar / Admin
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
+        $kuis->load(['kelas.mataPelajaran', 'soal.kunci']);
+
         $semuaJawaban = JawabanKuis::with(['siswa.pengguna', 'soal.kunci'])
             ->where('id_kuis', $kuis->id_kuis)
             ->orderBy('id_siswa')
@@ -552,7 +590,7 @@ class KuisController extends Controller
 
     public function nilaiJawaban(Request $request, Kuis $kuis, JawabanKuis $jawaban)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
 
         if ((int) $jawaban->id_kuis !== (int) $kuis->id_kuis) {
             abort(404);
@@ -583,7 +621,7 @@ class KuisController extends Controller
 
     public function exportHasilCsv(Kuis $kuis)
     {
-        $this->pastikanPengajarAtauAdmin();
+        $this->pastikanPemilikKuisAtauAdmin($kuis);
 
         $kuis->load('soal');
         $totalBobot = $kuis->totalBobot();
@@ -634,6 +672,37 @@ class KuisController extends Controller
         $peran = EvaluasiHelper::peran(auth()->user());
         if (! in_array($peran, ['pengajar', 'admin'], true)) {
             abort(403, 'Hanya pengajar atau admin yang berhak mengelola kuis dan penilaian.');
+        }
+    }
+
+    private function pastikanPemilikKuisAtauAdmin(Kuis $kuis): void
+    {
+        $this->pastikanPengajarAtauAdmin();
+
+        $user = auth()->user();
+        if (EvaluasiHelper::peran($user) === 'admin') {
+            return;
+        }
+
+        $pengajarId = Pengajar::where('id_pengguna', EvaluasiHelper::userId($user))->value('id_pengajar');
+        if ($pengajarId === null || (int) $kuis->id_pengajar !== (int) $pengajarId) {
+            abort(403, 'Anda hanya berhak mengelola kuis milik Anda sendiri.');
+        }
+    }
+
+    private function pastikanAnggotaKelasKuis(Kuis $kuis, Siswa $siswa): void
+    {
+        if (! Schema::hasTable('anggota_kelas')) {
+            return;
+        }
+
+        $terdaftar = DB::table('anggota_kelas')
+            ->where('id_kelas', $kuis->id_kelas)
+            ->where('id_siswa', $siswa->id_siswa)
+            ->exists();
+
+        if (! $terdaftar) {
+            abort(403, 'Anda tidak terdaftar sebagai anggota kelas pada kuis ini.');
         }
     }
 }

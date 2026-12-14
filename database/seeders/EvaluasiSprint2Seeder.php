@@ -193,7 +193,11 @@ class EvaluasiSprint2Seeder extends Seeder
             ]);
         }
 
-        $idPengajar = DB::table('pengajar')->orderBy('id_pengajar')->value('id_pengajar');
+        $idPengajar = DB::table('pengajar')
+            ->join('pengguna', 'pengguna.id_pengguna', '=', 'pengajar.id_pengguna')
+            ->where('pengguna.email', 'pengajar@belajaryuk.com')
+            ->value('pengajar.id_pengajar')
+            ?? DB::table('pengajar')->orderBy('id_pengajar')->value('id_pengajar');
         if (! $idPengajar) {
             return;
         }
@@ -260,22 +264,24 @@ class EvaluasiSprint2Seeder extends Seeder
             ]);
         }
 
-        // Sampel jawaban siswa pada Kuis 2 & Kuis 3
-        $idSiswaNadia = DB::table('siswa')
+        // Sampel jawaban siswa pada Kuis 2 (Kelas 7A / SMP) & Kuis 3 (Kelas 10A / SMA)
+        $idSiswaSmp = DB::table('siswa')
+            ->join('pengguna', 'pengguna.id_pengguna', '=', 'siswa.id_pengguna')
+            ->where('pengguna.email', 'fajar@belajaryuk.test')
+            ->value('siswa.id_siswa')
+            ?? DB::table('anggota_kelas')->where('id_kelas', $kelas7A)->value('id_siswa');
+
+        $idSiswaSma = DB::table('siswa')
             ->join('pengguna', 'pengguna.id_pengguna', '=', 'siswa.id_pengguna')
             ->where('pengguna.email', 'nadia@belajaryuk.test')
-            ->value('siswa.id_siswa') ?? DB::table('siswa')->orderBy('id_siswa')->value('id_siswa');
+            ->value('siswa.id_siswa')
+            ?? DB::table('anggota_kelas')->where('id_kelas', $kelas10A)->value('id_siswa');
 
-        $idSiswaDemo = DB::table('siswa')
-            ->join('pengguna', 'pengguna.id_pengguna', '=', 'siswa.id_pengguna')
-            ->where('pengguna.email', 'siswa@belajaryuk.com')
-            ->value('siswa.id_siswa') ?? $idSiswaNadia;
-
-        if ($idSiswaNadia) {
+        if ($idSiswaSmp) {
             DB::table('jawaban_kuis')->insert([
                 [
                     'id_kuis'          => $idKuis2,
-                    'id_siswa'         => $idSiswaNadia,
+                    'id_siswa'         => $idSiswaSmp,
                     'id_soal'          => $soalIds[4]['id'],
                     'pilihan_terpilih' => 'B',
                     'skor'             => 50,
@@ -283,7 +289,7 @@ class EvaluasiSprint2Seeder extends Seeder
                 ],
                 [
                     'id_kuis'          => $idKuis2,
-                    'id_siswa'         => $idSiswaNadia,
+                    'id_siswa'         => $idSiswaSmp,
                     'id_soal'          => $soalIds[5]['id'],
                     'pilihan_terpilih' => 'Sel tumbuhan memiliki dinding sel dan kloroplas untuk fotosintesis, sedangkan sel hewan tidak memiliki keduanya.',
                     'skor'             => null,
@@ -292,11 +298,11 @@ class EvaluasiSprint2Seeder extends Seeder
             ]);
         }
 
-        if ($idSiswaDemo) {
+        if ($idSiswaSma) {
             DB::table('jawaban_kuis')->insert([
                 [
                     'id_kuis'          => $idKuis3,
-                    'id_siswa'         => $idSiswaDemo,
+                    'id_siswa'         => $idSiswaSma,
                     'id_soal'          => $soalIds[6]['id'],
                     'pilihan_terpilih' => 'B',
                     'skor'             => 50,
@@ -304,7 +310,7 @@ class EvaluasiSprint2Seeder extends Seeder
                 ],
                 [
                     'id_kuis'          => $idKuis3,
-                    'id_siswa'         => $idSiswaDemo,
+                    'id_siswa'         => $idSiswaSma,
                     'id_soal'          => $soalIds[7]['id'],
                     'pilihan_terpilih' => 'Benar',
                     'skor'             => 50,
