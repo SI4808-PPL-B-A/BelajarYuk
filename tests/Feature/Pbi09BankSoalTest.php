@@ -240,6 +240,58 @@ class Pbi09BankSoalTest extends TestCase
         $this->assertNull($soal->id_topik);
     }
 
+    public function test_mengganti_mata_pelajaran_bank_soal_ditolak_bila_soal_dipakai_kuis_dan_mendukung_patch(): void
+    {
+        $bank = $this->buatBankSoal($this->idMapelMatematika);
+
+        $babMtk = Bab::create(['id_mapel' => $this->idMapelMatematika, 'judul' => 'Bab Geometri', 'urutan' => 1]);
+        $topikMtk = Topik::create(['id_bab' => $babMtk->id_bab, 'judul' => 'Segitiga', 'urutan' => 1]);
+
+        $this->actingAs($this->pengajar)
+            ->post(route('pengajar.soal.store', $bank), [
+                'tipe' => 'isian',
+                'id_topik' => $topikMtk->id_topik,
+                'pernyataan' => 'Jumlah sudut segitiga adalah...',
+                'jawaban_benar' => '180',
+                'bobot' => 10,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $soal = Soal::where('id_bank_soal', $bank->id_bank_soal)->firstOrFail();
+        $this->tautkanSoalKeKuis($soal->id_soal, $this->idMapelMatematika);
+
+        // Mencoba mengganti id_mapel via PATCH ketika soal sudah tertaut kuis -> ditolak
+        $this->actingAs($this->pengajar)
+            ->patch(route('pengajar.soal.bank.update', $bank), [
+                'nama' => 'Coba Ganti Mapel',
+                'id_mapel' => $this->idMapelIpa,
+                'tingkat_kesulitan' => 'mudah',
+                'jenjang' => 'SMP',
+                'deskripsi' => 'Tidak boleh pindah mapel',
+            ])
+            ->assertSessionHasErrors('id_mapel');
+
+        $bank->refresh();
+        $soal->refresh();
+        $this->assertSame($this->idMapelMatematika, (int) $bank->id_mapel);
+        $this->assertSame($this->idMapelMatematika, (int) $soal->id_mapel);
+        $this->assertSame($topikMtk->id_topik, (int) $soal->id_topik);
+
+        // Mengubah nama/deskripsi via PATCH tanpa mengganti id_mapel -> tetap diizinkan
+        $this->actingAs($this->pengajar)
+            ->patch(route('pengajar.soal.bank.update', $bank), [
+                'nama' => 'Bank Geometri Diperbarui',
+                'id_mapel' => $this->idMapelMatematika,
+                'tingkat_kesulitan' => 'menengah',
+                'jenjang' => 'SMP',
+                'deskripsi' => 'Nama diperbarui tanpa ganti mapel',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $bank->refresh();
+        $this->assertSame('Bank Geometri Diperbarui', $bank->nama);
+    }
+
     public function test_mengubah_soal_yang_sudah_dipakai_kuis_membuat_versi_baru_dan_mengarsipkan_versi_lama(): void
     {
         $bank = $this->buatBankSoal($this->idMapelMatematika);

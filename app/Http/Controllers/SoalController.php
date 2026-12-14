@@ -84,9 +84,29 @@ class SoalController extends Controller
     public function updateBank(Request $request, BankSoal $bankSoal)
     {
         $data = $this->validasiBankSoal($request);
+        $mapelBerubah = (int) $bankSoal->id_mapel !== (int) $data['id_mapel'];
 
-        DB::transaction(function () use ($bankSoal, $data) {
-            $mapelBerubah = (int) $bankSoal->id_mapel !== (int) $data['id_mapel'];
+        if ($mapelBerubah) {
+            $idSoalList = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)
+                ->pluck('id_soal')
+                ->all();
+
+            $adaArsip = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)
+                ->where('status', 'arsip')
+                ->exists();
+
+            $terpakaiKuis = !empty($idSoalList)
+                && Schema::hasTable('kuis_soal')
+                && DB::table('kuis_soal')->whereIn('id_soal', $idSoalList)->exists();
+
+            if ($terpakaiKuis || $adaArsip) {
+                return redirect()
+                    ->route('pengajar.soal.index')
+                    ->withErrors(['id_mapel' => 'Mata pelajaran bank soal tidak dapat diubah karena sebagian soal di dalamnya sudah digunakan pada kuis.']);
+            }
+        }
+
+        DB::transaction(function () use ($bankSoal, $data, $mapelBerubah) {
             $bankSoal->update($data);
 
             if ($mapelBerubah) {
@@ -94,9 +114,11 @@ class SoalController extends Controller
                 $idTopikMapelBaru = Topik::whereIn('id_bab', $idBabMapelBaru)->select('id_topik');
 
                 Soal::where('id_bank_soal', $bankSoal->id_bank_soal)
+                    ->where('status', 'aktif')
                     ->update(['id_mapel' => $data['id_mapel']]);
 
                 Soal::where('id_bank_soal', $bankSoal->id_bank_soal)
+                    ->where('status', 'aktif')
                     ->whereNotNull('id_topik')
                     ->whereNotIn('id_topik', $idTopikMapelBaru)
                     ->update(['id_topik' => null]);
