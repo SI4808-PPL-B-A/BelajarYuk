@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTugasRequest;
 use App\Http\Requests\UpdateTugasRequest;
+use App\Models\Pengajar;
 use App\Models\Tugas;
 use App\Services\EvaluasiAktivitasService;
 use App\Support\EvaluasiHelper;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class TugasController extends Controller
 {
@@ -23,23 +25,14 @@ class TugasController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $role = $user->peran ?? $user->role;
-        $uid = (int) ($user->id_pengguna ?? $user->id);
+        $role = EvaluasiHelper::peran($user);
 
         if ($role === 'pengajar' || $role === 'admin') {
-            $daftarTugas = Tugas::withCount('pengumpulan')
-                ->where(function ($q) use ($uid) {
-                    $q->where('user_id', $uid)
-                      ->orWhere('id_pengajar', $uid);
-                })
-                ->orderBy('created_at', 'desc')
-                ->get();
-
-            if ($daftarTugas->isEmpty()) {
-                $daftarTugas = Tugas::withCount('pengumpulan')
-                    ->orderBy('created_at', 'desc')
-                    ->get();
+            $query = Tugas::withCount('pengumpulan')->orderBy('created_at', 'desc');
+            if ($role === 'pengajar') {
+                $this->scopeTugasMilikPengajar($query, $user);
             }
+            $daftarTugas = $query->get();
 
             return view('dashboard.pengajar', compact('daftarTugas'));
         }
@@ -73,6 +66,7 @@ class TugasController extends Controller
         }
 
         $uid = EvaluasiHelper::userId($user);
+        $pengajar = EvaluasiHelper::resolvePengajar($user);
         $validated = $request->validate(StoreTugasRequest::aturan(), StoreTugasRequest::pesan());
 
         $lampiranPath = null;
@@ -81,6 +75,7 @@ class TugasController extends Controller
         }
 
         $tugas = Tugas::create([
+            'id_pengajar'        => $pengajar->id_pengajar,
             'user_id'            => $uid,
             'judul'              => $validated['judul'],
             'deskripsi'          => $validated['deskripsi'] ?? null,
@@ -121,10 +116,7 @@ class TugasController extends Controller
         }
 
         if ($request->hasFile('lampiran')) {
-            // Hapus file lama jika ada
-            if ($tugas->lampiran && Storage::disk('public')->exists($tugas->lampiran)) {
-                Storage::disk('public')->delete($tugas->lampiran);
-            }
+            $this->hapusLampiranJikaTidakDipakai($tugas->lampiran, (int) $tugas->id_tugas);
             $data['lampiran'] = $request->file('lampiran')->store('lampiran_tugas', 'public');
         }
 
@@ -200,9 +192,7 @@ class TugasController extends Controller
 
         $idTugas = (int) $tugas->id_tugas;
         $judul = $tugas->judul;
-        if ($tugas->lampiran && Storage::disk('public')->exists($tugas->lampiran)) {
-            Storage::disk('public')->delete($tugas->lampiran);
-        }
+        $this->hapusLampiranJikaTidakDipakai($tugas->lampiran, $idTugas);
         $tugas->delete();
         $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'hapus', 'tugas', $idTugas);
 
@@ -223,17 +213,26 @@ class TugasController extends Controller
             'kelas.required' => 'Kelas tujuan duplikasi wajib dipilih.',
         ]);
 
-        $uid = EvaluasiHelper::userId(auth()->user());
+        $user = auth()->user();
+        $uid = EvaluasiHelper::userId($user);
+        $pengajar = EvaluasiHelper::resolvePengajar($user);
         $kelasTujuan = \App\Models\Kelas::where('nama', 'like', "%{$validated['kelas']}%")->value('id_kelas')
             ?? $tugas->id_kelas;
 
+        $lampiranSalinan = null;
+        if ($tugas->lampiran && Storage::disk('public')->exists($tugas->lampiran)) {
+            $ext = pathinfo($tugas->lampiran, PATHINFO_EXTENSION);
+            $lampiranSalinan = 'lampiran_tugas/' . Str::uuid() . ($ext !== '' ? '.' . $ext : '');
+            Storage::disk('public')->copy($tugas->lampiran, $lampiranSalinan);
+        }
+
         $salinan = Tugas::create([
             'id_kelas'           => $kelasTujuan,
-            'id_pengajar'        => $tugas->id_pengajar,
+            'id_pengajar'        => $pengajar->id_pengajar,
             'user_id'            => $uid,
             'judul'              => $tugas->judul,
             'deskripsi'          => $tugas->deskripsi,
-            'lampiran'           => $tugas->lampiran,
+            'lampiran'           => $lampiranSalinan,
             'kelas'              => $validated['kelas'],
             'batas_waktu'        => ! empty($validated['batas_waktu']) ? Carbon::parse($validated['batas_waktu']) : $tugas->batas_waktu,
             'metode_pengumpulan' => $tugas->metode_pengumpulan ?? 'berkas',
@@ -256,7 +255,11 @@ class TugasController extends Controller
             abort(403, 'Hanya pengajar atau admin yang dapat mengekspor rekap tugas.');
         }
 
-        $daftarTugas = Tugas::withCount('pengumpulan')->orderByDesc('id_tugas')->get();
+        $query = Tugas::withCount('pengumpulan')->orderByDesc('id_tugas');
+        if ($role === 'pengajar') {
+            $this->scopeTugasMilikPengajar($query, $user);
+        }
+        $daftarTugas = $query->get();
 
         $handle = fopen('php://temp', 'r+');
         fputcsv($handle, ['ID', 'Judul', 'Kelas', 'Metode', 'Batas Waktu', 'Status', 'Jumlah Pengumpulan']);
@@ -284,12 +287,73 @@ class TugasController extends Controller
     private function authorizeAccess(Tugas $tugas): void
     {
         $user = auth()->user();
-        $role = $user->peran ?? $user->role;
-        $uid = (int) ($user->id_pengguna ?? $user->id);
+        $role = EvaluasiHelper::peran($user);
 
-        $adalahPemilik = ($tugas->user_id === $uid) || ($tugas->id_pengajar === $uid);
-        if (! in_array($role, ['pengajar', 'admin'], true) || ($role !== 'admin' && ! $adalahPemilik)) {
+        if (! in_array($role, ['pengajar', 'admin'], true) || ($role !== 'admin' && ! $this->adalahPemilikTugas($tugas, $user))) {
             abort(403, 'Anda tidak memiliki hak untuk mengelola tugas ini.');
+        }
+    }
+
+    private function resolvePengajarId($user): ?int
+    {
+        $id = Pengajar::where('id_pengguna', EvaluasiHelper::userId($user))->value('id_pengajar');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    private function scopeTugasMilikPengajar($query, $user): void
+    {
+        $uid = EvaluasiHelper::userId($user);
+        $pengajarId = $this->resolvePengajarId($user);
+
+        $query->where(function ($q) use ($uid, $pengajarId) {
+            if ($pengajarId !== null) {
+                $q->where('id_pengajar', $pengajarId)
+                    ->orWhere(function ($sub) use ($uid) {
+                        $sub->whereNull('id_pengajar')
+                            ->where('user_id', $uid);
+                    });
+            } else {
+                $q->whereNull('id_pengajar')
+                    ->where('user_id', $uid);
+            }
+        });
+    }
+
+    private function adalahPemilikTugas(Tugas $tugas, $user): bool
+    {
+        $uid = EvaluasiHelper::userId($user);
+        $pengajarId = $this->resolvePengajarId($user);
+
+        if ($pengajarId !== null && $tugas->id_pengajar !== null) {
+            return (int) $tugas->id_pengajar === $pengajarId;
+        }
+
+        if ($tugas->user_id !== null && (int) $tugas->user_id === $uid) {
+            if ($tugas->id_pengajar === null) {
+                return true;
+            }
+
+            $pemilikUid = Pengajar::where('id_pengajar', $tugas->id_pengajar)->value('id_pengguna');
+
+            return $pemilikUid === null || (int) $pemilikUid === $uid;
+        }
+
+        return false;
+    }
+
+    private function hapusLampiranJikaTidakDipakai(?string $path, int $kecualiIdTugas): void
+    {
+        if (! $path) {
+            return;
+        }
+
+        $dipakaiTugasLain = Tugas::where('lampiran', $path)
+            ->where('id_tugas', '!=', $kecualiIdTugas)
+            ->exists();
+
+        if (! $dipakaiTugasLain && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
         }
     }
 }
