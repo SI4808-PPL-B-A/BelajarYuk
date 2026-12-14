@@ -363,7 +363,7 @@
                         <thead>
                             <tr>
                                 @foreach($kolom as $c)
-                                    <th>{{ App\Support\Tampilan::label($c) }}</th>
+                                    <th>{{ $res['column_labels'][$c] ?? App\Support\Tampilan::label($c) }}</th>
                                 @endforeach
                                 <th class="kanan">Aksi</th>
                             </tr>
