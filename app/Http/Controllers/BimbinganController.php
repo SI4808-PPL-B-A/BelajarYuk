@@ -38,6 +38,7 @@ class BimbinganController extends Controller
             ->withCount([
                 'permintaan as terisi_count' => fn ($q) => $q->whereIn('status', ['menunggu', 'disetujui']),
             ])
+            ->orderByRaw("CASE status WHEN 'terbuka' THEN 0 WHEN 'penuh' THEN 1 ELSE 2 END")
             ->orderBy('slot_waktu');
 
         if ($peran === 'pengajar' && $pengajarAktif) {
@@ -61,6 +62,9 @@ class BimbinganController extends Controller
 
         if ($peran === 'siswa' && $siswaAktif) {
             $permintaanQuery->where('id_siswa', $siswaAktif->id_siswa);
+            if ($filterPengajar) {
+                $permintaanQuery->where('id_pengajar', (int) $filterPengajar);
+            }
         } elseif ($peran === 'pengajar' && $pengajarAktif) {
             $permintaanQuery->where('id_pengajar', $pengajarAktif->id_pengajar);
         } elseif ($filterPengajar) {
@@ -121,7 +125,7 @@ class BimbinganController extends Controller
         }
 
         $rules = [
-            'slot_waktu' => ['required', 'date'],
+            'slot_waktu' => ['required', 'date', 'after_or_equal:now'],
             'topik' => ['nullable', 'string', 'max:255'],
             'kuota' => ['required', 'integer', 'min:1', 'max:20'],
         ];
@@ -130,7 +134,7 @@ class BimbinganController extends Controller
             $rules['id_pengajar'] = ['required', 'integer', 'exists:pengajar,id_pengajar'];
         }
 
-        $validated = $request->validate($rules);
+        $validated = $request->validate($rules, ['slot_waktu.after_or_equal' => 'Waktu slot bimbingan tidak boleh di masa lalu.']);
 
         if ($user->peran === 'pengajar') {
             $pengajar = Pengajar::where('id_pengguna', $user->id_pengguna)->firstOrFail();
@@ -298,6 +302,35 @@ class BimbinganController extends Controller
         }
 
         return redirect()->route('bimbingan.index')->with('ok', 'Permintaan bimbingan berhasil diajukan.');
+    }
+
+    public function update(Request $request, PermintaanBimbingan $bimbingan): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->peran !== 'siswa') {
+            abort(403, 'Hanya siswa pemilik yang dapat mengubah permintaan bimbingan.');
+        }
+
+        $siswa = Siswa::where('id_pengguna', $user->id_pengguna)->first();
+        if (! $siswa || (int) $bimbingan->id_siswa !== (int) $siswa->id_siswa) {
+            abort(403, 'Anda tidak berhak mengubah permintaan bimbingan siswa lain.');
+        }
+
+        if ($bimbingan->status !== 'menunggu') {
+            return back()->withErrors(['bimbingan' => 'Hanya permintaan berstatus menunggu yang dapat diubah.']);
+        }
+
+        $validated = $request->validate([
+            'topik' => ['required', 'string', 'max:255'],
+            'catatan_siswa' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $catatan = isset($validated['catatan_siswa']) ? trim((string) $validated['catatan_siswa']) : '';
+        $bimbingan->topik = trim($validated['topik']);
+        $bimbingan->catatan_siswa = $catatan !== '' ? $catatan : null;
+        $bimbingan->save();
+
+        return redirect()->route('bimbingan.index')->with('ok', 'Permintaan bimbingan berhasil diperbarui.');
     }
 
     public function updateStatus(Request $request, PermintaanBimbingan $bimbingan): RedirectResponse

@@ -276,6 +276,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/bimbingan/slot/{slot}/tutup', [BimbinganController::class, 'toggleSlot'])->name('bimbingan.slot.toggle');
     Route::delete('/bimbingan/slot/{slot}', [BimbinganController::class, 'destroySlot'])->name('bimbingan.slot.destroy');
     Route::post('/bimbingan', [BimbinganController::class, 'store'])->name('bimbingan.store');
+    Route::put('/bimbingan/{bimbingan}', [BimbinganController::class, 'update'])->name('bimbingan.update');
     Route::patch('/bimbingan/{bimbingan}/status', [BimbinganController::class, 'updateStatus'])->name('bimbingan.status');
     Route::delete('/bimbingan/{bimbingan}', [BimbinganController::class, 'destroy'])->name('bimbingan.destroy');
 
