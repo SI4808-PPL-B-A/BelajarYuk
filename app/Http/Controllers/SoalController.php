@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bab;
 use App\Models\BankSoal;
 use App\Models\KunciJawaban;
 use App\Models\Soal;
@@ -89,8 +90,16 @@ class SoalController extends Controller
             $bankSoal->update($data);
 
             if ($mapelBerubah) {
+                $idBabMapelBaru = Bab::where('id_mapel', $data['id_mapel'])->select('id_bab');
+                $idTopikMapelBaru = Topik::whereIn('id_bab', $idBabMapelBaru)->select('id_topik');
+
                 Soal::where('id_bank_soal', $bankSoal->id_bank_soal)
                     ->update(['id_mapel' => $data['id_mapel']]);
+
+                Soal::where('id_bank_soal', $bankSoal->id_bank_soal)
+                    ->whereNotNull('id_topik')
+                    ->whereNotIn('id_topik', $idTopikMapelBaru)
+                    ->update(['id_topik' => null]);
             }
         });
 
@@ -190,7 +199,7 @@ class SoalController extends Controller
 
     public function storeSoal(Request $request, BankSoal $bankSoal)
     {
-        $data = $this->validasiSoalManual($request);
+        $data = $this->validasiSoalManual($request, $bankSoal);
 
         DB::transaction(function () use ($bankSoal, $data) {
             $soal = $this->simpanRekamanSoalBaru($bankSoal, $data, 1);
@@ -212,7 +221,7 @@ class SoalController extends Controller
                 ->withErrors(['soal' => 'Soal berstatus arsip tidak dapat diubah.']);
         }
 
-        $data = $this->validasiSoalManual($request);
+        $data = $this->validasiSoalManual($request, $bankSoal);
         $sudahDipakaiKuis = $this->sudahDipakaiKuis($soal->id_soal);
 
         DB::transaction(function () use ($bankSoal, $soal, $data, $sudahDipakaiKuis) {
@@ -291,15 +300,19 @@ class SoalController extends Controller
         ]);
     }
 
-    private function validasiSoalManual(Request $request): array
+    private function validasiSoalManual(Request $request, BankSoal $bankSoal): array
     {
         if ($request->input('tipe') === 'esai') {
             $request->merge(['tipe' => 'uraian']);
         }
 
+        $existsTopik = Rule::exists('topik', 'id_topik')->where(
+            fn ($q) => $q->whereIn('id_bab', Bab::where('id_mapel', $bankSoal->id_mapel)->select('id_bab'))
+        );
+
         $data = $request->validate([
             'tipe' => ['required', Rule::in(array_keys(self::TIPE_SOAL))],
-            'id_topik' => ['nullable', 'integer', 'exists:topik,id_topik'],
+            'id_topik' => ['nullable', 'integer', $existsTopik],
             'pernyataan' => ['required', 'string'],
             'bobot' => ['required', 'integer', 'min:0', 'max:100'],
             'opsi_a' => ['nullable', 'string'],
@@ -310,6 +323,7 @@ class SoalController extends Controller
             'pembahasan' => ['nullable', 'string'],
         ], [
             'tipe.required' => 'Tipe soal wajib dipilih.',
+            'id_topik.exists' => 'Topik yang dipilih harus berasal dari mata pelajaran bank soal ini.',
             'pernyataan.required' => 'Teks soal wajib diisi.',
             'bobot.required' => 'Bobot soal wajib diisi.',
             'bobot.min' => 'Bobot soal minimal 0.',
