@@ -235,14 +235,20 @@ class BimbinganController extends Controller
         ]);
 
         $error = null;
+        $createdBimbingan = null;
 
-        DB::transaction(function () use ($validated, $siswa, &$error) {
+        DB::transaction(function () use ($validated, $siswa, &$error, &$createdBimbingan) {
             $slot = SlotBimbingan::where('id_slot', $validated['id_slot'])
                 ->lockForUpdate()
                 ->first();
 
             if (! $slot || $slot->status !== 'terbuka') {
                 $error = 'Slot bimbingan tidak tersedia atau sudah terisi.';
+                return;
+            }
+
+            if ($slot->slot_waktu && now()->gt(\Illuminate\Support\Carbon::parse($slot->slot_waktu))) {
+                $error = 'Jadwal slot bimbingan ini sudah terlewat dan tidak dapat dipesan lagi.';
                 return;
             }
 
@@ -280,7 +286,7 @@ class BimbinganController extends Controller
                 return;
             }
 
-            PermintaanBimbingan::create([
+            $createdBimbingan = PermintaanBimbingan::create([
                 'id_slot' => $slot->id_slot,
                 'id_siswa' => $siswa->id_siswa,
                 'id_pengajar' => $slot->id_pengajar,
@@ -299,6 +305,16 @@ class BimbinganController extends Controller
 
         if ($error !== null) {
             return back()->withInput()->withErrors(['id_slot' => $error]);
+        }
+
+        if ($createdBimbingan) {
+            $createdBimbingan->loadMissing('pengajar');
+            $namaSiswa = $user->nama ?? 'Siswa';
+            $jadwalTeks = \Illuminate\Support\Carbon::parse($createdBimbingan->slot_waktu)->format('d M Y H:i');
+            $this->kirimNotifikasiBimbingan(
+                $createdBimbingan->pengajar?->id_pengguna,
+                "Permintaan bimbingan baru dari {$namaSiswa} untuk jadwal {$jadwalTeks} WIB."
+            );
         }
 
         return redirect()->route('bimbingan.index')->with('ok', 'Permintaan bimbingan berhasil diajukan.');
@@ -392,6 +408,14 @@ class BimbinganController extends Controller
 
         $label = $validated['status'] === 'disetujui' ? 'disetujui' : 'ditolak';
 
+        $bimbingan->loadMissing(['siswa', 'pengajar.pengguna']);
+        $namaPengajar = $bimbingan->pengajar?->pengguna?->nama ?? 'Pengajar';
+        $jadwalTeks = \Illuminate\Support\Carbon::parse($bimbingan->slot_waktu)->format('d M Y H:i');
+        $this->kirimNotifikasiBimbingan(
+            $bimbingan->siswa?->id_pengguna,
+            "Permintaan bimbingan Anda bersama {$namaPengajar} ({$jadwalTeks} WIB) telah {$label}."
+        );
+
         return redirect()->route('bimbingan.index')->with('ok', "Permintaan bimbingan berhasil {$label}.");
     }
 
@@ -404,8 +428,8 @@ class BimbinganController extends Controller
             if (! $siswa || (int) $bimbingan->id_siswa !== (int) $siswa->id_siswa) {
                 abort(403);
             }
-            if ($bimbingan->status === 'disetujui') {
-                return back()->withErrors(['bimbingan' => 'Permintaan yang sudah disetujui tidak dapat dihapus.']);
+            if ($bimbingan->status !== 'menunggu') {
+                return back()->withErrors(['bimbingan' => 'Hanya permintaan berstatus menunggu yang dapat dibatalkan atau dihapus.']);
             }
         } elseif ($user->peran !== 'admin') {
             abort(403);
@@ -474,5 +498,24 @@ class BimbinganController extends Controller
         }
 
         return redirect()->route('percakapan.show', $percakapan->id_percakapan);
+    }
+
+    private function kirimNotifikasiBimbingan(?int $idPenerima, string $isi): void
+    {
+        if (! $idPenerima) {
+            return;
+        }
+
+        try {
+            \App\Models\Notifikasi::create([
+                'id_penerima' => $idPenerima,
+                'tipe' => 'bimbingan',
+                'isi' => $isi,
+                'dikirim_pada' => now(),
+                'dibaca_pada' => null,
+            ]);
+        } catch (\Throwable $e) {
+            // Abaikan error notifikasi agar alur utama bimbingan tetap berjalan
+        }
     }
 }

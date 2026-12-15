@@ -472,4 +472,87 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
             ->get(route('bimbingan.percakapan', $bimbingan))
             ->assertForbidden();
     }
+
+    public function test_siswa_tidak_dapat_menghapus_permintaan_ditolak_atau_memesan_slot_terlewat(): void
+    {
+        $siswaUser = \App\Models\Pengguna::where('email', 'siswa@belajaryuk.com')->firstOrFail();
+        $siswa = \App\Models\Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = \App\Models\Pengajar::orderBy('id_pengajar')->firstOrFail();
+
+        $slotLewat = \App\Models\SlotBimbingan::create([
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Slot Sudah Lewat',
+            'slot_waktu' => now()->subHour(),
+            'kuota' => 2,
+            'status' => 'terbuka',
+            'dibuat_pada' => now()->subDay(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->post(route('bimbingan.store'), [
+                'id_slot' => $slotLewat->id_slot,
+                'topik' => 'Coba Pesan Slot Lewat',
+            ])
+            ->assertSessionHasErrors('id_slot');
+
+        $bimbinganDitolak = \App\Models\PermintaanBimbingan::create([
+            'id_slot' => $slotLewat->id_slot,
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Riwayat Ditolak',
+            'slot_waktu' => $slotLewat->slot_waktu,
+            'status' => 'ditolak',
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->delete(route('bimbingan.destroy', $bimbinganDitolak))
+            ->assertSessionHasErrors('bimbingan');
+
+        $this->assertDatabaseHas('permintaan_bimbingan', [
+            'id_bimbingan' => $bimbinganDitolak->id_bimbingan,
+            'status' => 'ditolak',
+        ]);
+    }
+
+    public function test_pengajuan_dan_keputusan_bimbingan_mengirim_notifikasi(): void
+    {
+        $siswaUser = \App\Models\Pengguna::where('email', 'siswa@belajaryuk.com')->firstOrFail();
+        $pengajarUser = \App\Models\Pengguna::where('email', 'pengajar@belajaryuk.com')->firstOrFail();
+        $pengajar = \App\Models\Pengajar::where('id_pengguna', $pengajarUser->id_pengguna)->firstOrFail();
+
+        $slot = \App\Models\SlotBimbingan::create([
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Slot Uji Notifikasi',
+            'slot_waktu' => now()->addDays(4),
+            'kuota' => 2,
+            'status' => 'terbuka',
+            'dibuat_pada' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->post(route('bimbingan.store'), [
+                'id_slot' => $slot->id_slot,
+                'topik' => 'Bimbingan Notifikasi',
+            ])
+            ->assertRedirect(route('bimbingan.index'));
+
+        $this->assertDatabaseHas('notifikasi', [
+            'id_penerima' => $pengajarUser->id_pengguna,
+            'tipe' => 'bimbingan',
+        ]);
+
+        $bimbingan = \App\Models\PermintaanBimbingan::where('id_slot', $slot->id_slot)->firstOrFail();
+
+        $this->actingAs($pengajarUser)
+            ->patch(route('bimbingan.status', $bimbingan), [
+                'status' => 'disetujui',
+                'catatan_pengajar' => 'Siap, sampai ketemu.',
+            ])
+            ->assertRedirect(route('bimbingan.index'));
+
+        $this->assertDatabaseHas('notifikasi', [
+            'id_penerima' => $siswaUser->id_pengguna,
+            'tipe' => 'bimbingan',
+        ]);
+    }
 }
