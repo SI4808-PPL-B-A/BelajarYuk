@@ -434,4 +434,42 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
             ->assertDontSee('Permintaan Ke Pengajar A')
             ->assertSee('Belum ada permintaan bimbingan.');
     }
+
+    public function test_siswa_dapat_membuka_percakapan_pribadi_langsung_dari_bimbingan(): void
+    {
+        $siswaUser = \App\Models\Pengguna::where('email', 'siswa@belajaryuk.com')->firstOrFail();
+        $siswa = \App\Models\Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = \App\Models\Pengajar::orderBy('id_pengajar')->firstOrFail();
+        $adminUser = \App\Models\Pengguna::where('peran', 'admin')->firstOrFail();
+
+        $slot = \App\Models\SlotBimbingan::create([
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Slot Uji Percakapan',
+            'slot_waktu' => now()->addDays(2),
+            'kuota' => 2,
+            'status' => 'terbuka',
+            'dibuat_pada' => now(),
+        ]);
+
+        $bimbingan = \App\Models\PermintaanBimbingan::create([
+            'id_slot' => $slot->id_slot,
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'topik' => 'Bahas Latihan',
+            'slot_waktu' => $slot->slot_waktu,
+            'status' => 'disetujui',
+        ]);
+
+        $res = $this->actingAs($siswaUser)->get(route('bimbingan.percakapan', $bimbingan));
+        $percakapan = \App\Models\PercakapanPribadi::where('id_siswa', $siswa->id_siswa)
+            ->where('id_pengajar', $pengajar->id_pengajar)
+            ->orderByDesc('id_percakapan')
+            ->firstOrFail();
+
+        $res->assertRedirect(route('percakapan.show', $percakapan->id_percakapan));
+
+        $this->actingAs($adminUser)
+            ->get(route('bimbingan.percakapan', $bimbingan))
+            ->assertForbidden();
+    }
 }

@@ -438,4 +438,41 @@ class BimbinganController extends Controller
         $slot->status = $terisi >= (int) $slot->kuota ? 'penuh' : 'terbuka';
         $slot->save();
     }
+
+    public function bukaPercakapan(Request $request, PermintaanBimbingan $bimbingan): RedirectResponse
+    {
+        $user = $request->user();
+        $peran = $user->peran;
+
+        if ($peran === 'siswa') {
+            $siswa = Siswa::where('id_pengguna', $user->id_pengguna)->first();
+            if (! $siswa || (int) $bimbingan->id_siswa !== (int) $siswa->id_siswa) {
+                abort(403, 'Anda tidak berhak membuka percakapan untuk permintaan bimbingan ini.');
+            }
+        } elseif ($peran === 'pengajar') {
+            $pengajar = Pengajar::where('id_pengguna', $user->id_pengguna)->first();
+            if (! $pengajar || (int) $bimbingan->id_pengajar !== (int) $pengajar->id_pengajar) {
+                abort(403, 'Anda tidak berhak membuka percakapan untuk permintaan bimbingan ini.');
+            }
+        } else {
+            abort(403, 'Percakapan pribadi hanya dapat diakses oleh siswa dan pengajar terkait.');
+        }
+
+        $percakapan = \App\Models\PercakapanPribadi::where('id_siswa', $bimbingan->id_siswa)
+            ->where('id_pengajar', $bimbingan->id_pengajar)
+            ->orderByDesc('id_percakapan')
+            ->first();
+
+        if (! $percakapan) {
+            $percakapan = \App\Models\PercakapanPribadi::create([
+                'id_siswa' => $bimbingan->id_siswa,
+                'id_pengajar' => $bimbingan->id_pengajar,
+                'status' => 'terbuka',
+                'terbuka_pada' => now(),
+                'tertutup_pada' => null,
+            ]);
+        }
+
+        return redirect()->route('percakapan.show', $percakapan->id_percakapan);
+    }
 }

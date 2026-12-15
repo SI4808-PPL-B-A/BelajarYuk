@@ -452,9 +452,9 @@
                         <div class="b-detail-lbl">Balasan Pengajar</div>
                         <div class="b-detail-val">{{ $item->catatan_pengajar ?: 'Belum ada catatan balasan dari pengajar.' }}</div>
                       </div>
-                      @if ($item->status === 'disetujui' && in_array($peran, ['siswa', 'pengajar'], true))
+                      @if (in_array($item->status, ['disetujui', 'ditolak'], true) && in_array($peran, ['siswa', 'pengajar'], true))
                         <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
-                          <a href="{{ url('/percakapan') }}" class="b-btn b-btn-sm b-btn-primary" style="text-decoration: none;">
+                          <a href="{{ route('bimbingan.percakapan', $item) }}" class="b-btn b-btn-sm b-btn-primary" style="text-decoration: none;">
                             {{ $peran === 'siswa' ? 'Hubungi Pengajar via Percakapan' : 'Hubungi Siswa via Percakapan' }} &rarr;
                           </a>
                         </div>
