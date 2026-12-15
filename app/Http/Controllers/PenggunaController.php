@@ -63,8 +63,7 @@ class PenggunaController extends Controller
             ],
             'nis' => [
                 'required',
-                'string',
-                'max:20',
+                'digits:10',
                 'unique:siswa,nis',
             ],
             'id_jenjang' => [
@@ -133,8 +132,7 @@ class PenggunaController extends Controller
             ],
             'nis' => [
                 'required',
-                'string',
-                'max:20',
+                'digits:10',
                 Rule::unique('siswa', 'nis')
                     ->ignore($siswa->id_siswa, 'id_siswa'),
             ],
@@ -213,8 +211,7 @@ class PenggunaController extends Controller
             'nis' => [
                 'sometimes',
                 'required',
-                'string',
-                'max:20',
+                'digits:10',
                 Rule::unique('siswa', 'nis')
                     ->ignore($siswa->id_siswa, 'id_siswa'),
             ],
