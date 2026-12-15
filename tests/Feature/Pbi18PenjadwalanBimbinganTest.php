@@ -383,4 +383,55 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
             ])
             ->assertSessionHasErrors('slot_waktu');
     }
+
+    public function test_filter_pengajar_pada_siswa_memfilter_slot_dan_permintaan(): void
+    {
+        $siswaUser = \App\Models\Pengguna::where('email', 'siswa@belajaryuk.com')->firstOrFail();
+        $siswa = \App\Models\Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+
+        $daftarPengajar = \App\Models\Pengajar::orderBy('id_pengajar')->take(2)->get();
+        $this->assertGreaterThanOrEqual(2, $daftarPengajar->count());
+
+        $pengajarA = $daftarPengajar->get(0);
+        $pengajarB = $daftarPengajar->get(1);
+
+        $slotA = \App\Models\SlotBimbingan::create([
+            'id_pengajar' => $pengajarA->id_pengajar,
+            'topik' => 'Slot Khusus Pengajar A',
+            'slot_waktu' => now()->addDays(2),
+            'kuota' => 2,
+            'status' => 'terbuka',
+            'dibuat_pada' => now(),
+        ]);
+
+        \App\Models\SlotBimbingan::create([
+            'id_pengajar' => $pengajarB->id_pengajar,
+            'topik' => 'Slot Khusus Pengajar B',
+            'slot_waktu' => now()->addDays(3),
+            'kuota' => 2,
+            'status' => 'terbuka',
+            'dibuat_pada' => now(),
+        ]);
+
+        \App\Models\PermintaanBimbingan::create([
+            'id_slot' => $slotA->id_slot,
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajarA->id_pengajar,
+            'topik' => 'Permintaan Ke Pengajar A',
+            'slot_waktu' => $slotA->slot_waktu,
+            'status' => 'disetujui',
+            'catatan_siswa' => 'Catatan uji',
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->get(route('bimbingan.index', [
+                'pengajar' => $pengajarB->id_pengajar,
+                'status' => 'disetujui',
+            ]))
+            ->assertOk()
+            ->assertSee('Slot Khusus Pengajar B')
+            ->assertDontSee('Slot Khusus Pengajar A')
+            ->assertDontSee('Permintaan Ke Pengajar A')
+            ->assertSee('Belum ada permintaan bimbingan.');
+    }
 }
