@@ -9,6 +9,8 @@ class Pengumuman extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
+
     protected $table = 'pengumuman';
     protected $primaryKey = 'id_pengumuman';
 
@@ -37,12 +39,17 @@ class Pengumuman extends Model
     }
 
     /**
-     * Scope untuk pengumuman yang sudah berstatus tayang dan waktu tayangnya telah tiba.
+     * Scope untuk pengumuman yang sudah berstatus tayang atau jadwal yang waktunya telah tiba.
      */
     public function scopeTayang($query)
     {
-        return $query->where('status', 'tayang')
-                     ->where('tanggal_tayang', '<=', now());
+        return $query->where(function ($q) {
+            $q->where('status', 'tayang')
+              ->orWhere(function ($sub) {
+                  $sub->where('status', 'jadwal')
+                      ->where('tanggal_tayang', '<=', now());
+              });
+        })->where('tanggal_tayang', '<=', now());
     }
 
     /**

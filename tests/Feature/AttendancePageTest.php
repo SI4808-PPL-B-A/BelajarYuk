@@ -28,6 +28,23 @@ class AttendancePageTest extends TestCase
         $response->assertSee('PBI-14');
     }
 
+    public function test_legacy_attendance_notes_remain_readable(): void
+    {
+        $student = User::factory()->create(['role' => 'siswa']);
+        Attendance::create([
+            'user_id' => $student->id,
+            'date' => now()->toDateString(),
+            'status' => 'Hadir',
+            'notes' => 'ABSENSI|Siswa Lama|Pertemuan 8|Masuk tepat waktu',
+        ]);
+
+        $this->get('/attendance')
+            ->assertOk()
+            ->assertSee('Siswa Lama')
+            ->assertSee('Pertemuan 8')
+            ->assertSee('Masuk tepat waktu');
+    }
+
     public function test_guests_cannot_access_pbi_crud_routes(): void
     {
         $student = User::factory()->create(['role' => 'siswa']);

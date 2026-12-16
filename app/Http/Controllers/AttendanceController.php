@@ -40,14 +40,21 @@ class AttendanceController extends Controller
         $absensiRows = Attendance::with('user')
             ->orderByDesc('date')
             ->get()
-            ->map(fn ($attendance) => [
-                'id' => $attendance->id,
-                'user_id' => $attendance->user_id,
-                'siswa' => $attendance->user?->name ?? 'Siswa',
-                'pertemuan' => $attendance->notes ?? 'Pertemuan',
-                'status' => $attendance->status,
-                'notes' => $attendance->notes,
-            ])
+            ->map(function ($attendance) {
+                $notes = (string) ($attendance->notes ?? '');
+                $legacyParts = str_starts_with($notes, 'ABSENSI|')
+                    ? array_map('trim', explode('|', substr($notes, strlen('ABSENSI|'))))
+                    : [];
+
+                return [
+                    'id' => $attendance->id,
+                    'user_id' => $attendance->user_id,
+                    'siswa' => ($legacyParts[0] ?? '') ?: ($attendance->user?->name ?? 'Siswa'),
+                    'pertemuan' => ($legacyParts[1] ?? '') ?: ($notes ?: 'Pertemuan'),
+                    'status' => $attendance->status,
+                    'notes' => $legacyParts[2] ?? $notes,
+                ];
+            })
             ->toArray();
 
         $absensi = [

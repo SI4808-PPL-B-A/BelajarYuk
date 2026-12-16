@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@hasSection('judul')@yield('judul') · BelajarYuk@else@yield('title', 'BelajarYuk · Platform Pembelajaran Terpadu')@endif</title>
+    <link rel="icon" href="{{ asset('logo-belajaryuk.png') }}" type="image/png">
+    @hasSection('content')
+        <script>window.tailwind = { config: { corePlugins: { preflight: false } } };</script>
+        <script src="https://cdn.tailwindcss.com"></script>
+    @endif
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @stack('gaya')
+</head>
+@php
+    $user = auth()->user();
+    $peran = $user?->peran ?? null;
+    $peranLabel = ['admin' => 'Admin', 'pengajar' => 'Pengajar', 'siswa' => 'Siswa'][$peran] ?? 'Tamu';
+    $menu = $user
+        ? collect(config('resources'))
+            ->filter(fn ($r) => ! ($r['hide_menu'] ?? false) && in_array($peran, $r['read'], true))
+            ->groupBy('kelompok')
+        : collect();
+    $notifikasi = $user
+        ? App\Models\Notifikasi::where('id_penerima', $user->id_pengguna)->whereNull('dibaca_pada')->count()
+        : 0;
+@endphp
+<body class="app peran-{{ $peran ?? 'tamu' }} @yield('kelas-body')">
+
+<header class="topbar">
+    <div class="topbar-kiri">
+        <button class="toggle" data-togglesb aria-label="Buka menu">☰</button>
+        <a class="merek" href="{{ $user ? route('beranda') : url('/') }}">
+            <img src="{{ asset('logo-belajaryuk.png') }}" alt="Logo BelajarYuk" class="merek-logo">
+            <span class="merek-teks"><b>Belajar</b><i>Yuk</i></span>
+        </a>
+        <span class="merek-sub">Platform Pembelajaran Terpadu</span>
+    </div>
+    <div class="topbar-kanan">
+        @if($user)
+            <a class="lonceng" href="{{ route('notifikasi.index') }}" title="Notifikasi" aria-label="Notifikasi">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>@if($notifikasi)<span class="badge-n">{{ $notifikasi }}</span>@endif
+            </a>
+            <a class="akun-box" href="{{ route('profil.edit') }}">
+                @if($user->foto_profil)
+                    <img class="avatar avatar-topbar" src="{{ asset('uploads/profil/'.$user->foto_profil) }}" alt="Foto {{ $user->nama }}">
+                @else
+                    <span class="avatar avatar-topbar avatar-inisial">{{ Str::of($user->nama)->substr(0,1) }}</span>
+                @endif
+                <span class="peran-chip">{{ $peranLabel }}</span>
+                <span class="peran-akun">
+                    <strong>{{ $user->nama }}</strong>
+                    <small>{{ $user->email }}</small>
+                </span>
+            </a>
+            <form method="post" action="{{ route('keluar') }}">
+                @csrf
+                <button class="btn-gelap" type="submit">Keluar</button>
+            </form>
+        @else
+            <a class="tombol tombol-utama" href="{{ route('login') }}">Masuk</a>
+        @endif
+    </div>
+</header>
+
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+<div class="kerangka">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-cari-bungkus">
+            <div class="sidebar-cari-kotak">
+                <input type="search" id="cari-menu-sidebar" class="sidebar-cari" placeholder="Cari menu / PBI / PIC / kelas (7A–12D)…" autocomplete="off" aria-label="Cari menu atau kelas">
+            </div>
+        </div>
+        <p id="sidebar-cari-kosong" class="sidebar-kosong" style="display:none;">Menu atau kelas tidak ditemukan.</p>
+
+        @php
+            $infoKelompokSprint1 = [
+                'Manajemen Pengguna' => ['cakupan' => 'PBI-01, PBI-02 & INF-02', 'pic' => 'Tiara Nurul Islami'],
+                'Data Induk Akademik' => ['cakupan' => 'PBI-04 s/d PBI-06', 'pic' => 'Ramdani Cahyo Bagaskara'],
+                'Konten Pembelajaran' => ['cakupan' => 'PBI-08 & PBI-07 (Bab ➔ Topik ➔ Materi)', 'pic' => 'Muhammad Manhal Syariffudin'],
+                'Penugasan dan Evaluasi' => ['cakupan' => 'PBI-10', 'pic' => 'Bayu Samudera'],
+                'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-14', 'pic' => 'Hans Dhika Slamet'],
+                'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
+                'Informasi Publik' => ['cakupan' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary'],
+            ];
+        @endphp
+
+        <nav id="sidebar-nav">
+            @if($user)
+                <a class="tautan-beranda {{ request()->routeIs('beranda') ? 'aktif' : '' }}" href="{{ route('beranda') }}" data-menu-teks="beranda dashboard utama {{ strtolower($peranLabel) }}">
+                    Beranda <span class="poV">{{ $peranLabel }}</span>
+                </a>
+
+                <details class="menu-grup menu-drilldown" data-grup-id="ruang-cepat" open>
+                    <summary class="menu-grup-kepala">
+                        <span class="menu-grup-info">
+                            <span class="menu-grup-judul">Ruang Cepat (Sprint 1)</span>
+                            <small class="menu-grup-meta">Pintasan Modul &amp; Penanggung Jawab</small>
+                        </span>
+                        <span class="menu-grup-panah" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="menu-grup-isi">
+                        @if($peran === 'admin')
+                            <a href="{{ route('admin.dashboard') }}" data-menu-teks="ringkasan admin dashboard statistik inf-02 tiara nurul islami" class="menu-item {{ request()->routeIs('admin.dashboard') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Ringkasan Admin</b>
+                                    <small class="menu-item-pic">INF-02 · Tiara Nurul Islami</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('admin.pengguna.index') }}" data-menu-teks="kelola pengguna siswa pengajar pbi-01 pbi-02 inf-02 tiara nurul islami" class="menu-item {{ request()->routeIs('admin.pengguna.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Kelola Pengguna</b>
+                                    <small class="menu-item-pic">PBI-01, PBI-02, INF-02 · Tiara Nurul Islami</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('admin.keahlian.index') }}" data-menu-teks="manajemen keahlian pengajar ba-12 pbi-03 tiara nurul islami" class="menu-item {{ request()->routeIs('admin.keahlian.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Manajemen Keahlian Pengajar</b>
+                                    <small class="menu-item-pic">PBI-03 · Tiara Nurul Islami</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('akademik.index') }}" data-menu-teks="dashboard akademik jenjang mapel kelas pbi-04 pbi-05 pbi-06 ramdani cahyo bagaskara" class="menu-item {{ request()->routeIs('akademik.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Dashboard Akademik</b>
+                                    <small class="menu-item-pic">PBI-04 s/d PBI-06 · Ramdani Cahyo Bagaskara</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('admin.pengumuman.index') }}" data-menu-teks="kelola pengumuman informasi publik pbi-19 inf-01 zacky dhaffary" class="menu-item {{ request()->routeIs('admin.pengumuman.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Kelola Pengumuman</b>
+                                    <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Presensi Kehadiran</b>
+                                    <small class="menu-item-pic">PBI-14 · Hans Dhika Slamet</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Forum Kelas</b>
+                                    <small class="menu-item-pic">PBI-16 · Ahmad Dzakki Nafiis Naaaifah</small>
+                                </span>
+                            </a>
+                        @elseif($peran === 'pengajar')
+                            <a href="{{ route('pengajar.dashboard') }}" data-menu-teks="dashboard tugas pengajar pbi-10 bayu samudera" class="menu-item {{ request()->routeIs('pengajar.dashboard', 'dashboard.pengajar') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Dashboard Tugas</b>
+                                    <small class="menu-item-pic">PBI-10 · Bayu Samudera</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('materi.index') }}" data-menu-teks="kelola konten materi bab topik pbi-07 pbi-08 muhammad manhal syariffudin" class="menu-item {{ request()->is('materi*', 'bab*', 'topik*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Bab, Topik &amp; Materi Belajar</b>
+                                    <small class="menu-item-pic">PBI-08 &amp; PBI-07 · Muhammad Manhal Syariffudin</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Presensi Kehadiran</b>
+                                    <small class="menu-item-pic">PBI-14 · Hans Dhika Slamet</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('pengajar.pengumuman') }}" data-menu-teks="pengumuman pengajar pbi-19 inf-01 zacky dhaffary" class="menu-item {{ request()->routeIs('pengajar.pengumuman') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Pengumuman</b>
+                                    <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Forum Kelas</b>
+                                    <small class="menu-item-pic">PBI-16 · Ahmad Dzakki Nafiis Naaaifah</small>
+                                </span>
+                            </a>
+                        @else
+                            <a href="{{ route('siswa.dashboard') }}" data-menu-teks="dashboard tugas siswa pbi-10 bayu samudera" class="menu-item {{ request()->routeIs('siswa.dashboard', 'dashboard.siswa') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Dashboard Tugas</b>
+                                    <small class="menu-item-pic">PBI-10 · Bayu Samudera</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('siswa.pengumuman') }}" data-menu-teks="pengumuman siswa pbi-19 inf-01 zacky dhaffary" class="menu-item {{ request()->routeIs('siswa.pengumuman') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Pengumuman</b>
+                                    <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Forum Kelas</b>
+                                    <small class="menu-item-pic">PBI-16 · Ahmad Dzakki Nafiis Naaaifah</small>
+                                </span>
+                            </a>
+                        @endif
+                    </div>
+                </details>
+
+                @foreach($menu as $kelompok => $items)
+                    @php
+                        $grupSlug = Str::slug($kelompok);
+                        $infoKlp = $infoKelompokSprint1[$kelompok] ?? [
+                            'cakupan' => collect($items)->pluck('pbi')->filter()->unique()->implode(', '),
+                            'pic' => collect($items)->pluck('pic')->filter()->first() ?? 'Tim BelajarYuk',
+                        ];
+                    @endphp
+                    <details class="menu-grup menu-drilldown" data-grup-id="{{ $grupSlug }}" open>
+                        <summary class="menu-grup-kepala">
+                            <span class="menu-grup-info">
+                                <span class="menu-grup-judul">{{ $kelompok }}</span>
+                                <small class="menu-grup-meta">{{ $infoKlp['cakupan'] }} · {{ $infoKlp['pic'] }}</small>
+                            </span>
+                            <span class="menu-grup-panah" aria-hidden="true">▾</span>
+                        </summary>
+                        <div class="menu-grup-isi">
+                            @foreach($items as $kunci => $r)
+                                <a href="{{ route(($r['route_prefix'] ?? $r['slug']).'.index') }}"
+                                   data-menu-teks="{{ strtolower(($r['pbi'] ?? $kunci).' '.$r['label'].' '.$kelompok.' '.($r['pic'] ?? '').' '.$r['slug']) }}"
+                                   class="menu-item {{ request()->is($r['slug'], $r['slug'].'/*') ? 'aktif' : '' }}">
+                                    <span class="menu-label">
+                                        <b>{{ $r['pbi'] ?? $kunci }} · {{ $r['label'] }}</b>
+                                        <small class="menu-item-pic">PIC: {{ $r['pic'] ?? $infoKlp['pic'] }}</small>
+                                    </span>
+                                </a>
+
+                                @if($r['slug'] === 'kelas')
+                                    <details class="sub-drilldown" data-sub-drill="kelas" {{ request()->is('kelas', 'kelas/*') ? 'open' : '' }}>
+                                        <summary class="sub-drill-kepala">
+                                            <span>Telusuri Kelas (7A–12D)</span>
+                                            <span class="menu-grup-panah" aria-hidden="true">▾</span>
+                                        </summary>
+                                        <div class="sub-drill-isi">
+                                            @foreach([7, 8, 9, 10, 11, 12] as $tingkat)
+                                                @php
+                                                    $qSaatIni = request('q', '');
+                                                    $tingkatAktif = request()->is('kelas*') && Str::contains($qSaatIni, "Kelas {$tingkat}");
+                                                @endphp
+                                                <details class="sub-drill-tingkat" data-menu-teks="kelas {{ $tingkat }} {{ $tingkat }}a {{ $tingkat }}b {{ $tingkat }}c {{ $tingkat }}d {{ $tingkat <= 9 ? 'smp' : 'sma' }}" {{ $tingkatAktif ? 'open' : '' }}>
+                                                    <summary class="sub-drill-tingkat-kepala">
+                                                        <span>Kelas {{ $tingkat }} <small>({{ $tingkat <= 9 ? 'SMP' : 'SMA' }})</small></span>
+                                                        <span class="menu-grup-panah" aria-hidden="true">▾</span>
+                                                    </summary>
+                                                    <div class="sub-drill-rombel">
+                                                        <a href="{{ route('kelas.index', ['q' => 'Kelas '.$tingkat]) }}"
+                                                           class="rombel-pil {{ $qSaatIni === 'Kelas '.$tingkat ? 'aktif' : '' }}"
+                                                           data-menu-teks="semua kelas {{ $tingkat }}">Semua</a>
+                                                        @foreach(['A', 'B', 'C', 'D'] as $huruf)
+                                                            @php $labelKls = "Kelas {$tingkat}{$huruf}"; @endphp
+                                                            <a href="{{ route('kelas.index', ['q' => $labelKls]) }}"
+                                                               class="rombel-pil {{ $qSaatIni === $labelKls ? 'aktif' : '' }}"
+                                                               data-menu-teks="kelas {{ strtolower($tingkat.$huruf) }} {{ $tingkat }} {{ strtolower($huruf) }}">{{ $tingkat }}{{ $huruf }}</a>
+                                                        @endforeach
+                                                    </div>
+                                                </details>
+                                            @endforeach
+                                        </div>
+                                    </details>
+                                @endif
+                            @endforeach
+                        </div>
+                    </details>
+                @endforeach
+            @else
+                <details class="menu-grup menu-drilldown" open>
+                    <summary class="menu-grup-kepala">
+                        <span class="menu-grup-info">
+                            <span class="menu-grup-judul">Navigasi (Sprint 1)</span>
+                            <small class="menu-grup-meta">Akses Cepat Modul</small>
+                        </span>
+                        <span class="menu-grup-panah" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="menu-grup-isi">
+                        <a href="{{ route('login') }}" data-menu-teks="masuk login inf-01 zacky dhaffary" class="menu-item">
+                            <span class="menu-label">
+                                <b>Masuk</b>
+                                <small class="menu-item-pic">INF-01 · Zacky Dhaffary</small>
+                            </span>
+                        </a>
+                        <a href="{{ route('akademik.index') }}" data-menu-teks="data induk akademik pbi-04 pbi-05 pbi-06 ramdani cahyo bagaskara" class="menu-item {{ request()->routeIs('akademik.*') ? 'aktif' : '' }}">
+                            <span class="menu-label">
+                                <b>Data Induk Akademik</b>
+                                <small class="menu-item-pic">PBI-04 s/d PBI-06 · Ramdani Cahyo Bagaskara</small>
+                            </span>
+                        </a>
+                        <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
+                            <span class="menu-label">
+                                <b>Presensi Kehadiran</b>
+                                <small class="menu-item-pic">PBI-14 · Hans Dhika Slamet</small>
+                            </span>
+                        </a>
+                    </div>
+                </details>
+            @endif
+        </nav>
+        @if($user)
+            <div class="menu-grup menu-bawah">
+                <a href="{{ route('profil.edit') }}"
+                   data-menu-teks="profil saya akun kata sandi foto inf-01 zacky dhaffary"
+                   class="menu-item {{ request()->routeIs('profil.*') ? 'aktif' : '' }}">
+                    <span class="menu-label">
+                        <b>Profil Saya</b>
+                        <small class="menu-item-pic">INF-01 · Autentikasi &amp; Sesi</small>
+                    </span>
+                </a>
+            </div>
+        @endif
+    </aside>
+
+    <main class="isi">
+        @if(session('sukses') || session('success'))
+            <div class="pesan pesan-ok">{{ session('sukses') ?? session('success') }}</div>
+        @endif
+        @if(session('gagal') || session('error'))
+            <div class="pesan pesan-gagal">{{ session('gagal') ?? session('error') }}</div>
+        @endif
+        @if(isset($errors) && $errors->any())
+            <div class="pesan pesan-gagal">
+                <strong>Periksa kembali isian Anda:</strong>
+                <ul>
+                    @foreach($errors->all() as $e)
+                        <li>{{ $e }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @hasSection('isi')
+            <div class="halaman-kepala">
+                <div>
+                    @hasSection('navigasi')
+                        <div class="halaman-navigasi">@yield('navigasi')</div>
+                    @endif
+                    <h1>@yield('judul')</h1>
+                    @hasSection('sub')<p class="halaman-sub">@yield('sub')</p>@endif
+                </div>
+                <div class="halaman-aksi">@yield('aksi')</div>
+            </div>
+
+            @yield('isi')
+        @else
+            <div class="portal-konten">
+                @yield('content')
+            </div>
+        @endif
+    </main>
+</div>
+
+<script>
+    (function () {
+        const sb = document.getElementById('sidebar');
+        const bd = document.getElementById('sidebar-backdrop');
+        const toggle = () => {
+            sb?.classList.toggle('terbuka');
+            bd?.classList.toggle('aktif', sb?.classList.contains('terbuka'));
+        };
+        document.querySelector('[data-togglesb]')?.addEventListener('click', toggle);
+        bd?.addEventListener('click', toggle);
+    })();
+
+    (function () {
+        const sidebar = document.getElementById('sidebar');
+        if (!sidebar) { return; }
+
+        const kunci = 'gulir-sidebar';
+        const simpan = function () { sessionStorage.setItem(kunci, String(sidebar.scrollTop)); };
+        const disimpan = sessionStorage.getItem(kunci);
+
+        if (disimpan !== null) {
+            sidebar.scrollTop = parseInt(disimpan, 10) || 0;
+        } else {
+            const aktif = sidebar.querySelector('.menu-item.aktif');
+            if (aktif) { sidebar.scrollTop = aktif.offsetTop - sidebar.clientHeight / 2; }
+        }
+
+        sidebar.addEventListener('scroll', simpan, { passive: true });
+        sidebar.addEventListener('click', function (e) {
+            if (e.target.closest('a')) { simpan(); }
+        });
+
+        // Simpan status buka/tutup tiap grup drill-down & filter pencarian menu sidebar
+        const grupList = Array.from(sidebar.querySelectorAll('details.menu-drilldown'));
+        grupList.forEach(function (det) {
+            const id = det.dataset.grupId;
+            if (!id) return;
+            const adaAktif = det.querySelector('.menu-item.aktif, .rombel-pil.aktif');
+            const tersimpan = sessionStorage.getItem('drill-grup-' + id);
+            if (adaAktif) {
+                det.open = true;
+            } else if (tersimpan !== null) {
+                det.open = tersimpan === '1';
+            }
+            det.addEventListener('toggle', function () {
+                if (!inputCari || !inputCari.value.trim()) {
+                    sessionStorage.setItem('drill-grup-' + id, det.open ? '1' : '0');
+                }
+            });
+        });
+
+        const inputCari = document.getElementById('cari-menu-sidebar');
+        const pesanKosong = document.getElementById('sidebar-cari-kosong');
+        const btnBukaSemua = document.getElementById('btn-buka-semua-menu');
+        const btnTutupSemua = document.getElementById('btn-tutup-semua-menu');
+
+        btnBukaSemua?.addEventListener('click', function () {
+            sidebar.querySelectorAll('details.menu-drilldown, details.sub-drilldown, details.sub-drill-tingkat').forEach(function (d) {
+                d.open = true;
+            });
+        });
+
+        btnTutupSemua?.addEventListener('click', function () {
+            sidebar.querySelectorAll('details.menu-drilldown').forEach(function (d) {
+                if (!d.querySelector('.menu-item.aktif, .rombel-pil.aktif')) {
+                    d.open = false;
+                }
+            });
+        });
+
+        inputCari?.addEventListener('input', function () {
+            const q = inputCari.value.trim().toLowerCase();
+            let totalCocok = 0;
+
+            const berandaLink = sidebar.querySelector('.tautan-beranda');
+            if (berandaLink) {
+                const cocokBeranda = !q || (berandaLink.dataset.menuTeks || berandaLink.textContent).toLowerCase().includes(q);
+                berandaLink.style.display = cocokBeranda ? '' : 'none';
+                if (cocokBeranda) totalCocok++;
+            }
+
+            grupList.forEach(function (grup) {
+                const judulGrup = (grup.querySelector('.menu-grup-judul')?.textContent || '').toLowerCase();
+                const items = Array.from(grup.querySelectorAll('.menu-item'));
+                let grupCocok = false;
+
+                items.forEach(function (item) {
+                    const teks = ((item.dataset.menuTeks || '') + ' ' + item.textContent + ' ' + judulGrup).toLowerCase();
+                    const cocok = !q || teks.includes(q);
+                    item.style.display = cocok ? '' : 'none';
+                    if (cocok) {
+                        grupCocok = true;
+                        totalCocok++;
+                    }
+                });
+
+                // Cek sub-drilldown kelas (7A - 12D)
+                const subDrill = grup.querySelector('details.sub-drilldown');
+                if (subDrill) {
+                    let subCocok = false;
+                    const tingkatDetails = Array.from(subDrill.querySelectorAll('details.sub-drill-tingkat'));
+                    tingkatDetails.forEach(function (tk) {
+                        const rombels = Array.from(tk.querySelectorAll('.rombel-pil'));
+                        let tkCocok = false;
+                        rombels.forEach(function (rb) {
+                            const rbTeks = ((rb.dataset.menuTeks || '') + ' ' + rb.textContent).toLowerCase();
+                            const c = !q || rbTeks.includes(q) || (tk.dataset.menuTeks || '').toLowerCase().includes(q);
+                            rb.style.display = c ? '' : 'none';
+                            if (c) tkCocok = true;
+                        });
+                        tk.style.display = tkCocok ? '' : 'none';
+                        if (q && tkCocok) tk.open = true;
+                        if (tkCocok) subCocok = true;
+                    });
+                    subDrill.style.display = subCocok ? '' : 'none';
+                    if (q && subCocok) {
+                        subDrill.open = true;
+                        const kelasItem = grup.querySelector('a.menu-item[href*="/kelas"]');
+                        if (kelasItem) kelasItem.style.display = '';
+                        grupCocok = true;
+                        totalCocok++;
+                    }
+                }
+
+                grup.style.display = grupCocok ? '' : 'none';
+                if (q && grupCocok) {
+                    grup.open = true;
+                }
+            });
+
+            if (pesanKosong) {
+                pesanKosong.style.display = totalCocok === 0 ? 'block' : 'none';
+            }
+        });
+    })();
+
+    document.querySelectorAll('[data-konfirmasi]').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (!confirm(f.dataset.konfirmasi)) { e.preventDefault(); }
+        });
+    });
+
+    document.querySelectorAll('input[data-maks], textarea[data-maks], input[data-min]').forEach(function (el) {
+        const keluaran = document.querySelector('[data-hitung="' + el.id + '"]');
+        if (!keluaran) { return; }
+
+        const min = parseInt(el.dataset.min || '0', 10);
+        const maks = parseInt(el.dataset.maks || '0', 10);
+        const digit = !!el.dataset.digit;
+        const label = el.dataset.label || 'data ini';
+        const satuan = digit ? 'digit' : 'karakter';
+
+        function bersih() {
+            keluaran.textContent = '';
+            keluaran.classList.remove('kurang', 'cukup');
+        }
+
+        function perbarui() {
+            if (digit) {
+                const angka = el.value.replace(/\D/g, '');
+                if (angka !== el.value) { el.value = angka; }
+            }
+
+            const n = el.value.length;
+            bersih();
+            if (n === 0) { return; }
+
+            if (min && n < min) {
+                keluaran.textContent = digit
+                    ? 'Masukkan nomor ' + label + ' yang valid, ' + min + ' digit.'
+                    : 'Masukkan ' + label + ' yang valid, minimal ' + min + ' karakter.';
+                keluaran.classList.add('kurang');
+                return;
+            }
+
+            if (min) {
+                keluaran.textContent = digit
+                    ? label + ' sudah sesuai.'
+                    : label + ' sudah sesuai (' + n + ' ' + satuan + ').';
+                keluaran.classList.add('cukup');
+                return;
+            }
+
+            if (maks) { keluaran.textContent = n + ' / ' + maks + ' ' + satuan; }
+        }
+
+        el.addEventListener('input', perbarui);
+        perbarui();
+    });
+
+    (function () {
+        const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+            'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const dua = (n) => String(n).padStart(2, '0');
+
+        document.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(function (el) {
+            const keluaran = document.querySelector('[data-tanggal="' + el.id + '"]');
+            if (!keluaran) { return; }
+
+            function perbarui() {
+                if (!el.value) { keluaran.textContent = ''; return; }
+                const hanyaTanggal = el.value.length === 10;
+                const d = new Date(el.value + (hanyaTanggal ? 'T00:00' : ''));
+                if (isNaN(d)) { keluaran.textContent = ''; return; }
+
+                const jam = d.getHours() + '.' + dua(d.getMinutes());
+                keluaran.textContent = 'Dibaca sebagai ' + hari[d.getDay()] + ', ' + d.getDate() + ' '
+                    + bulan[d.getMonth()] + ' ' + d.getFullYear()
+                    + (hanyaTanggal ? '' : ' pukul ' + jam) + '.';
+            }
+
+            el.addEventListener('input', perbarui);
+            perbarui();
+        });
+    })();
+
+    (function () {
+        const grid = document.querySelector('[data-metode-peta]');
+        const pilih = grid && grid.querySelector('[data-tugas-pilih]');
+        if (!pilih) { return; }
+
+        const peta = JSON.parse(grid.dataset.metodePeta || '{}');
+        const nama = { berkas: 'mengunggah berkas', tautan: 'menyalin tautan', ketikan: 'mengetik jawaban' };
+
+        function terapkan() {
+            const metode = peta[pilih.value];
+            grid.querySelectorAll('[data-untuk]').forEach(function (medan) {
+                const cocok = !metode || medan.dataset.untuk.split(' ').indexOf(metode) !== -1;
+                medan.classList.toggle('medan-sumbat', !cocok);
+                medan.querySelectorAll('input, textarea, select').forEach(function (el) { el.disabled = !cocok; });
+            });
+
+            let catatan = document.getElementById('catatan-metode');
+            if (!catatan) {
+                catatan = document.createElement('p');
+                catatan.id = 'catatan-metode';
+                catatan.className = 'pesan-isian catatan-metode';
+                grid.parentNode.insertBefore(catatan, grid);
+            }
+            catatan.textContent = metode
+                ? 'Pengajar meminta tugas ini dikumpulkan dengan ' + nama[metode] + '.'
+                : 'Pilih tugas terlebih dahulu untuk melihat cara pengumpulannya.';
+        }
+
+        pilih.addEventListener('change', terapkan);
+        terapkan();
+    })();
+</script>
+@yield('scripts')
+@stack('skrip')
+</body>
+</html>

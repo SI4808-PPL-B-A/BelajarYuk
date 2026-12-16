@@ -1,89 +1,118 @@
-<!doctype html>
-<html lang="id">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masuk - BelajarYuk</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin:0; min-height:100vh; font-family: system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:#111; background:#fff; display:flex; align-items:center; justify-content:center; padding:24px; }
-    .card { width:100%; max-width:420px; border:2px solid #111; border-radius:14px 6px 12px 8px; padding:36px 32px; }
-    .brand { font-size:28px; font-weight:700; margin:0 0 4px; }
-    .subtitle { margin:0 0 28px; color:#555; font-size:15px; }
-    .field { margin-bottom:18px; }
-    label { display:block; font-size:14px; font-weight:700; margin-bottom:6px; }
-    input[type="email"], input[type="password"] { width:100%; font:inherit; font-size:16px; padding:10px 12px; border:2px solid #111; border-radius:8px 4px 8px 5px; outline:none; }
-    input[type="email"]:focus, input[type="password"]:focus { border-color:#555; }
-    .error { font-size:13px; color:#c00; margin-top:6px; }
-    .row { display:flex; justify-content:space-between; align-items:center; font-size:14px; margin-bottom:24px; }
-    .row label { font-weight:400; margin:0; display:flex; gap:6px; align-items:center; cursor:pointer; }
-    .link { color:#111; text-decoration:underline; }
-    button[type="submit"] { width:100%; font:inherit; font-size:16px; font-weight:700; padding:12px; border:2px solid #111; border-radius:10px 5px 9px 6px; background:#111; color:#fff; cursor:pointer; transition:opacity .15s; }
-    button[type="submit"]:hover { opacity:.85; }
-    .divider { display:flex; align-items:center; gap:10px; margin:20px 0; color:#888; font-size:13px; }
-    .divider::before, .divider::after { content:''; flex:1; height:1px; background:#ddd; }
-    .google-btn { display:flex; align-items:center; justify-content:center; gap:10px; padding:12px; border:2px solid #111; border-radius:10px 5px 9px 6px; color:#111; text-decoration:none; font-weight:700; font-size:16px; transition:background .15s; }
-    .google-btn:hover { background:#f5f5f5; }
-    .google-icon { width:20px; height:20px; }
-    .alert { border:2px dashed #111; border-radius:8px; padding:10px 12px; font-size:14px; margin-bottom:18px; }
-    .footer { margin-top:24px; font-size:14px; color:#555; text-align:center; }
-  </style>
-</head>
-<body>
-  <main class="card">
-    <h1 class="brand">BelajarYuk</h1>
-    <p class="subtitle">Masuk untuk melanjutkan ke dashboard</p>
+@extends('layouts.guest', ['judulHalaman' => 'Masuk'])
 
-    @if (session('status'))
-      <div class="alert">{{ session('status') }}</div>
-    @endif
+@section('isi')
+@php $isPortalLogin = request()->is('masuk'); @endphp
+<div class="masuk-kemasan">
+    <section class="masuk-merek">
+        <div class="masuk-merek-dalam">
+            <span class="logo-plate">
+                <img src="{{ asset('logo-belajaryuk.png') }}" alt="Logo BelajarYuk">
+                <span class="logo-plate-teks"><b>Belajar</b><i>Yuk</i></span>
+            </span>
+            <h1>Platform Pembelajaran Terpadu</h1>
+            <p>BelajarYuk menyatukan data induk akademik, materi belajar, bab &amp; topik, penugasan,
+                presensi kehadiran, forum diskusi publik, serta pengumuman dalam satu portal terpadu.</p>
 
-    @if ($errors->any())
-      <div class="alert">{{ $errors->first() }}</div>
-    @endif
+            <ul class="masuk-peran">
+                <li>
+                    <span class="titik"></span>
+                    <div><strong>Admin</strong><small>Kelola data siswa, profil pengajar, jenjang, mata pelajaran, kelas, dan pengumuman.</small></div>
+                </li>
+                <li>
+                    <span class="titik"></span>
+                    <div><strong>Pengajar</strong><small>Kelola kelas, materi belajar, bab &amp; topik, tugas, presensi kehadiran, dan forum diskusi.</small></div>
+                </li>
+                <li>
+                    <span class="titik"></span>
+                    <div><strong>Siswa</strong><small>Akses materi belajar, pantau tugas, cek presensi, ikuti forum diskusi kelas, dan baca pengumuman.</small></div>
+                </li>
+            </ul>
+        </div>
+    </section>
 
-    <form method="POST" action="{{ route('login') }}" novalidate>
-      @csrf
+    <section class="masuk-form">
+        <div class="masuk-kotak">
+            <h2>Masuk ke BelajarYuk</h2>
+            <p class="lesak">Gunakan akun terdaftar atau masuk langsung dengan Google.</p>
 
-      <div class="field">
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" value="{{ old('email') }}"
-               autocomplete="username" placeholder="nama@email.com" required>
-        @error('email')<div class="error">{{ $message }}</div>@enderror
-      </div>
+            @if(session('gagal'))
+                <div class="pesan pesan-gagal">{{ session('gagal') }}</div>
+            @endif
+            @if(session('sukses') || session('status'))
+                <div class="pesan pesan-ok">{{ session('sukses') ?? session('status') }}</div>
+            @endif
+            @if($errors->any())
+                <div class="pesan pesan-gagal">{{ $errors->first() }}</div>
+            @endif
 
-      <div class="field">
-        <label for="password">Kata sandi</label>
-        <input id="password" name="password" type="password"
-               autocomplete="current-password" placeholder="Masukkan kata sandi" required>
-        @error('password')<div class="error">{{ $message }}</div>@enderror
-      </div>
+            <form method="POST" action="{{ $isPortalLogin ? route('login.proses') : route('login') }}" novalidate>
+                @csrf
+                <label class="medan">
+                    <span>Email</span>
+                    <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                           autocomplete="username" placeholder="nama@email.com">
+                    @error('email')<em class="salah">{{ $message }}</em>@enderror
+                </label>
 
-      <div class="row">
-        <label>
-          <input type="checkbox" name="remember" value="1" style="width:auto"> Ingat saya
-        </label>
-        <a class="link" href="#">Lupa kata sandi?</a>
-      </div>
+                <label class="medan">
+                    <span>Kata sandi</span>
+                    <input id="password" type="password" name="{{ $isPortalLogin ? 'kata_sandi' : 'password' }}"
+                           required autocomplete="current-password" placeholder="Masukkan kata sandi">
+                    @error('password')<em class="salah">{{ $message }}</em>@enderror
+                    @error('kata_sandi')<em class="salah">{{ $message }}</em>@enderror
+                </label>
 
-      <button type="submit">Masuk</button>
-    </form>
+                <label class="centang">
+                    <input type="checkbox" name="{{ $isPortalLogin ? 'ingat' : 'remember' }}" value="1">
+                    Ingat saya di perangkat ini
+                </label>
 
-    <div class="divider">atau</div>
+                <button class="tombol tombol-utama tombol-lebar" type="submit">Masuk</button>
+            </form>
 
-    <a href="{{ route('google.redirect') }}" class="google-btn">
-      <svg class="google-icon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-        <path fill="none" d="M0 0h48v48H0z"/>
-      </svg>
-      Masuk dengan Google
-    </a>
+            <div class="auth-divider">atau</div>
 
-    <p class="footer">Belum punya akun? <a href="{{ route('register') }}" class="link">Daftar sekarang</a></p>
-  </main>
-</body>
-</html>
+            <a href="{{ route('google.redirect') }}" class="google-btn">
+                <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.47H12v4.67h6.46a5.52 5.52 0 0 1-2.4 3.62v3.01h3.88c2.27-2.09 3.58-5.17 3.58-8.83z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.88-3.01c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.11A12 12 0 0 0 12 24z"/>
+                    <path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28V6.61H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4-3.11z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.11C6.22 6.86 8.87 4.75 12 4.75z"/>
+                </svg>
+                Masuk dengan Google
+            </a>
 
+            <p class="kecil" style="text-align:center; margin-top:16px;">
+                Belum punya akun?
+                <a href="{{ route('register') }}" style="color:var(--navy); font-weight:700; text-decoration:underline;">Daftar Akun Baru</a>
+            </p>
+
+            <div class="akun-demo">
+                <h3>Akun demo <span>(sandi: password)</span></h3>
+                <table>
+                    <tbody>
+                    @foreach([
+                        ['Admin', 'admin@belajaryuk.com'],
+                        ['Pengajar', 'pengajar@belajaryuk.com'],
+                        ['Siswa', 'siswa@belajaryuk.com'],
+                    ] as [$label, $surel])
+                        <tr>
+                            <td><span class="peran-chip">{{ $label }}</span></td>
+                            <td><code>{{ $surel }}</code></td>
+                            <td>
+                                <form method="post" action="{{ route('login.proses') }}" style="margin:0;">
+                                    @csrf
+                                    <input type="hidden" name="email" value="{{ $surel }}">
+                                    <input type="hidden" name="kata_sandi" value="password">
+                                    <button class="tombol tombol-halus tombol-kecil" type="submit">Masuk</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+@endsection
