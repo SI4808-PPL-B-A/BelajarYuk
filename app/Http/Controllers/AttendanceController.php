@@ -8,6 +8,9 @@ use App\Models\ProgressNote;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
@@ -23,6 +26,7 @@ class AttendanceController extends Controller
             ->get()
             ->map(fn ($grade) => [
                 'id' => $grade->id,
+                'user_id' => $grade->user_id,
                 'siswa' => $grade->user?->name ?? 'Siswa',
                 'aktivitas' => $grade->activity,
                 'nilai' => $grade->score,
@@ -64,12 +68,13 @@ class AttendanceController extends Controller
             'rows' => $absensiRows,
         ];
 
-        $ownerId = Auth::id() ?? User::where('email', 'demo@belajaryuk.test')->value('id');
+        $ownerId = Auth::id();
         $catatanRows = ProgressNote::with(['user', 'creator'])
             ->orderByDesc('created_at')
             ->get()
             ->map(fn ($progressNote) => [
                 'id' => $progressNote->id,
+                'user_id' => $progressNote->user_id,
                 'siswa' => $progressNote->user?->name ?? 'Siswa',
                 'tanggal' => $progressNote->created_at->format('d M Y'),
                 'catatan' => $progressNote->note,
@@ -93,18 +98,14 @@ class AttendanceController extends Controller
 
         if ($type === 'nilai') {
             $validated = $request->validate([
+                'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
                 'aktivitas' => ['required', 'string', 'max:255'],
                 'nilai' => ['required', 'integer', 'min:0', 'max:100'],
                 'alasan' => ['required', 'string', 'max:255'],
             ]);
 
-            $user = Auth::user() ?? User::firstOrCreate(
-                ['email' => 'demo@belajaryuk.test'],
-                ['name' => 'Siswa A', 'password' => bcrypt('password123')]
-            );
-
             $payload = [
-                'user_id' => $user->id,
+                'user_id' => $validated['user_id'],
                 'activity' => $validated['aktivitas'],
                 'score' => $validated['nilai'],
                 'reason' => $validated['alasan'],
@@ -121,25 +122,23 @@ class AttendanceController extends Controller
 
         if ($type === 'catatan') {
             $validated = $request->validate([
+                'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
                 'catatan' => ['required', 'string', 'max:1000'],
             ]);
 
-            $user = Auth::user() ?? User::firstOrCreate(
-                ['email' => 'demo@belajaryuk.test'],
-                ['name' => 'Siswa A', 'password' => bcrypt('password123')]
-            );
-
             if ($request->filled('attendance_id')) {
                 $progressNote = ProgressNote::findOrFail($request->input('attendance_id'));
-                $ownerId = Auth::id() ?? User::where('email', 'demo@belajaryuk.test')->value('id');
-                abort_if($progressNote->created_by !== $ownerId, 403);
-                $progressNote->update(['note' => $validated['catatan']]);
+                abort_if($progressNote->created_by !== Auth::id(), 403);
+                $progressNote->update([
+                    'user_id' => $validated['user_id'],
+                    'note' => $validated['catatan'],
+                ]);
                 return redirect()->route('attendance.index')->with('success', 'Catatan perkembangan berhasil diperbarui.');
             }
 
             ProgressNote::create([
-                'user_id' => $user->id,
-                'created_by' => $user->id,
+                'user_id' => $validated['user_id'],
+                'created_by' => Auth::id(),
                 'note' => $validated['catatan'],
             ]);
 
@@ -147,8 +146,8 @@ class AttendanceController extends Controller
         }
 
         $validated = $request->validate([
-            'user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'siswa' => ['nullable', 'string', 'max:255'],
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
+            'siswa' => ['nullable', 'required_without:user_id', 'string', 'max:255'],
             'pertemuan' => ['required', 'string', 'max:255'],
             'status' => ['required', 'in:Hadir,Izin,Sakit,Alpha'],
             'notes' => ['nullable', 'string', 'max:255'],
@@ -161,14 +160,10 @@ class AttendanceController extends Controller
             $email = ($slug ?: 'siswa') . '@belajaryuk.test';
             $user = User::firstOrCreate(
                 ['email' => $email],
-                ['name' => trim($validated['siswa']), 'password' => bcrypt('password123'), 'role' => 'siswa']
-            );
-        } else {
-            $user = Auth::user() ?? User::firstOrCreate(
-                ['email' => 'demo@belajaryuk.test'],
-                ['name' => 'Siswa A', 'password' => bcrypt('password123'), 'role' => 'siswa']
+                ['name' => trim($validated['siswa']), 'password' => Hash::make(Str::random(40)), 'role' => 'siswa']
             );
         }
+        abort_unless($user->role === 'siswa', 422, 'Pilih akun siswa yang valid.');
 
         $date = now()->toDateString();
         $attendanceId = $request->input('attendance_id');
@@ -207,7 +202,7 @@ class AttendanceController extends Controller
     public function update(Request $request, Attendance $attendance)
     {
         $validated = $request->validate([
-            'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
             'siswa' => ['nullable', 'string', 'max:255'],
             'pertemuan' => ['required', 'string', 'max:255'],
             'status' => ['required', 'in:Hadir,Izin,Sakit,Alpha'],

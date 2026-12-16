@@ -5,36 +5,30 @@ namespace App\Http\Controllers;
 use App\Models\Grade;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class GradeController extends Controller
 {
     public function index()
     {
         $grades = Grade::with('user')->orderByDesc('updated_at')->get();
+        $students = User::where('role', 'siswa')
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
-        return view('pbi.nilai.index', compact('grades'));
+        return view('pbi.nilai.index', compact('grades', 'students'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
             'activity' => ['required', 'string', 'max:255'],
             'score' => ['required', 'integer', 'min:0', 'max:100'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        $user = Auth::user() ?? User::firstOrCreate(
-            ['email' => 'demo@belajaryuk.test'],
-            ['name' => 'Siswa A', 'password' => bcrypt('password123')]
-        );
-
-        Grade::create([
-            'user_id' => $user->id,
-            'activity' => $validated['activity'],
-            'score' => $validated['score'],
-            'reason' => $validated['reason'],
-        ]);
+        Grade::create($validated);
 
         return redirect()->route('attendance.index')->with('success', 'Nilai berhasil disimpan.');
     }
@@ -42,6 +36,7 @@ class GradeController extends Controller
     public function update(Request $request, Grade $grade)
     {
         $validated = $request->validate([
+            'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
             'activity' => ['required', 'string', 'max:255'],
             'score' => ['required', 'integer', 'min:0', 'max:100'],
             'reason' => ['required', 'string', 'max:255'],

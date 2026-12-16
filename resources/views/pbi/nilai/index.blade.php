@@ -15,6 +15,15 @@
             @csrf
             <div class="form-grid">
                 <label class="field">
+                    Siswa
+                    <select name="user_id" required>
+                        <option value="">Pilih siswa</option>
+                        @foreach($students as $student)
+                            <option value="{{ $student->id }}" {{ (string) old('user_id') === (string) $student->id ? 'selected' : '' }}>{{ $student->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="field">
                     Aktivitas
                     <input name="activity" value="{{ old('activity') }}" required>
                 </label>
@@ -45,6 +54,13 @@
                                 <form method="POST" action="{{ route('grades.update', $grade) }}">
                                     @csrf
                                     @method('PUT')
+                                    <label class="field">Siswa
+                                        <select name="user_id" required>
+                                            @foreach($students as $student)
+                                                <option value="{{ $student->id }}" {{ (string) $student->id === (string) $grade->user_id ? 'selected' : '' }}>{{ $student->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </label>
                                     <label class="field">Aktivitas <input name="activity" value="{{ $grade->activity }}" required></label>
                                     <label class="field">Nilai <input type="number" name="score" min="0" max="100" value="{{ $grade->score }}" required></label>
                                     <label class="field">Alasan <textarea name="reason" required>{{ $grade->reason }}</textarea></label>

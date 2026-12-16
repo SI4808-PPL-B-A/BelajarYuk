@@ -297,7 +297,7 @@
                             <td>{{ $row['aktivitas'] }}</td>
                             <td>{{ $row['nilai'] }}</td>
                             <td>
-                                <button type="button" class="action open-edit-grade" data-id="{{ $row['id'] }}" data-siswa="{{ $row['siswa'] }}" data-aktivitas="{{ $row['aktivitas'] }}" data-nilai="{{ $row['nilai'] }}" data-alasan="{{ $row['alasan'] }}">Ubah</button>
+                                <button type="button" class="action open-edit-grade" data-id="{{ $row['id'] }}" data-user-id="{{ $row['user_id'] }}" data-siswa="{{ $row['siswa'] }}" data-aktivitas="{{ $row['aktivitas'] }}" data-nilai="{{ $row['nilai'] }}" data-alasan="{{ $row['alasan'] }}">Ubah</button>
                                 <span> | </span>
                                 <form method="POST" action="{{ route('grades.destroy', $row['id']) }}" class="delete-form" data-confirm="Hapus nilai ini?" style="display:inline;">
                                     @csrf
@@ -368,7 +368,7 @@
                             <td>{{ $row['catatan'] }}</td>
                             <td>
                                 @if($row['created_by'] === $ownerId)
-                                    <button type="button" class="action open-edit-note" data-id="{{ $row['id'] }}" data-siswa="{{ $row['siswa'] }}" data-catatan="{{ $row['catatan'] }}">Ubah</button>
+                                    <button type="button" class="action open-edit-note" data-id="{{ $row['id'] }}" data-user-id="{{ $row['user_id'] }}" data-siswa="{{ $row['siswa'] }}" data-catatan="{{ $row['catatan'] }}">Ubah</button>
                                     <span> | </span>
                                     <form method="POST" action="{{ route('progress-notes.destroy', $row['id']) }}" class="delete-form" data-confirm="Hapus catatan perkembangan ini?" style="display:inline;">
                                         @csrf
@@ -399,7 +399,12 @@
 
         <div id="modalBody">
             <label class="field-label">Siswa</label>
-            <input class="field-box" type="text" name="siswa" value="Siswa A" />
+            <select class="field-box" name="user_id" required>
+                <option value="">Pilih siswa</option>
+                @foreach($students as $student)
+                    <option value="{{ $student['id'] }}">{{ $student['name'] }}</option>
+                @endforeach
+            </select>
 
             <div class="two-col">
                 <div>
@@ -430,6 +435,16 @@
         const attendanceId = document.getElementById('attendanceId');
         const submitBtn = document.getElementById('submitFormBtn');
         const students = @json($students);
+        const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[character]);
+        const studentOptions = selectedId => students.map(student =>
+            `<option value="${Number(student.id)}" ${String(student.id) === String(selectedId || '') ? 'selected' : ''}>${escapeHtml(student.name)}</option>`
+        ).join('');
 
         const resetModal = () => {
             attendanceId.value = '';
@@ -450,14 +465,11 @@
                     ? `${modal.dataset.attendanceUpdate}/${payload.id}`
                     : modal.dataset.attendanceStore;
                 modalTitle.textContent = payload.id ? 'Edit Absensi' : 'Catat Absensi';
-                const studentOptions = students.map(student =>
-                    `<option value="${student.id}" ${String(student.id) === String(payload.userId || '') ? 'selected' : ''}>${student.name}</option>`
-                ).join('');
                 modalBody.innerHTML = `
                     <label class="field-label">Siswa</label>
                     <select class="field-box" name="user_id">
                         <option value="">Pilih siswa</option>
-                        ${studentOptions}
+                        ${studentOptions(payload.userId)}
                     </select>
 
                     <label class="field-label">Atau nama siswa baru</label>
@@ -491,7 +503,10 @@
                 modalTitle.textContent = payload.id ? 'Edit Nilai' : 'Input Nilai';
                 modalBody.innerHTML = `
                     <label class="field-label">Siswa</label>
-                    <input class="field-box" type="text" name="siswa" value="${payload.siswa || 'Siswa A'}" />
+                    <select class="field-box" name="user_id" required>
+                        <option value="">Pilih siswa</option>
+                        ${studentOptions(payload.userId)}
+                    </select>
 
                     <div class="two-col">
                         <div>
@@ -516,7 +531,10 @@
                 modalTitle.textContent = payload.id ? 'Edit Catatan' : 'Tulis Catatan';
                 modalBody.innerHTML = `
                     <label class="field-label">Siswa</label>
-                    <input class="field-box" type="text" name="siswa" value="${payload.siswa || 'Siswa A'}" />
+                    <select class="field-box" name="user_id" required>
+                        <option value="">Pilih siswa</option>
+                        ${studentOptions(payload.userId)}
+                    </select>
 
                     <label class="field-label">Catatan perkembangan</label>
                     <textarea class="textarea-box" name="note" required>${payload.catatan || ''}</textarea>
@@ -545,6 +563,7 @@
         document.querySelectorAll('.open-edit-grade').forEach(button => {
             button.addEventListener('click', () => openForm('nilai', {
                 id: button.dataset.id,
+                userId: button.dataset.userId,
                 siswa: button.dataset.siswa,
                 aktivitas: button.dataset.aktivitas,
                 nilai: button.dataset.nilai,
@@ -555,6 +574,7 @@
         document.querySelectorAll('.open-edit-note').forEach(button => {
             button.addEventListener('click', () => openForm('catatan', {
                 id: button.dataset.id,
+                userId: button.dataset.userId,
                 siswa: button.dataset.siswa,
                 catatan: button.dataset.catatan
             }));

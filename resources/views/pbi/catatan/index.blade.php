@@ -13,6 +13,15 @@
 
         <form method="POST" action="{{ route('progress-notes.store') }}">
             @csrf
+            <label class="field">
+                Siswa
+                <select name="user_id" required>
+                    <option value="">Pilih siswa</option>
+                    @foreach($students as $student)
+                        <option value="{{ $student->id }}" {{ (string) old('user_id') === (string) $student->id ? 'selected' : '' }}>{{ $student->name }}</option>
+                    @endforeach
+                </select>
+            </label>
             <label class="field full">
                 Catatan perkembangan
                 <textarea name="note" required>{{ old('note') }}</textarea>
@@ -35,6 +44,13 @@
                                     <form method="POST" action="{{ route('progress-notes.update', $progressNote) }}">
                                         @csrf
                                         @method('PUT')
+                                        <label class="field">Siswa
+                                            <select name="user_id" required>
+                                                @foreach($students as $student)
+                                                    <option value="{{ $student->id }}" {{ (string) $student->id === (string) $progressNote->user_id ? 'selected' : '' }}>{{ $student->name }}</option>
+                                                @endforeach
+                                            </select>
+                                        </label>
                                         <label class="field">Catatan <textarea name="note" required>{{ $progressNote->note }}</textarea></label>
                                         <button class="btn" type="submit">Update</button>
                                     </form>
