@@ -2,16 +2,102 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attendance;
+use App\Models\Grade;
+use App\Models\ProgressNote;
+use App\Models\User;
 use Tests\TestCase;
 
 class AttendancePageTest extends TestCase
 {
+    protected User $teacher;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->teacher = User::factory()->create(['role' => 'pengajar']);
+        $this->actingAs($this->teacher);
+    }
+
     public function test_attendance_page_loads(): void
     {
         $response = $this->get('/attendance');
 
         $response->assertStatus(200);
         $response->assertSee('PBI-14');
+    }
+
+    public function test_guests_cannot_access_pbi_crud_routes(): void
+    {
+        $student = User::factory()->create(['role' => 'siswa']);
+        $attendance = Attendance::create([
+            'user_id' => $student->id,
+            'date' => now()->toDateString(),
+            'status' => 'Hadir',
+        ]);
+        $grade = Grade::create([
+            'user_id' => $student->id,
+            'activity' => 'Kuis',
+            'score' => 80,
+            'reason' => 'Penilaian',
+        ]);
+        $progressNote = ProgressNote::create([
+            'user_id' => $student->id,
+            'created_by' => $this->teacher->id,
+            'note' => 'Catatan',
+        ]);
+
+        auth()->logout();
+
+        foreach ($this->crudRoutes($attendance, $grade, $progressNote) as [$method, $uri]) {
+            $this->call($method, $uri)->assertRedirect(route('login'));
+        }
+    }
+
+    public function test_students_cannot_access_pbi_crud_routes(): void
+    {
+        $student = User::factory()->create(['role' => 'siswa']);
+        $attendance = Attendance::create([
+            'user_id' => $student->id,
+            'date' => now()->toDateString(),
+            'status' => 'Hadir',
+        ]);
+        $grade = Grade::create([
+            'user_id' => $student->id,
+            'activity' => 'Kuis',
+            'score' => 80,
+            'reason' => 'Penilaian',
+        ]);
+        $progressNote = ProgressNote::create([
+            'user_id' => $student->id,
+            'created_by' => $this->teacher->id,
+            'note' => 'Catatan',
+        ]);
+
+        $this->actingAs($student);
+
+        foreach ($this->crudRoutes($attendance, $grade, $progressNote) as [$method, $uri]) {
+            $this->call($method, $uri)->assertForbidden();
+        }
+    }
+
+    private function crudRoutes(Attendance $attendance, Grade $grade, ProgressNote $progressNote): array
+    {
+        return [
+            ['GET', '/attendance'],
+            ['POST', '/attendance/store'],
+            ['PUT', '/attendance/' . $attendance->id],
+            ['DELETE', '/attendance/' . $attendance->id],
+            ['GET', '/nilai'],
+            ['POST', '/nilai'],
+            ['PUT', '/nilai/' . $grade->id],
+            ['DELETE', '/nilai/' . $grade->id],
+            ['GET', '/catatan'],
+            ['POST', '/catatan'],
+            ['PUT', '/catatan/' . $progressNote->id],
+            ['DELETE', '/catatan/' . $progressNote->id],
+        ];
     }
 
     public function test_attendance_can_be_submitted_to_database(): void

@@ -32,14 +32,21 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route($this->dashboardRoute($request->user()->role)));
+        $role = $request->user()->role;
+        $dashboard = route($this->dashboardRoute($role));
+
+        if ($role === 'pengajar') {
+            return redirect()->to($dashboard);
+        }
+
+        return redirect()->intended($dashboard);
     }
 
     private function dashboardRoute(string $role): string
     {
         return match ($role) {
             'admin'    => 'admin.dashboard',
-            'pengajar' => 'pengajar.dashboard',
+            'pengajar' => 'attendance.index',
             default    => 'siswa.dashboard',
         };
     }

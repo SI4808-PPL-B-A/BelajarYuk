@@ -52,6 +52,19 @@ class Sprint1PengumumanAndAuthTest extends TestCase
         $this->assertAuthenticatedAs($this->admin);
     }
 
+    public function test_teacher_login_redirects_directly_to_pbi_page(): void
+    {
+        $response = $this->withSession([
+            'url.intended' => route('pengajar.pengumuman'),
+        ])->post('/login', [
+            'email'    => 'pengajar@belajaryuk.com',
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect(route('attendance.index'));
+        $this->assertAuthenticatedAs($this->pengajar);
+    }
+
     /**
      * Test INF-01: User yang sudah login tidak mengalami redirect loop saat akses / atau /login.
      */

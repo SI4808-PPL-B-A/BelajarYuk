@@ -36,14 +36,20 @@ class GoogleController extends Controller
         Auth::login($user, true);
         request()->session()->regenerate();
 
-        return redirect()->intended(route($this->dashboardRoute($user->role)));
+        $dashboard = route($this->dashboardRoute($user->role));
+
+        if ($user->role === 'pengajar') {
+            return redirect()->to($dashboard);
+        }
+
+        return redirect()->intended($dashboard);
     }
 
     private function dashboardRoute(string $role): string
     {
         return match ($role) {
             'admin'    => 'admin.dashboard',
-            'pengajar' => 'pengajar.dashboard',
+            'pengajar' => 'attendance.index',
             default    => 'siswa.dashboard',
         };
     }
