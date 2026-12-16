@@ -9,12 +9,14 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ForumDiskusiController;
+use App\Http\Controllers\GradeController;
 use App\Http\Controllers\JenjangPendidikanController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\MataPelajaranController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\ProgressNoteController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\TugasController;
 use App\Models\Tugas;
@@ -136,15 +138,28 @@ foreach ($dualModules as $pbiKey => $cfg) {
     });
 }
 
-// PBI-13, PBI-14, PBI-15: Pencatatan Kehadiran, Nilai & Catatan (Attendance - Hans)
-Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
-Route::post('/attendance/store', [AttendanceController::class, 'store'])->name('attendance.store');
-Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
-
 // Authenticated
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::post('/keluar', [AuthController::class, 'keluar'])->name('keluar');
+
+    // PBI-13, PBI-14, PBI-15: Penilaian dan Pemantauan (Hans)
+    Route::middleware('role:admin,pengajar')->group(function () {
+        Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('/attendance/store', [AttendanceController::class, 'store'])->name('attendance.store');
+        Route::put('/attendance/{attendance}', [AttendanceController::class, 'update'])->name('attendance.update');
+        Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
+
+        Route::get('/nilai', [GradeController::class, 'index'])->name('grades.index');
+        Route::post('/nilai', [GradeController::class, 'store'])->name('grades.store');
+        Route::put('/nilai/{grade}', [GradeController::class, 'update'])->name('grades.update');
+        Route::delete('/nilai/{grade}', [GradeController::class, 'destroy'])->name('grades.destroy');
+
+        Route::get('/catatan', [ProgressNoteController::class, 'index'])->name('progress-notes.index');
+        Route::post('/catatan', [ProgressNoteController::class, 'store'])->name('progress-notes.store');
+        Route::put('/catatan/{progressNote}', [ProgressNoteController::class, 'update'])->name('progress-notes.update');
+        Route::delete('/catatan/{progressNote}', [ProgressNoteController::class, 'destroy'])->name('progress-notes.destroy');
+    });
 
     // Portal 21-PBI Beranda & Profil
     Route::get('/beranda', [DashboardController::class, 'beranda'])->name('beranda');
