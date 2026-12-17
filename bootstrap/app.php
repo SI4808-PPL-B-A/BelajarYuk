@@ -40,7 +40,9 @@ return Application::configure(basePath: dirname(__DIR__))
                     'audit', 'audit/*'
                 ) && ! $request->is(
                     'siswa/dashboard', 'siswa/pengumuman',
+                    'siswa/beasiswa', 'siswa/beasiswa/*',
                     'pengajar/dashboard', 'pengajar/pengumuman',
+                    'pengajar/beasiswa', 'pengajar/beasiswa/*',
                     'pengajar/konten', 'pengajar/konten/*'
                 )) {
                     return '/masuk';
