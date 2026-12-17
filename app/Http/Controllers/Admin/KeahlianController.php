@@ -69,6 +69,13 @@ class KeahlianController extends Controller
             'deskripsi' => 'sometimes|nullable|string',
         ]);
 
+        // BA-12: PATCH harus mengandung minimal satu field yang valid.
+        if (empty($validated)) {
+            return back()->withErrors([
+                'data' => 'Minimal satu kolom keahlian harus diperbarui.',
+            ]);
+        }
+
         $keahlian->update($validated);
 
         return back()->with('success', 'Keahlian berhasil diperbarui.');
