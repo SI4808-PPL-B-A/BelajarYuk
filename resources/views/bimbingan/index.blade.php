@@ -234,6 +234,7 @@
             $sisa = max(0, (int) $slot->kuota - $terisi);
             $sudahPesan = in_array($slot->id_slot, $slotDipesanSiswa, true);
             $bukaOtomatis = (string) old('id_slot') === (string) $slot->id_slot;
+            $sudahLewat = $slot->slot_waktu && now()->gt(\Illuminate\Support\Carbon::parse($slot->slot_waktu));
           @endphp
           <div class="b-slot">
             <div class="b-slot-top">
@@ -250,7 +251,11 @@
             </div>
 
             @if ($peran === 'siswa')
-              @if ($sudahPesan)
+              @if ($sudahPesan && $sudahLewat)
+                <span class="b-btn" style="cursor:default; background:#dcfce7; color:#166534; border-color:#16a34a;">Bimbingan Selesai</span>
+              @elseif ($sudahLewat)
+                <span class="b-btn b-btn-muted" style="cursor:default; opacity:.7;">Jadwal Terlewat</span>
+              @elseif ($sudahPesan)
                 <div class="b-booked-note">Anda sudah memesan slot ini.</div>
               @elseif ($slot->status === 'terbuka' && $sisa > 0)
                 <div class="b-slot-actions">
@@ -285,7 +290,7 @@
                   @method('PATCH')
                   <button type="submit" class="b-btn b-btn-sm">{{ $slot->status === 'tertutup' ? 'Buka Kembali' : 'Tutup Slot' }}</button>
                 </form>
-                <form method="POST" action="{{ route('bimbingan.slot.destroy', $slot) }}" onsubmit="return confirm('Hapus slot bimbingan ini?')">
+                <form method="POST" action="{{ route('bimbingan.slot.destroy', $slot) }}" data-confirm-title="Hapus Slot Bimbingan?" data-confirm-message="Apakah Anda yakin ingin menghapus slot jadwal {{ \Carbon\Carbon::parse($slot->slot_waktu)->translatedFormat('d M Y, H:i') }} WIB secara permanen? Tindakan ini tidak dapat dibatalkan." data-confirm-ok="Ya, Hapus Slot">
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="b-btn b-btn-danger b-btn-sm">Hapus</button>
@@ -362,14 +367,18 @@
                   @endif
                 </td>
                 <td class="col-status">
-                  <span class="b-badge b-badge-{{ $item->status }}">{{ ucfirst($item->status) }}</span>
+                  @if ($item->status === 'disetujui' && $item->slot_waktu && now()->gt(\Illuminate\Support\Carbon::parse($item->slot_waktu)))
+                    <span class="b-badge b-badge-disetujui">Bimbingan Selesai</span>
+                  @else
+                    <span class="b-badge b-badge-{{ $item->status }}">{{ ucfirst($item->status) }}</span>
+                  @endif
                 </td>
                 <td class="col-aksi">
                   <div class="b-aksi-stack">
                     @if ($peran === 'siswa')
                       @if ($item->status === 'menunggu')
                         <button type="button" class="b-btn b-btn-dark b-btn-sm" data-exp-toggle="{{ $item->id_bimbingan }}" data-open-label="Tutup Ubah" data-closed-label="Ubah">Ubah</button>
-                        <form method="POST" action="{{ route('bimbingan.destroy', $item) }}" onsubmit="return confirm('Batalkan dan hapus permintaan bimbingan ini?')">
+                        <form method="POST" action="{{ route('bimbingan.destroy', $item) }}" data-confirm-title="Batalkan Permintaan Bimbingan?" data-confirm-message="Apakah Anda yakin ingin membatalkan permintaan bimbingan pada jadwal {{ \Carbon\Carbon::parse($item->slot_waktu)->translatedFormat('d M Y, H:i') }} WIB? Kuota slot pengajar akan otomatis dibuka kembali." data-confirm-ok="Ya, Batalkan">
                           @csrf
                           @method('DELETE')
                           <button type="submit" class="b-btn b-btn-danger b-btn-sm" style="width: 100%;">Batalkan</button>
@@ -471,6 +480,17 @@
   </div>
 </div>
 
+<div id="b-confirm-modal" class="is-hidden" role="dialog" aria-modal="true" aria-labelledby="b-confirm-title" style="position:fixed; inset:0; z-index:9999; background:rgba(24,24,27,0.58); display:none; align-items:center; justify-content:center; padding:16px;">
+  <div style="width:100%; max-width:500px; background:#fff; border:2.5px solid #18181b; border-radius:16px; box-shadow:7px 7px 0 #18181b; padding:26px 28px;">
+    <div style="display:inline-block; padding:2px 8px; font-size:11px; font-weight:800; text-transform:uppercase; background:#fee2e2; color:#991b1b; border:1.5px solid #18181b; border-radius:6px; margin-bottom:10px;">Konfirmasi Tindakan</div>
+    <h3 id="b-confirm-title" style="margin:0 0 10px; font-size:19px; font-weight:800; color:#18181b;">Konfirmasi Hapus</h3>
+    <p id="b-confirm-msg" style="margin:0 0 22px; font-size:14.5px; line-height:1.6; color:#3f3f46;"></p>
+    <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+      <button type="button" id="b-confirm-cancel" class="b-btn">Batal</button>
+      <button type="button" id="b-confirm-ok" class="b-btn b-btn-danger">Ya, Lanjutkan</button>
+    </div>
+  </div>
+</div>
 <script>
   document.querySelectorAll('[data-slot-toggle]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -513,5 +533,52 @@
       closeAllExpands();
     });
   });
+
+  (function () {
+    var modal = document.getElementById('b-confirm-modal');
+    var titleEl = document.getElementById('b-confirm-title');
+    var msgEl = document.getElementById('b-confirm-msg');
+    var okBtn = document.getElementById('b-confirm-ok');
+    var cancelBtn = document.getElementById('b-confirm-cancel');
+    var pendingForm = null;
+
+    if (!modal) return;
+
+    function closeModal() {
+      modal.style.display = 'none'; modal.classList.add('is-hidden');
+      pendingForm = null;
+    }
+
+    document.querySelectorAll('form[data-confirm-message]').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        if (form.dataset.confirmed === '1') return;
+        e.preventDefault();
+        pendingForm = form;
+        titleEl.textContent = form.getAttribute('data-confirm-title') || 'Konfirmasi Aksi';
+        msgEl.textContent = form.getAttribute('data-confirm-message') || 'Apakah Anda yakin ingin melanjutkan?';
+        okBtn.textContent = form.getAttribute('data-confirm-ok') || 'Ya, Lanjutkan';
+        modal.classList.remove('is-hidden'); modal.style.display = 'flex';
+        okBtn.focus();
+      });
+    });
+
+    okBtn.addEventListener('click', function () {
+      if (!pendingForm) return;
+      var target = pendingForm;
+      target.dataset.confirmed = '1';
+      closeModal();
+      target.submit();
+    });
+
+    cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal.style.display === 'flex') closeModal();
+    });
+  })();
 </script>
+
+
 @endsection

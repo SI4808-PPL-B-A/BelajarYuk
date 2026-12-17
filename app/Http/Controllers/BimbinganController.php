@@ -41,8 +41,12 @@ class BimbinganController extends Controller
             ->orderByRaw("CASE status WHEN 'terbuka' THEN 0 WHEN 'penuh' THEN 1 ELSE 2 END")
             ->orderBy('slot_waktu');
 
-        if ($peran === 'pengajar' && $pengajarAktif) {
-            $slotQuery->where('id_pengajar', $pengajarAktif->id_pengajar);
+        if ($peran === 'pengajar') {
+            if ($pengajarAktif) {
+                $slotQuery->where('id_pengajar', $pengajarAktif->id_pengajar);
+            } else {
+                $slotQuery->whereRaw('1 = 0');
+            }
         } elseif ($filterPengajar) {
             $slotQuery->where('id_pengajar', (int) $filterPengajar);
         }
@@ -60,13 +64,21 @@ class BimbinganController extends Controller
         $permintaanQuery = PermintaanBimbingan::with(['siswa.pengguna', 'pengajar.pengguna', 'slot'])
             ->orderByDesc('id_bimbingan');
 
-        if ($peran === 'siswa' && $siswaAktif) {
-            $permintaanQuery->where('id_siswa', $siswaAktif->id_siswa);
-            if ($filterPengajar) {
-                $permintaanQuery->where('id_pengajar', (int) $filterPengajar);
+        if ($peran === 'siswa') {
+            if ($siswaAktif) {
+                $permintaanQuery->where('id_siswa', $siswaAktif->id_siswa);
+                if ($filterPengajar) {
+                    $permintaanQuery->where('id_pengajar', (int) $filterPengajar);
+                }
+            } else {
+                $permintaanQuery->whereRaw('1 = 0');
             }
-        } elseif ($peran === 'pengajar' && $pengajarAktif) {
-            $permintaanQuery->where('id_pengajar', $pengajarAktif->id_pengajar);
+        } elseif ($peran === 'pengajar') {
+            if ($pengajarAktif) {
+                $permintaanQuery->where('id_pengajar', $pengajarAktif->id_pengajar);
+            } else {
+                $permintaanQuery->whereRaw('1 = 0');
+            }
         } elseif ($filterPengajar) {
             $permintaanQuery->where('id_pengajar', (int) $filterPengajar);
         }
@@ -137,7 +149,10 @@ class BimbinganController extends Controller
         $validated = $request->validate($rules, ['slot_waktu.after_or_equal' => 'Waktu slot bimbingan tidak boleh di masa lalu.']);
 
         if ($user->peran === 'pengajar') {
-            $pengajar = Pengajar::where('id_pengguna', $user->id_pengguna)->firstOrFail();
+            $pengajar = Pengajar::where('id_pengguna', $user->id_pengguna)->first();
+            if (! $pengajar) {
+                abort(403, 'Profil pengajar belum terdaftar.');
+            }
             $idPengajar = $pengajar->id_pengajar;
         } else {
             $idPengajar = (int) $validated['id_pengajar'];
@@ -182,6 +197,9 @@ class BimbinganController extends Controller
         }
 
         if ($slot->status === 'tertutup') {
+            if ($slot->slot_waktu && now()->gt(\Illuminate\Support\Carbon::parse($slot->slot_waktu))) {
+                return back()->withErrors(['slot_waktu' => 'Slot bimbingan yang jadwalnya sudah terlewat tidak dapat dibuka kembali.']);
+            }
             $terisi = $slot->permintaan()->whereIn('status', ['menunggu', 'disetujui'])->count();
             $slot->status = $terisi >= (int) $slot->kuota ? 'penuh' : 'terbuka';
             $pesan = 'Slot bimbingan dibuka kembali.';
@@ -226,7 +244,10 @@ class BimbinganController extends Controller
             abort(403, 'Hanya siswa yang dapat mengajukan permintaan bimbingan.');
         }
 
-        $siswa = Siswa::where('id_pengguna', $user->id_pengguna)->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $user->id_pengguna)->first();
+        if (! $siswa) {
+            abort(403, 'Profil siswa belum terdaftar.');
+        }
 
         $validated = $request->validate([
             'id_slot' => ['required', 'integer', 'exists:slot_bimbingan,id_slot'],
@@ -364,15 +385,22 @@ class BimbinganController extends Controller
                 'status' => ['required', 'in:dibatalkan'],
             ]);
 
-            if ($bimbingan->status !== 'menunggu') {
-                return back()->withErrors(['status' => 'Hanya permintaan berstatus menunggu yang dapat dibatalkan.']);
-            }
+            $errorBatal = null;
 
-            DB::transaction(function () use ($bimbingan, $validated) {
-                $bimbingan->status = $validated['status'];
-                $bimbingan->save();
-                $this->sinkronkanStatusSlot($bimbingan->id_slot);
+            DB::transaction(function () use ($bimbingan, $validated, &$errorBatal) {
+                $locked = PermintaanBimbingan::whereKey($bimbingan->getKey())->lockForUpdate()->first();
+                if (! $locked || $locked->status !== 'menunggu') {
+                    $errorBatal = 'Hanya permintaan berstatus menunggu yang dapat dibatalkan.';
+                    return;
+                }
+                $locked->status = $validated['status'];
+                $locked->save();
+                $this->sinkronkanStatusSlot($locked->id_slot);
             });
+
+            if ($errorBatal !== null) {
+                return back()->withErrors(['status' => $errorBatal]);
+            }
 
             return redirect()->route('bimbingan.index')->with('ok', 'Permintaan bimbingan berhasil dibatalkan.');
         }
@@ -393,18 +421,27 @@ class BimbinganController extends Controller
             'catatan_pengajar' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        if ($bimbingan->status !== 'menunggu') {
-            return back()->withErrors(['status' => 'Permintaan ini sudah diproses sebelumnya.']);
+        $errorProses = null;
+
+        DB::transaction(function () use ($bimbingan, $validated, &$errorProses) {
+            $locked = PermintaanBimbingan::whereKey($bimbingan->getKey())->lockForUpdate()->first();
+            if (! $locked || $locked->status !== 'menunggu') {
+                $errorProses = 'Permintaan ini sudah diproses sebelumnya.';
+                return;
+            }
+            $locked->status = $validated['status'];
+            if (array_key_exists('catatan_pengajar', $validated)) {
+                $locked->catatan_pengajar = $validated['catatan_pengajar'];
+            }
+            $locked->save();
+            $this->sinkronkanStatusSlot($locked->id_slot);
+        });
+
+        if ($errorProses !== null) {
+            return back()->withErrors(['status' => $errorProses]);
         }
 
-        DB::transaction(function () use ($bimbingan, $validated) {
-            $bimbingan->status = $validated['status'];
-            if (array_key_exists('catatan_pengajar', $validated)) {
-                $bimbingan->catatan_pengajar = $validated['catatan_pengajar'];
-            }
-            $bimbingan->save();
-            $this->sinkronkanStatusSlot($bimbingan->id_slot);
-        });
+        $bimbingan->refresh();
 
         $label = $validated['status'] === 'disetujui' ? 'disetujui' : 'ditolak';
 
@@ -482,6 +519,10 @@ class BimbinganController extends Controller
             abort(403, 'Percakapan pribadi hanya dapat diakses oleh siswa dan pengajar terkait.');
         }
 
+        if (! in_array($bimbingan->status, ['disetujui', 'ditolak'], true)) {
+            return back()->withErrors(['bimbingan' => 'Percakapan pribadi hanya tersedia untuk permintaan yang sudah disetujui atau ditolak.']);
+        }
+
         $percakapan = \App\Models\PercakapanPribadi::where('id_siswa', $bimbingan->id_siswa)
             ->where('id_pengajar', $bimbingan->id_pengajar)
             ->orderByDesc('id_percakapan')
@@ -515,7 +556,12 @@ class BimbinganController extends Controller
                 'dibaca_pada' => null,
             ]);
         } catch (\Throwable $e) {
-            // Abaikan error notifikasi agar alur utama bimbingan tetap berjalan
+            // Laporkan error notifikasi agar bisa didiagnosis tanpa menghentikan alur utama bimbingan
+            report($e);
+            \Illuminate\Support\Facades\Log::warning('Gagal menyimpan notifikasi bimbingan.', [
+                'id_penerima' => $idPenerima,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 }

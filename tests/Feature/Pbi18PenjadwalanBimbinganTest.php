@@ -66,7 +66,7 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
 
         $res = $this->actingAs($pengajar->pengguna)
             ->post(route('bimbingan.slot.store'), [
-                'slot_waktu' => '2026-12-20 10:00:00',
+                'slot_waktu' => now()->addDays(2)->setTime(10, 0)->format('Y-m-d H:i:s'),
                 'topik' => 'Konsultasi Persiapan Ujian',
                 'kuota' => 2,
             ]);
@@ -86,7 +86,7 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
 
         $this->actingAs($siswa->pengguna)
             ->post(route('bimbingan.slot.store'), [
-                'slot_waktu' => '2026-12-21 09:00:00',
+                'slot_waktu' => now()->addDays(3)->setTime(9, 0)->format('Y-m-d H:i:s'),
                 'topik' => 'Slot Ilegal',
                 'kuota' => 1,
             ])
@@ -101,7 +101,7 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
         $slot = SlotBimbingan::create([
             'id_pengajar' => $pengajar->id_pengajar,
             'topik' => 'Konsultasi Fisika',
-            'slot_waktu' => '2026-12-22 13:00:00',
+            'slot_waktu' => now()->addDays(4)->setTime(13, 0)->format('Y-m-d H:i:s'),
             'kuota' => 1,
             'status' => 'terbuka',
             'dibuat_pada' => now(),
@@ -134,7 +134,7 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
         $slot = SlotBimbingan::create([
             'id_pengajar' => $pengajar->id_pengajar,
             'topik' => 'Slot Kuota 1',
-            'slot_waktu' => '2026-12-23 14:00:00',
+            'slot_waktu' => now()->addDays(5)->setTime(14, 0)->format('Y-m-d H:i:s'),
             'kuota' => 1,
             'status' => 'terbuka',
             'dibuat_pada' => now(),
@@ -168,7 +168,7 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
         $slot = SlotBimbingan::create([
             'id_pengajar' => $pengajar->id_pengajar,
             'topik' => 'Konsultasi Kimia',
-            'slot_waktu' => '2026-12-24 10:00:00',
+            'slot_waktu' => now()->addDays(6)->setTime(10, 0)->format('Y-m-d H:i:s'),
             'kuota' => 1,
             'status' => 'penuh',
             'dibuat_pada' => now(),
@@ -212,7 +212,7 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
         $slot = SlotBimbingan::create([
             'id_pengajar' => $pengajar->id_pengajar,
             'topik' => 'Konsultasi Biologi',
-            'slot_waktu' => '2026-12-25 11:00:00',
+            'slot_waktu' => now()->addDays(7)->setTime(11, 0)->format('Y-m-d H:i:s'),
             'kuota' => 1,
             'status' => 'penuh',
             'dibuat_pada' => now(),
@@ -249,7 +249,7 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
             'id_siswa' => $siswa->id_siswa,
             'id_pengajar' => $pengajar1->id_pengajar,
             'topik' => 'Konsultasi Privat',
-            'slot_waktu' => '2026-12-26 15:00:00',
+            'slot_waktu' => now()->addDays(8)->setTime(15, 0)->format('Y-m-d H:i:s'),
             'status' => 'menunggu',
         ]);
 
@@ -268,7 +268,7 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
         $slot = SlotBimbingan::create([
             'id_pengajar' => $pengajar->id_pengajar,
             'topik' => 'Konsultasi Bahasa Inggris',
-            'slot_waktu' => '2026-12-27 16:00:00',
+            'slot_waktu' => now()->addDays(9)->setTime(16, 0)->format('Y-m-d H:i:s'),
             'kuota' => 1,
             'status' => 'penuh',
             'dibuat_pada' => now(),
@@ -553,6 +553,75 @@ class Pbi18PenjadwalanBimbinganTest extends TestCase
         $this->assertDatabaseHas('notifikasi', [
             'id_penerima' => $siswaUser->id_pengguna,
             'tipe' => 'bimbingan',
+        ]);
+    }
+
+    public function test_index_fail_closed_tanpa_profil_dan_validasi_slot_terlewat_serta_status_percakapan(): void
+    {
+        $pengajarPemilik = Pengajar::with('pengguna')->firstOrFail();
+        $siswaPemilik = Siswa::with('pengguna')->firstOrFail();
+
+        $slotAktif = SlotBimbingan::create([
+            'id_pengajar' => $pengajarPemilik->id_pengajar,
+            'topik' => 'Slot Rahasia Pengajar',
+            'slot_waktu' => now()->addDays(3)->setTime(10, 0)->format('Y-m-d H:i:s'),
+            'kuota' => 2,
+            'status' => 'terbuka',
+            'dibuat_pada' => now(),
+        ]);
+
+        $permintaanMenunggu = PermintaanBimbingan::create([
+            'id_slot' => $slotAktif->id_slot,
+            'id_siswa' => $siswaPemilik->id_siswa,
+            'id_pengajar' => $pengajarPemilik->id_pengajar,
+            'topik' => 'Permintaan Rahasia',
+            'slot_waktu' => $slotAktif->slot_waktu,
+            'status' => 'menunggu',
+            'catatan_siswa' => 'Masih menunggu',
+        ]);
+
+        $akunPengajarTanpaProfil = $pengajarPemilik->pengguna->replicate();
+        $akunPengajarTanpaProfil->nama = 'Pengajar Tanpa Profil';
+        $akunPengajarTanpaProfil->email = 'pengajar.tanpa.profil@belajaryuk.test';
+        $akunPengajarTanpaProfil->save();
+
+        $akunSiswaTanpaProfil = $siswaPemilik->pengguna->replicate();
+        $akunSiswaTanpaProfil->nama = 'Siswa Tanpa Profil';
+        $akunSiswaTanpaProfil->email = 'siswa.tanpa.profil@belajaryuk.test';
+        $akunSiswaTanpaProfil->save();
+
+        $this->actingAs($akunPengajarTanpaProfil)
+            ->get(route('bimbingan.index'))
+            ->assertOk()
+            ->assertDontSee('Slot Rahasia Pengajar')
+            ->assertDontSee('Permintaan Rahasia');
+
+        $this->actingAs($akunSiswaTanpaProfil)
+            ->get(route('bimbingan.index'))
+            ->assertOk()
+            ->assertDontSee('Permintaan Rahasia');
+
+        // Percakapan pribadi ditolak jika status masih menunggu
+        $this->actingAs($siswaPemilik->pengguna)
+            ->get(route('bimbingan.percakapan', $permintaanMenunggu))
+            ->assertSessionHasErrors('bimbingan');
+
+        // Slot terlewat yang tertutup tidak dapat dibuka kembali via toggleSlot
+        $slotLewat = SlotBimbingan::create([
+            'id_pengajar' => $pengajarPemilik->id_pengajar,
+            'topik' => 'Slot Terlewat Tertutup',
+            'slot_waktu' => now()->subDay()->format('Y-m-d H:i:s'),
+            'kuota' => 1,
+            'status' => 'tertutup',
+            'dibuat_pada' => now()->subDays(2),
+        ]);
+
+        $this->actingAs($pengajarPemilik->pengguna)
+            ->patch(route('bimbingan.slot.toggle', $slotLewat))
+            ->assertSessionHasErrors('slot_waktu');
+        $this->assertDatabaseHas('slot_bimbingan', [
+            'id_slot' => $slotLewat->id_slot,
+            'status' => 'tertutup',
         ]);
     }
 }
