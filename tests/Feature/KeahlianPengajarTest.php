@@ -541,4 +541,27 @@ class KeahlianPengajarTest extends TestCase
 
         $response->assertForbidden();
     }
+
+    // BA-12 - REGRESSION: PATCH kosong tidak boleh dianggap berhasil.
+    public function test_update_keahlian_tanpa_data_ditolak(): void
+    {
+        $this->loginAdmin();
+
+        $keahlian = $this->buatKeahlian();
+        $dataAwal = $keahlian->getAttributes();
+
+        $response = $this->patch(
+            route('admin.keahlian.update', $keahlian),
+            []
+        );
+
+        $response->assertSessionHasErrors('data');
+
+        $keahlian->refresh();
+
+        $this->assertEquals(
+            $dataAwal,
+            $keahlian->getAttributes()
+        );
+    }
 }
