@@ -15,6 +15,7 @@ use App\Http\Controllers\KelasController;
 use App\Http\Controllers\MataPelajaranController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PengumumanController;
+use App\Http\Controllers\PercakapanController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\BimbinganController;
 use App\Http\Controllers\ProgressNoteController;
@@ -296,7 +297,21 @@ Route::middleware('auth')->group(function () {
     Route::patch('/bimbingan/{bimbingan}/status', [BimbinganController::class, 'updateStatus'])->name('bimbingan.status');
     Route::delete('/bimbingan/{bimbingan}', [BimbinganController::class, 'destroy'])->name('bimbingan.destroy');
 
-    $skipSlugs = ['jenjang', 'mapel', 'kelas', 'tugas', 'bimbingan'];
+    // PBI-17 — Percakapan Pribadi (BA-28)
+    Route::get('percakapan', [PercakapanController::class, 'index'])->name('percakapan.index');
+    Route::get('percakapan/baru', [PercakapanController::class, 'create'])->name('percakapan.create');
+    Route::post('percakapan', [PercakapanController::class, 'store'])->name('percakapan.store');
+    Route::get('percakapan/{id}', [PercakapanController::class, 'show'])->whereNumber('id')->name('percakapan.show');
+    Route::get('percakapan/{id}/ubah', [PercakapanController::class, 'edit'])->whereNumber('id')->name('percakapan.edit');
+    Route::put('percakapan/{id}', [PercakapanController::class, 'update'])->whereNumber('id')->name('percakapan.update');
+    Route::patch('percakapan/{id}', [PercakapanController::class, 'partialUpdate'])->whereNumber('id')->name('percakapan.partial');
+    Route::delete('percakapan/{id}', [PercakapanController::class, 'destroy'])->whereNumber('id')->name('percakapan.destroy');
+    Route::get('percakapan/{id}/ekspor-csv', [PercakapanController::class, 'exportCsv'])->whereNumber('id')->name('percakapan.export');
+    Route::post('percakapan/{id}/anak', [PercakapanController::class, 'storeChild'])->whereNumber('id')->name('percakapan.anak.store');
+    Route::patch('percakapan/{id}/anak/{anak}', [PercakapanController::class, 'updateChild'])->whereNumber('id')->whereNumber('anak')->name('percakapan.anak.ubah');
+    Route::delete('percakapan/{id}/anak/{anak}', [PercakapanController::class, 'destroyChild'])->whereNumber('id')->whereNumber('anak')->name('percakapan.anak.hapus');
+
+    $skipSlugs = ['jenjang', 'mapel', 'kelas', 'tugas', 'bimbingan', 'percakapan'];
     foreach (config('resources') as $kunci => $r) {
         $s = $r['slug'];
         if (in_array($s, $skipSlugs, true)) {
