@@ -9,10 +9,99 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class MateriController extends Controller
 {
+    public function show(Request $request, Materi $materi)
+    {
+        $materi->load('topik.bab');
+        $idMapel = $materi->topik?->bab?->id_mapel;
+        $this->pastikanSiswaBerhakMengaksesMateri($request, $idMapel);
+
+        $namaMapel = 'Mapel #' . ($idMapel ?? '-');
+
+        if ($idMapel && Schema::hasTable('mata_pelajaran')) {
+            $namaDb = DB::table('mata_pelajaran')->where('id_mapel', $idMapel)->value('nama');
+            if ($namaDb) {
+                $namaMapel = $namaDb;
+            }
+        }
+
+        $peranKonten = $request->is('siswa/*')
+            ? 'siswa'
+            : ($request->is('admin/*') ? 'admin' : 'pengajar');
+        $prefixRute = $peranKonten . '.konten';
+
+        $youtubeEmbedUrl = $materi->tipe === 'video'
+            ? $this->ekstrakYoutubeEmbed((string) $materi->tautan)
+            : null;
+
+        return view('pengajar.konten.materi.show', compact(
+            'materi',
+            'namaMapel',
+            'peranKonten',
+            'prefixRute',
+            'youtubeEmbedUrl'
+        ));
+    }
+
+    public function berkas(Request $request, Materi $materi)
+    {
+        $materi->loadMissing('topik.bab');
+        $this->pastikanSiswaBerhakMengaksesMateri($request, $materi->topik?->bab?->id_mapel);
+
+        abort_unless($materi->tipe === 'pdf' && $materi->path_berkas, 404);
+        abort_unless(Storage::disk('public')->exists($materi->path_berkas), 404, 'Berkas PDF tidak ditemukan.');
+
+        $namaUnduh = Str::slug($materi->judul ?: 'materi-belajar') . '.pdf';
+        $fullPath = Storage::disk('public')->path($materi->path_berkas);
+
+        if ($request->boolean('unduh')) {
+            return response()->download($fullPath, $namaUnduh, [
+                'Content-Type' => 'application/pdf',
+            ]);
+        }
+
+        if ($request->query('mode') === 'raw') {
+            return response()->file($fullPath, [
+                'Content-Type' => 'application/octet-stream',
+                'Content-Disposition' => 'inline',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, max-age=3600',
+            ]);
+        }
+
+        return response()->file($fullPath, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $namaUnduh . '"',
+        ]);
+    }
+
+    private function pastikanSiswaBerhakMengaksesMateri(Request $request, ?int $idMapel): void
+    {
+        if (! $request->is('siswa/*') || ! KontenController::wajibIsolasiKelasSiswa($request)) {
+            return;
+        }
+
+        $mapelDiizinkan = KontenController::mapelDiizinkanUntukSiswa($request);
+        abort_unless(
+            $idMapel !== null && in_array((int) $idMapel, $mapelDiizinkan, true),
+            403,
+            'Anda tidak terdaftar pada kelas mata pelajaran materi ini.'
+        );
+    }
+
+    private function ekstrakYoutubeEmbed(string $url): ?string
+    {
+        if (preg_match('~(?:youtu\.be/|youtube\.com/(?:watch\?v=|embed/|shorts/))([A-Za-z0-9_-]{11})~', $url, $m)) {
+            return 'https://www.youtube.com/embed/' . $m[1];
+        }
+
+        return null;
+    }
+
     public function index(int $idMapel)
     {
         $daftarMateri = Materi::with('topik.bab')

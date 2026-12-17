@@ -454,4 +454,69 @@ class ManajemenDataSiswaTest extends TestCase
         $response->assertSee($siswa->nis);
         $response->assertSee($siswa->pengguna->nama);
     }
+
+    // TEST 16 - POST: NIS harus tepat 10 digit
+
+    public function test_tambah_siswa_menolak_format_nis_tidak_valid(): void
+    {
+        foreach (['123456789', '12345678901', 'ABC1234567'] as $nis) {
+            $response = $this->actingAs($this->admin)
+                ->post(
+                    route('admin.pengguna.siswa.store'),
+                    $this->dataSiswa(['nis' => $nis])
+                );
+
+            $response->assertSessionHasErrors('nis');
+        }
+
+        $this->assertDatabaseMissing('users', [
+            'email' => 'siswa.ba10@example.test',
+        ]);
+    }
+
+    // TEST 17 - PUT: NIS tidak valid ditolak
+
+    public function test_update_siswa_menolak_format_nis_tidak_valid(): void
+    {
+        $siswa = $this->buatSiswa();
+        $nisAwal = $siswa->nis;
+
+        $response = $this->actingAs($this->admin)
+            ->put(
+                route('admin.pengguna.siswa.update', $siswa->id_siswa),
+                [
+                    'nama' => $siswa->pengguna->nama,
+                    'email' => $siswa->pengguna->email,
+                    'nis' => 'ABC123',
+                ]
+            );
+
+        $response->assertSessionHasErrors('nis');
+
+        $this->assertDatabaseHas('siswa', [
+            'id_siswa' => $siswa->id_siswa,
+            'nis' => $nisAwal,
+        ]);
+    }
+
+    // TEST 18 - PATCH: NIS tidak valid ditolak
+
+    public function test_patch_siswa_menolak_format_nis_tidak_valid(): void
+    {
+        $siswa = $this->buatSiswa();
+        $nisAwal = $siswa->nis;
+
+        $response = $this->actingAs($this->admin)
+            ->patch(
+                route('admin.pengguna.siswa.patch', $siswa->id_siswa),
+                ['nis' => '12345678901']
+            );
+
+        $response->assertSessionHasErrors('nis');
+
+        $this->assertDatabaseHas('siswa', [
+            'id_siswa' => $siswa->id_siswa,
+            'nis' => $nisAwal,
+        ]);
+    }
 }

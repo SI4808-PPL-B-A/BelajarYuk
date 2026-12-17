@@ -900,5 +900,27 @@
   }
 
   renderCalendar(currentMonth, currentYear);
+
+  /* Arahkan Lihat PDF / Buka Video & tambah tombol Baca ke Pembaca Materi aplikasi */
+  document.querySelectorAll('form[action*="/materi/"]').forEach(function (f) {
+    const m = f.action.match(/\/materi\/(\d+)$/);
+    if (!m) return;
+    const bacaUrl = f.action;
+    const tr = f.closest('tr');
+    if (!tr) return;
+    tr.querySelectorAll('a.file-badge').forEach(function (a) {
+      a.href = bacaUrl;
+      a.removeAttribute('target');
+    });
+    const actions = f.closest('.actions');
+    if (actions && !actions.querySelector('[data-baca-materi]')) {
+      const btn = document.createElement('a');
+      btn.href = bacaUrl;
+      btn.className = 'action-link';
+      btn.dataset.bacaMateri = '1';
+      btn.textContent = 'Baca';
+      actions.insertBefore(btn, actions.firstChild);
+    }
+  });
 </script>
 @endsection
