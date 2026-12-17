@@ -218,6 +218,20 @@ return [
     ],
 
     // ─── M. Zacky Dhaffary (Informasi Publik) ──────────────────────────────
+
+    'PBI-18' => [
+        'pbi' => 'PBI-18', 'cakupan_modul' => 'PBI-16 s/d PBI-18', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah',
+        'slug' => 'bimbingan', 'model' => App\Models\PermintaanBimbingan::class, 'kelompok' => 'Interaksi dan Konsultasi',
+        'label' => 'Penjadwalan Bimbingan', 'satu' => 'Bimbingan',
+        'manage' => ['admin', 'pengajar', 'siswa'], 'read' => ['admin', 'pengajar', 'siswa'],
+        'columns' => ['topik', 'slot_waktu', 'status'],
+        'fields' => [
+            ['name' => 'topik', 'label' => 'Topik', 'type' => 'text', 'rules' => 'required'],
+            ['name' => 'slot_waktu', 'label' => 'Slot waktu', 'type' => 'datetime', 'rules' => 'required|date'],
+            ['name' => 'status', 'label' => 'Status', 'type' => 'choice', 'options' => ['menunggu' => 'Menunggu', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak', 'dibatalkan' => 'Dibatalkan'], 'rules' => 'required'],
+        ],
+    ],
+
     'PBI-19' => [
         'pbi' => 'PBI-19', 'cakupan_modul' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary',
         'slug' => 'pengumuman', 'model' => App\Models\Pengumuman::class, 'kelompok' => 'Informasi Publik',
