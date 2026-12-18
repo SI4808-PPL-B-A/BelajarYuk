@@ -11,11 +11,9 @@ use App\Services\KuisGradingService;
 use App\Support\CsvExporter;
 use App\Support\EvaluasiHelper;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Mengelola pengerjaan kuis siswa, auto-grading, rekap hasil,
+ * Mengelola pengerjaan kuis siswa, pengiriman jawaban, rekap hasil,
  * penilaian manual uraian, dan ekspor CSV hasil kuis (PBI-12 / BA-19).
  */
 class KuisPengerjaanController extends Controller
@@ -74,7 +72,12 @@ class KuisPengerjaanController extends Controller
             return redirect()->route('kuis.index')->with('error', 'Kuis belum memiliki butir soal.');
         }
 
-        $sudahPernahKirim = $this->simpanJawabanTransaksi($kuis, $siswa, (array) $request->input('jawaban', []));
+        $sudahPernahKirim = $this->gradingService->simpanJawabanTransaksi(
+            $kuis,
+            $siswa,
+            (array) $request->input('jawaban', [])
+        );
+
         if ($sudahPernahKirim) {
             return redirect()->route('kuis.hasil', $kuis)
                 ->with('error', 'Anda sudah mengirimkan jawaban untuk kuis ini sebelumnya.');
@@ -135,35 +138,9 @@ class KuisPengerjaanController extends Controller
     {
         $this->guard->pastikanPemilikKuisAtauAdmin($kuis, auth()->user());
 
-        $kuis->load('soal');
-        $totalBobot = $kuis->totalBobot();
-
-        $rekap = JawabanKuis::with(['siswa.pengguna'])
-            ->where('id_kuis', $kuis->id_kuis)
-            ->orderBy('id_siswa')
-            ->get()
-            ->groupBy('id_siswa')
-            ->map(function (Collection $rows) use ($totalBobot) {
-                $siswaModel = $rows->first()->siswa;
-                $skor = (float) $rows->sum(fn ($r) => (float) ($r->skor ?? 0));
-                $persen = $totalBobot > 0 ? round(($skor / $totalBobot) * 100, 1) : 0;
-
-                return [
-                    $siswaModel?->nis ?? '-',
-                    $siswaModel?->pengguna?->nama ?? 'Siswa',
-                    $rows->count(),
-                    $skor,
-                    $totalBobot,
-                    $persen . '%',
-                    $rows->whereNull('skor')->count(),
-                ];
-            })
-            ->values()
-            ->all();
-
         return CsvExporter::toResponse(
             ['NIS', 'Nama Siswa', 'Jumlah Dijawab', 'Skor Diperoleh', 'Bobot Maksimal', 'Persentase', 'Uraian Menunggu'],
-            $rekap,
+            $this->gradingService->barisCsvHasil($kuis),
             'hasil-kuis-' . $kuis->id_kuis . '.csv'
         );
     }
@@ -203,13 +180,7 @@ class KuisPengerjaanController extends Controller
             ->orderBy('id_jawaban')
             ->get();
 
-        $rekapPerSiswa = $semuaJawaban->groupBy('id_siswa')->map(fn (Collection $rows) => [
-            'siswa'      => $rows->first()->siswa,
-            'jawaban'    => $rows->keyBy('id_soal'),
-            'totalSkor'  => (float) $rows->sum(fn ($r) => (float) ($r->skor ?? 0)),
-            'jumlahSoal' => $rows->count(),
-            'menunggu'   => $rows->whereNull('skor')->count(),
-        ])->values();
+        $rekapPerSiswa = $this->gradingService->susunRekapPerSiswa($semuaJawaban);
 
         return view('kuis.hasil', [
             'kuis'          => $kuis,
@@ -219,37 +190,6 @@ class KuisPengerjaanController extends Controller
             'analisisSoal'  => $this->gradingService->hitungAnalisisButirSoal($kuis, $semuaJawaban),
             'totalBobot'    => $kuis->totalBobot(),
         ]);
-    }
-
-    private function simpanJawabanTransaksi(Kuis $kuis, Siswa $siswa, array $jawabanInput): bool
-    {
-        return DB::transaction(function () use ($kuis, $siswa, $jawabanInput): bool {
-            $sudahAda = JawabanKuis::where('id_kuis', $kuis->id_kuis)
-                ->where('id_siswa', $siswa->id_siswa)
-                ->lockForUpdate()
-                ->exists();
-
-            if ($sudahAda) {
-                return true;
-            }
-
-            foreach ($kuis->soal as $soal) {
-                $jawabanSiswa = trim((string) ($jawabanInput[$soal->id_soal] ?? ''));
-                $bobot = (float) ($soal->pivot->bobot ?? 1);
-                $hasil = $this->gradingService->evaluasiJawaban($soal, $jawabanSiswa, $bobot);
-
-                JawabanKuis::create([
-                    'id_kuis'          => $kuis->id_kuis,
-                    'id_siswa'         => $siswa->id_siswa,
-                    'id_soal'          => $soal->id_soal,
-                    'pilihan_terpilih' => $jawabanSiswa,
-                    'skor'             => $hasil['skor'],
-                    'penilaian'        => $hasil['penilaian'],
-                ]);
-            }
-
-            return false;
-        });
     }
 
     private function siswaSudahMengerjakan(Kuis $kuis, Siswa $siswa): bool
@@ -262,11 +202,11 @@ class KuisPengerjaanController extends Controller
     private function alasanTidakAktif(Kuis $kuis): string
     {
         return match (true) {
-            $kuis->status === 'draf'                               => 'Kuis ini masih berupa draf dan belum dibuka.',
-            $kuis->status === 'selesai'                            => 'Kuis ini telah selesai.',
-            $kuis->mulai_pada && now()->lt($kuis->mulai_pada)      => 'Kuis baru dibuka pada ' . $kuis->mulai_pada->translatedFormat('d M Y H.i') . '.',
-            $kuis->selesai_pada && now()->gt($kuis->selesai_pada)  => 'Waktu pengerjaan kuis telah berakhir.',
-            default                                                => 'Kuis belum dapat dikerjakan saat ini.',
+            $kuis->status === 'draf'                              => 'Kuis ini masih berupa draf dan belum dibuka.',
+            $kuis->status === 'selesai'                           => 'Kuis ini telah selesai.',
+            $kuis->mulai_pada && now()->lt($kuis->mulai_pada)     => 'Kuis baru dibuka pada ' . $kuis->mulai_pada->translatedFormat('d M Y H.i') . '.',
+            $kuis->selesai_pada && now()->gt($kuis->selesai_pada) => 'Waktu pengerjaan kuis telah berakhir.',
+            default                                               => 'Kuis belum dapat dikerjakan saat ini.',
         };
     }
 }

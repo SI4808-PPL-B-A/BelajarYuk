@@ -2,13 +2,16 @@
 
 namespace App\Services;
 
+use App\Models\JawabanKuis;
 use App\Models\Kuis;
+use App\Models\Siswa;
 use App\Models\Soal;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Mengelola penilaian otomatis butir objektif (PG, Benar/Salah, Isian) serta
- * perhitungan analitik hasil kuis per kelas dan per butir soal (PBI-12 / BA-19).
+ * Mengelola penilaian otomatis butir objektif (PG, Benar/Salah, Isian), penyimpanan
+ * transaksi jawaban, rekap hasil per siswa, dan analitik butir soal (PBI-12 / BA-19).
  */
 class KuisGradingService
 {
@@ -39,6 +42,83 @@ class KuisGradingService
             'skor'      => 0.0,
             'penilaian' => 'Salah (otomatis)',
         ];
+    }
+
+    /**
+     * Menyimpan seluruh jawaban siswa secara atomik; mengembalikan true bila siswa sudah pernah mengirim.
+     */
+    public function simpanJawabanTransaksi(Kuis $kuis, Siswa $siswa, array $jawabanInput): bool
+    {
+        return DB::transaction(function () use ($kuis, $siswa, $jawabanInput): bool {
+            $sudahAda = JawabanKuis::where('id_kuis', $kuis->id_kuis)
+                ->where('id_siswa', $siswa->id_siswa)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($sudahAda) {
+                return true;
+            }
+
+            foreach ($kuis->soal as $soal) {
+                $jawabanSiswa = trim((string) ($jawabanInput[$soal->id_soal] ?? ''));
+                $bobot = (float) ($soal->pivot->bobot ?? 1);
+                $hasil = $this->evaluasiJawaban($soal, $jawabanSiswa, $bobot);
+
+                JawabanKuis::create([
+                    'id_kuis'          => $kuis->id_kuis,
+                    'id_siswa'         => $siswa->id_siswa,
+                    'id_soal'          => $soal->id_soal,
+                    'pilihan_terpilih' => $jawabanSiswa,
+                    'skor'             => $hasil['skor'],
+                    'penilaian'        => $hasil['penilaian'],
+                ]);
+            }
+
+            return false;
+        });
+    }
+
+    public function susunRekapPerSiswa(Collection $semuaJawaban): Collection
+    {
+        return $semuaJawaban->groupBy('id_siswa')->map(fn (Collection $rows) => [
+            'siswa'      => $rows->first()->siswa,
+            'jawaban'    => $rows->keyBy('id_soal'),
+            'totalSkor'  => (float) $rows->sum(fn ($r) => (float) ($r->skor ?? 0)),
+            'jumlahSoal' => $rows->count(),
+            'menunggu'   => $rows->whereNull('skor')->count(),
+        ])->values();
+    }
+
+    /**
+     * @return array<int, array<int, mixed>>
+     */
+    public function barisCsvHasil(Kuis $kuis): array
+    {
+        $kuis->loadMissing('soal');
+        $totalBobot = $kuis->totalBobot();
+
+        return JawabanKuis::with(['siswa.pengguna'])
+            ->where('id_kuis', $kuis->id_kuis)
+            ->orderBy('id_siswa')
+            ->get()
+            ->groupBy('id_siswa')
+            ->map(function (Collection $rows) use ($totalBobot) {
+                $siswaModel = $rows->first()->siswa;
+                $skor = (float) $rows->sum(fn ($r) => (float) ($r->skor ?? 0));
+                $persen = $totalBobot > 0 ? round(($skor / $totalBobot) * 100, 1) : 0;
+
+                return [
+                    $siswaModel?->nis ?? '-',
+                    $siswaModel?->pengguna?->nama ?? 'Siswa',
+                    $rows->count(),
+                    $skor,
+                    $totalBobot,
+                    $persen . '%',
+                    $rows->whereNull('skor')->count(),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     public function hitungAnalitikKelas(Kuis $kuis, Collection $rekapPerSiswa): array
