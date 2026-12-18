@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\KuisController;
+use App\Http\Controllers\KuisSoalController;
 use App\Http\Controllers\PengumpulanTugasController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,11 +31,11 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::post('/kuis/{kuis}/duplikat', [KuisController::class, 'duplikat'])->name('kuis.duplikat');
     Route::delete('/kuis/{kuis}', [KuisController::class, 'destroy'])->name('kuis.destroy');
 
-    Route::get('/kuis/{kuis}/soal', [KuisController::class, 'soalIndex'])->name('kuis.soal.index');
-    Route::post('/kuis/{kuis}/soal', [KuisController::class, 'attachSoal'])->name('kuis.soal.attach');
-    Route::post('/kuis/{kuis}/soal/baru', [KuisController::class, 'createAndAttachSoal'])->name('kuis.soal.create');
-    Route::patch('/kuis/{kuis}/soal/{soal}', [KuisController::class, 'updateSoalPivot'])->name('kuis.soal.update');
-    Route::delete('/kuis/{kuis}/soal/{soal}', [KuisController::class, 'detachSoal'])->name('kuis.soal.detach');
+    Route::get('/kuis/{kuis}/soal', [KuisSoalController::class, 'index'])->name('kuis.soal.index');
+    Route::post('/kuis/{kuis}/soal', [KuisSoalController::class, 'attach'])->name('kuis.soal.attach');
+    Route::post('/kuis/{kuis}/soal/baru', [KuisSoalController::class, 'createAndAttach'])->name('kuis.soal.create');
+    Route::patch('/kuis/{kuis}/soal/{soal}', [KuisSoalController::class, 'updatePivot'])->name('kuis.soal.update');
+    Route::delete('/kuis/{kuis}/soal/{soal}', [KuisSoalController::class, 'detach'])->name('kuis.soal.detach');
 
     Route::get('/kuis/{kuis}/kerjakan', [KuisController::class, 'kerjakan'])->name('kuis.kerjakan');
     Route::post('/kuis/{kuis}/kerjakan', [KuisController::class, 'submit'])->name('kuis.submit');
