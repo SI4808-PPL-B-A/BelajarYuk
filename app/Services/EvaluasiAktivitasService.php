@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class EvaluasiAktivitasService
 {
-    public function catatAudit(?int $idPengguna, string $aksi, string $tabel, ?int $idBaris = null, ?string $ip = null): void
+    public function catatAudit(?int $idPengguna, string $aksi, string $tabel, ?int $idBaris = null): void
     {
         if (! Schema::hasTable('log_audit')) {
             return;
@@ -29,7 +29,7 @@ class EvaluasiAktivitasService
             'tabel_terdampak' => $tabel,
             'id_baris'        => $idBaris,
             'waktu'           => now(),
-            'alamat_ip'       => $ip ?? request()?->ip(),
+            'alamat_ip'       => request()?->ip(),
         ]);
     }
 

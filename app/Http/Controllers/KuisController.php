@@ -128,7 +128,7 @@ class KuisController extends Controller
         ]);
 
         $uid = EvaluasiHelper::userId(auth()->user());
-        $this->aktivitas->catatAudit($uid, 'buat', 'kuis', (int) $kuis->id_kuis, $request->ip());
+        $this->aktivitas->catatAudit($uid, 'buat', 'kuis', (int) $kuis->id_kuis);
         if ($kuis->status === 'aktif') {
             $this->aktivitas->kirimNotifikasiKeSiswaKelas($kuis->id_kelas, 'kuis', "Kuis baru '{$kuis->judul}' telah diterbitkan.");
         }
@@ -150,7 +150,7 @@ class KuisController extends Controller
             'status'       => $validated['status'],
         ]);
 
-        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'kuis', (int) $kuis->id_kuis, $request->ip());
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'kuis', (int) $kuis->id_kuis);
 
         return redirect()->route('kuis.index')
             ->with('success', "Informasi kuis '{$kuis->judul}' berhasil diperbarui.");
@@ -358,7 +358,7 @@ class KuisController extends Controller
         ]);
 
         $kuis->update(['status' => $validated['status']]);
-        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'kuis', (int) $kuis->id_kuis, $request->ip());
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'kuis', (int) $kuis->id_kuis);
         if ($validated['status'] === 'aktif') {
             $this->aktivitas->kirimNotifikasiKeSiswaKelas($kuis->id_kelas, 'kuis', "Kuis '{$kuis->judul}' kini aktif dan siap dikerjakan.");
         }
@@ -401,7 +401,7 @@ class KuisController extends Controller
             return $baru;
         });
 
-        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'buat', 'kuis', (int) $salinan->id_kuis, $request->ip());
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'buat', 'kuis', (int) $salinan->id_kuis);
 
         return redirect()->route('kuis.soal.index', $salinan)
             ->with('success', "Kuis '{$salinan->judul}' beserta {$kuis->soal->count()} butir soal berhasil diduplikat sebagai Draf.");
@@ -512,7 +512,7 @@ class KuisController extends Controller
                 ->with('error', 'Anda sudah mengirimkan jawaban untuk kuis ini sebelumnya.');
         }
 
-        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'buat', 'jawaban_kuis', (int) $kuis->id_kuis, $request->ip());
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'buat', 'jawaban_kuis', (int) $kuis->id_kuis);
 
         return redirect()->route('kuis.hasil', $kuis)
             ->with('success', "Jawaban kuis '{$kuis->judul}' berhasil dikirim dan dinilai otomatis untuk soal objektif.");
@@ -611,7 +611,7 @@ class KuisController extends Controller
             'penilaian' => $validated['penilaian'] ?? 'Dinilai oleh pengajar',
         ]);
 
-        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'jawaban_kuis', (int) $jawaban->id_jawaban, $request->ip());
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'jawaban_kuis', (int) $jawaban->id_jawaban);
         $idPenerima = $jawaban->siswa?->id_pengguna;
         $this->aktivitas->kirimNotifikasi($idPenerima, 'kuis', "Jawaban uraian Anda pada kuis '{$kuis->judul}' telah dinilai ({$jawaban->skor} poin).");
 

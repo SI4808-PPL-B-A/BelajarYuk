@@ -235,7 +235,7 @@ class PengumpulanTugasController extends Controller
             ]);
         }
 
-        $this->aktivitas->catatAudit($uid, 'buat', 'pengumpulan_tugas', (int) $pengumpulan->id_pengumpulan, $request->ip());
+        $this->aktivitas->catatAudit($uid, 'buat', 'pengumpulan_tugas', (int) $pengumpulan->id_pengumpulan);
         if ($aksi === 'kirim') {
             $idPengajarPengguna = $tugas->pengajar?->id_pengguna ?? $tugas->user_id;
             $namaSiswa = $user->nama ?? $user->name ?? 'Siswa';
@@ -305,7 +305,7 @@ class PengumpulanTugasController extends Controller
             'status'      => $statusBaru,
         ]);
 
-        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'ubah', 'pengumpulan_tugas', (int) $pengumpulan->id_pengumpulan, $request->ip());
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'ubah', 'pengumpulan_tugas', (int) $pengumpulan->id_pengumpulan);
         if ($aksi === 'kirim') {
             $idPengajarPengguna = $tugas->pengajar?->id_pengguna ?? $tugas->user_id;
             $namaSiswa = $user->nama ?? $user->name ?? 'Siswa';
@@ -390,7 +390,7 @@ class PengumpulanTugasController extends Controller
         }
         $pengumpulan->update($data);
 
-        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'ubah', 'pengumpulan_tugas', (int) $pengumpulan->id_pengumpulan, $request->ip());
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId($user), 'ubah', 'pengumpulan_tugas', (int) $pengumpulan->id_pengumpulan);
         $idPenerima = $pengumpulan->siswa?->id_pengguna ?? $pengumpulan->user_id;
         $judulTugas = $pengumpulan->tugas?->judul ?? 'Tugas';
         $this->aktivitas->kirimNotifikasi($idPenerima, 'tugas', "Pengumpulan pada tugas '{$judulTugas}' telah diberi nilai: {$pengumpulan->nilai}/100.");

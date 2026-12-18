@@ -86,7 +86,7 @@ class TugasController extends Controller
             'status'             => 'aktif',
         ]);
 
-        $this->aktivitas->catatAudit($uid, 'buat', 'tugas', (int) $tugas->id_tugas, $request->ip());
+        $this->aktivitas->catatAudit($uid, 'buat', 'tugas', (int) $tugas->id_tugas);
         $this->aktivitas->kirimNotifikasiKeSiswaKelas(
             $tugas->id_kelas,
             'tugas',
@@ -143,7 +143,7 @@ class TugasController extends Controller
             'status'      => 'aktif', // jika diperpanjang otomatis diaktifkan kembali
         ]);
 
-        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'tugas', (int) $tugas->id_tugas, $request->ip());
+        $this->aktivitas->catatAudit(EvaluasiHelper::userId(auth()->user()), 'ubah', 'tugas', (int) $tugas->id_tugas);
         $this->aktivitas->kirimNotifikasiKeSiswaKelas(
             $tugas->id_kelas,
             'tugas',
@@ -239,7 +239,7 @@ class TugasController extends Controller
             'status'             => 'aktif',
         ]);
 
-        $this->aktivitas->catatAudit($uid, 'buat', 'tugas', (int) $salinan->id_tugas, $request->ip());
+        $this->aktivitas->catatAudit($uid, 'buat', 'tugas', (int) $salinan->id_tugas);
 
         return redirect()->back()->with('success', "Tugas '{$salinan->judul}' berhasil diduplikat ke kelas {$salinan->kelas}.");
     }
