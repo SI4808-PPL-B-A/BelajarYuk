@@ -127,26 +127,45 @@ class EvaluasiHelper
      */
     public static function extractPilihanGanda(Soal $soal): array
     {
-        $opsi = [];
-        $hasOpsiColumns = Schema::hasColumn('soal', 'opsi_a');
+        $dariKolom = self::extractOpsiDariKolom($soal);
+        if (! empty($dariKolom)) {
+            return [
+                'teks' => trim((string) $soal->pernyataan),
+                'opsi' => $dariKolom,
+            ];
+        }
 
-        if ($hasOpsiColumns) {
-            foreach (['A' => 'opsi_a', 'B' => 'opsi_b', 'C' => 'opsi_c', 'D' => 'opsi_d'] as $huruf => $kolom) {
-                $nilai = trim((string) ($soal->{$kolom} ?? ''));
-                if ($nilai !== '') {
-                    $opsi[$huruf] = $nilai;
-                }
-            }
-            if (! empty($opsi)) {
-                return [
-                    'teks' => trim((string) $soal->pernyataan),
-                    'opsi' => $opsi,
-                ];
+        return self::extractOpsiDariTeks((string) $soal->pernyataan);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function extractOpsiDariKolom(Soal $soal): array
+    {
+        if (! Schema::hasColumn('soal', 'opsi_a')) {
+            return [];
+        }
+
+        $opsi = [];
+        foreach (['A' => 'opsi_a', 'B' => 'opsi_b', 'C' => 'opsi_c', 'D' => 'opsi_d'] as $huruf => $kolom) {
+            $nilai = trim((string) ($soal->{$kolom} ?? ''));
+            if ($nilai !== '') {
+                $opsi[$huruf] = $nilai;
             }
         }
 
-        $baris = preg_split("/\r\n|\n|\r/", (string) $soal->pernyataan) ?: [];
+        return $opsi;
+    }
+
+    /**
+     * @return array{teks: string, opsi: array<string, string>}
+     */
+    private static function extractOpsiDariTeks(string $pernyataan): array
+    {
+        $baris = preg_split("/\r\n|\n|\r/", $pernyataan) ?: [];
         $teksUtama = [];
+        $opsi = [];
 
         foreach ($baris as $line) {
             if (preg_match('/^\s*([A-D])\s*[\.\)\:]\s*(.+)$/i', trim($line), $m)) {
@@ -157,7 +176,7 @@ class EvaluasiHelper
         }
 
         return [
-            'teks' => trim(implode("\n", $teksUtama)) ?: trim((string) $soal->pernyataan),
+            'teks' => trim(implode("\n", $teksUtama)) ?: trim($pernyataan),
             'opsi' => $opsi,
         ];
     }
