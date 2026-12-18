@@ -157,6 +157,25 @@ class PercakapanService
             ->update(['dibaca_pada' => now()]);
     }
 
+    public function tandaiBelumDibacaUntukPenerima(PercakapanPribadi $percakapan, Pengguna|User $user): bool
+    {
+        $this->pastikanPeserta($user, $percakapan);
+
+        $pesanLawanTerakhir = PesanPribadi::where('id_percakapan', $percakapan->id_percakapan)
+            ->where('id_pengguna_pengirim', '!=', $user->id_pengguna)
+            ->orderByDesc('waktu_kirim')
+            ->orderByDesc('id_pesan')
+            ->first();
+
+        if (! $pesanLawanTerakhir) {
+            return false;
+        }
+
+        $pesanLawanTerakhir->update(['dibaca_pada' => null]);
+
+        return true;
+    }
+
     public function ubahStatusPercakapan(
         PercakapanPribadi $percakapan,
         Pengguna|User $user,

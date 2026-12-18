@@ -307,6 +307,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('percakapan/{id}', [PercakapanController::class, 'partialUpdate'])->whereNumber('id')->name('percakapan.partial');
     Route::delete('percakapan/{id}', [PercakapanController::class, 'destroy'])->whereNumber('id')->name('percakapan.destroy');
     Route::get('percakapan/{id}/ekspor-csv', [PercakapanController::class, 'exportCsv'])->whereNumber('id')->name('percakapan.export');
+    Route::patch('percakapan/{id}/status-baca', [PercakapanController::class, 'ubahStatusBaca'])->whereNumber('id')->name('percakapan.status-baca');
     Route::post('percakapan/{id}/anak', [PercakapanController::class, 'storeChild'])->whereNumber('id')->name('percakapan.anak.store');
     Route::patch('percakapan/{id}/anak/{anak}', [PercakapanController::class, 'updateChild'])->whereNumber('id')->whereNumber('anak')->name('percakapan.anak.ubah');
     Route::delete('percakapan/{id}/anak/{anak}', [PercakapanController::class, 'destroyChild'])->whereNumber('id')->whereNumber('anak')->name('percakapan.anak.hapus');

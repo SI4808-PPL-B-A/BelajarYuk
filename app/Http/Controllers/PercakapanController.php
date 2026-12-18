@@ -225,6 +225,33 @@ class PercakapanController extends Controller
         ]);
     }
 
+    public function ubahStatusBaca(Request $request, int $id): RedirectResponse
+    {
+        $percakapan = PercakapanPribadi::findOrFail($id);
+        $this->service->pastikanPeserta($request->user(), $percakapan);
+
+        $validated = $request->validate([
+            'aksi' => ['required', 'in:dibaca,belum_dibaca'],
+        ]);
+
+        if ($validated['aksi'] === 'dibaca') {
+            $this->service->tandaiDibacaUntukPenerima($percakapan, $request->user());
+
+            return redirect()
+                ->route('percakapan.index')
+                ->with('sukses', 'Percakapan ditandai sudah dibaca.');
+        }
+
+        $berhasil = $this->service->tandaiBelumDibacaUntukPenerima($percakapan, $request->user());
+        $pesan = $berhasil
+            ? 'Percakapan ditandai belum dibaca.'
+            : 'Belum ada pesan dari lawan bicara untuk ditandai belum dibaca.';
+
+        return redirect()
+            ->route('percakapan.index')
+            ->with('sukses', $pesan);
+    }
+
     private function ubahStatus(Request $request, int $id): RedirectResponse
     {
         $percakapan = PercakapanPribadi::findOrFail($id);
@@ -242,6 +269,12 @@ class PercakapanController extends Controller
         $pesanStatus = $validated['status'] === 'tertutup'
             ? 'Percakapan berhasil ditutup.'
             : 'Percakapan berhasil dibuka kembali.';
+
+        if ($request->input('kembali_ke') === 'index') {
+            return redirect()
+                ->route('percakapan.index')
+                ->with('sukses', $pesanStatus);
+        }
 
         return redirect()
             ->route('percakapan.show', $percakapan->id_percakapan)
