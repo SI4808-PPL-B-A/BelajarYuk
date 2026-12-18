@@ -280,12 +280,12 @@ class PercakapanService
         foreach ($percakapan->pesan as $indeks => $pesan) {
             $baris[] = [
                 (string) ($indeks + 1),
-                $this->sanitasiNilaiCsv((string) $pesan->waktu_kirim),
+                $this->sanitasiNilaiCsv($pesan->waktu_kirim ? \Illuminate\Support\Carbon::parse($pesan->waktu_kirim)->format('d/m/Y H:i') . ' WIB' : '-'),
                 $this->sanitasiNilaiCsv($pesan->pengirim?->nama ?? 'Pengguna'),
                 $this->sanitasiNilaiCsv($pesan->pengirim?->peran ?? '-'),
                 $this->sanitasiNilaiCsv($pesan->isi),
                 $pesan->dibaca_pada ? 'Dibaca' : 'Terkirim',
-                $this->sanitasiNilaiCsv((string) ($pesan->dibaca_pada ?? '-')),
+                $this->sanitasiNilaiCsv($pesan->dibaca_pada ? \Illuminate\Support\Carbon::parse($pesan->dibaca_pada)->format('d/m/Y H:i') . ' WIB' : '-'),
             ];
         }
 

@@ -4,7 +4,7 @@
 
 @section('content')
 <style>
-  .pc-create-wrap { width: 100%; max-width: 820px; margin: 0; }
+  .pc-create-wrap { width: 100%; max-width: 100%; margin: 0; }
   .pc-create-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
   .pc-create-title { font-size: 22px; font-weight: 800; margin: 0 0 4px; color: #111827; }
   .pc-create-sub { font-size: 13px; color: #6b7280; margin: 0; }
