@@ -8,6 +8,7 @@ use App\Models\Pengguna;
 use App\Models\PercakapanPribadi;
 use App\Models\PesanPribadi;
 use App\Models\Siswa;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -15,17 +16,17 @@ use Illuminate\Support\Str;
 
 class PercakapanService
 {
-    public function ambilProfilSiswa(Pengguna $user): ?Siswa
+    public function ambilProfilSiswa(Pengguna|User $user): ?Siswa
     {
         return Siswa::where('id_pengguna', $user->id_pengguna)->first();
     }
 
-    public function ambilProfilPengajar(Pengguna $user): ?Pengajar
+    public function ambilProfilPengajar(Pengguna|User $user): ?Pengajar
     {
         return Pengajar::where('id_pengguna', $user->id_pengguna)->first();
     }
 
-    public function apakahPeserta(Pengguna $user, PercakapanPribadi $percakapan): bool
+    public function apakahPeserta(Pengguna|User $user, PercakapanPribadi $percakapan): bool
     {
         if ($user->peran === 'siswa') {
             $siswa = $this->ambilProfilSiswa($user);
@@ -43,7 +44,7 @@ class PercakapanService
         return false;
     }
 
-    public function pastikanPeserta(Pengguna $user, PercakapanPribadi $percakapan): void
+    public function pastikanPeserta(Pengguna|User $user, PercakapanPribadi $percakapan): void
     {
         if (! $this->apakahPeserta($user, $percakapan)) {
             abort(403, 'Anda tidak memiliki akses ke percakapan pribadi ini.');
@@ -58,7 +59,7 @@ class PercakapanService
     }
 
     public function daftarPercakapanUntukPengguna(
-        Pengguna $user,
+        Pengguna|User $user,
         ?string $kataKunci = null,
         ?string $status = null
     ): Collection {
@@ -104,7 +105,7 @@ class PercakapanService
         })->values();
     }
 
-    public function hitungBelumDibaca(PercakapanPribadi $percakapan, Pengguna $user): int
+    public function hitungBelumDibaca(PercakapanPribadi $percakapan, Pengguna|User $user): int
     {
         return $percakapan->pesan
             ->where('id_pengguna_pengirim', '!=', $user->id_pengguna)
@@ -113,7 +114,7 @@ class PercakapanService
     }
 
     public function bukaAtauBuatPercakapan(
-        Pengguna $user,
+        Pengguna|User $user,
         int $idPengajar,
         ?string $pesanPertama = null
     ): PercakapanPribadi {
@@ -146,7 +147,7 @@ class PercakapanService
         });
     }
 
-    public function tandaiDibacaUntukPenerima(PercakapanPribadi $percakapan, Pengguna $user): int
+    public function tandaiDibacaUntukPenerima(PercakapanPribadi $percakapan, Pengguna|User $user): int
     {
         $this->pastikanPeserta($user, $percakapan);
 
@@ -158,7 +159,7 @@ class PercakapanService
 
     public function ubahStatusPercakapan(
         PercakapanPribadi $percakapan,
-        Pengguna $user,
+        Pengguna|User $user,
         string $status
     ): PercakapanPribadi {
         $this->pastikanPeserta($user, $percakapan);
@@ -182,7 +183,7 @@ class PercakapanService
         return $percakapan->fresh();
     }
 
-    public function hapusPercakapan(PercakapanPribadi $percakapan, Pengguna $user): void
+    public function hapusPercakapan(PercakapanPribadi $percakapan, Pengguna|User $user): void
     {
         $this->pastikanPeserta($user, $percakapan);
 
@@ -192,7 +193,7 @@ class PercakapanService
         });
     }
 
-    public function kirimPesan(PercakapanPribadi $percakapan, Pengguna $user, string $isi): PesanPribadi
+    public function kirimPesan(PercakapanPribadi $percakapan, Pengguna|User $user, string $isi): PesanPribadi
     {
         $this->pastikanPeserta($user, $percakapan);
 
@@ -206,7 +207,7 @@ class PercakapanService
     public function ubahPesan(
         PercakapanPribadi $percakapan,
         PesanPribadi $pesan,
-        Pengguna $user,
+        Pengguna|User $user,
         string $isi
     ): PesanPribadi {
         $this->pastikanPeserta($user, $percakapan);
@@ -224,7 +225,7 @@ class PercakapanService
         return $pesan->fresh();
     }
 
-    public function hapusPesan(PercakapanPribadi $percakapan, PesanPribadi $pesan, Pengguna $user): void
+    public function hapusPesan(PercakapanPribadi $percakapan, PesanPribadi $pesan, Pengguna|User $user): void
     {
         $this->pastikanPeserta($user, $percakapan);
         $this->pastikanPesanMilikPercakapan($percakapan, $pesan);
@@ -272,7 +273,7 @@ class PercakapanService
         return $baris;
     }
 
-    public function ambilIdPenerimaLawan(PercakapanPribadi $percakapan, Pengguna $pengirim): ?int
+    public function ambilIdPenerimaLawan(PercakapanPribadi $percakapan, Pengguna|User $pengirim): ?int
     {
         $percakapan->loadMissing(['siswa', 'pengajar']);
 
@@ -287,7 +288,7 @@ class PercakapanService
         return null;
     }
 
-    private function simpanPesanBaru(PercakapanPribadi $percakapan, Pengguna $user, string $isi): PesanPribadi
+    private function simpanPesanBaru(PercakapanPribadi $percakapan, Pengguna|User $user, string $isi): PesanPribadi
     {
         $pesan = PesanPribadi::create([
             'id_percakapan' => $percakapan->id_percakapan,
