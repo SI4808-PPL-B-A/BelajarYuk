@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\KuisController;
+use App\Http\Controllers\KuisPengerjaanController;
 use App\Http\Controllers\KuisSoalController;
 use App\Http\Controllers\PengumpulanTugasController;
 use Illuminate\Support\Facades\Route;
@@ -37,9 +38,9 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::patch('/kuis/{kuis}/soal/{soal}', [KuisSoalController::class, 'updatePivot'])->name('kuis.soal.update');
     Route::delete('/kuis/{kuis}/soal/{soal}', [KuisSoalController::class, 'detach'])->name('kuis.soal.detach');
 
-    Route::get('/kuis/{kuis}/kerjakan', [KuisController::class, 'kerjakan'])->name('kuis.kerjakan');
-    Route::post('/kuis/{kuis}/kerjakan', [KuisController::class, 'submit'])->name('kuis.submit');
-    Route::get('/kuis/{kuis}/hasil', [KuisController::class, 'hasil'])->name('kuis.hasil');
-    Route::get('/kuis/{kuis}/hasil/ekspor', [KuisController::class, 'exportHasilCsv'])->name('kuis.hasil.ekspor');
-    Route::patch('/kuis/{kuis}/jawaban/{jawaban}/nilai', [KuisController::class, 'nilaiJawaban'])->name('kuis.jawaban.nilai');
+    Route::get('/kuis/{kuis}/kerjakan', [KuisPengerjaanController::class, 'kerjakan'])->name('kuis.kerjakan');
+    Route::post('/kuis/{kuis}/kerjakan', [KuisPengerjaanController::class, 'submit'])->name('kuis.submit');
+    Route::get('/kuis/{kuis}/hasil', [KuisPengerjaanController::class, 'hasil'])->name('kuis.hasil');
+    Route::get('/kuis/{kuis}/hasil/ekspor', [KuisPengerjaanController::class, 'exportHasilCsv'])->name('kuis.hasil.ekspor');
+    Route::patch('/kuis/{kuis}/jawaban/{jawaban}/nilai', [KuisPengerjaanController::class, 'nilaiJawaban'])->name('kuis.jawaban.nilai');
 });
