@@ -367,4 +367,215 @@ class Pbi17PercakapanPribadiTest extends TestCase
         $this->assertSame((int) $siswaUser->id_pengguna, (int) $pesan->id_pengguna_pengirim);
         $this->assertNull($pesan->dibaca_pada);
     }
+
+    public function test_admin_diblokir_membuka_mengubah_menghapus_dan_mengekspor_percakapan_pribadi(): void
+    {
+        $admin = Pengguna::where('peran', 'admin')->firstOrFail();
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/percakapan')
+            ->assertOk()
+            ->assertSee('Percakapan pribadi bersifat rahasia');
+
+        $this->actingAs($admin)->get('/percakapan/baru')->assertForbidden();
+        $this->actingAs($admin)->post('/percakapan', ['id_pengajar' => $pengajar->id_pengajar])->assertForbidden();
+        $this->actingAs($admin)->get("/percakapan/{$percakapan->id_percakapan}")->assertForbidden();
+        $this->actingAs($admin)->patch("/percakapan/{$percakapan->id_percakapan}", ['status' => 'tertutup'])->assertForbidden();
+        $this->actingAs($admin)->delete("/percakapan/{$percakapan->id_percakapan}")->assertForbidden();
+        $this->actingAs($admin)->get("/percakapan/{$percakapan->id_percakapan}/ekspor-csv")->assertForbidden();
+        $this->actingAs($admin)->post("/percakapan/{$percakapan->id_percakapan}/anak", ['isi' => 'Halo'])->assertForbidden();
+        $this->actingAs($admin)->patch("/percakapan/{$percakapan->id_percakapan}/status-baca", ['aksi' => 'dibaca'])->assertForbidden();
+    }
+
+    public function test_pengguna_tidak_bisa_mengubah_atau_menghapus_pesan_lintas_percakapan_idor(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+
+        $percakapanA = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+        $percakapanB = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $pesanDiB = PesanPribadi::create([
+            'id_percakapan' => $percakapanB->id_percakapan,
+            'id_pengguna_pengirim' => $siswaUser->id_pengguna,
+            'isi' => 'Pesan rahasia di percakapan B',
+            'waktu_kirim' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->patch("/percakapan/{$percakapanA->id_percakapan}/anak/{$pesanDiB->id_pesan}", ['isi' => 'Diubah lintas chat'])
+            ->assertNotFound();
+
+        $this->actingAs($siswaUser)
+            ->delete("/percakapan/{$percakapanA->id_percakapan}/anak/{$pesanDiB->id_pesan}")
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('pesan_pribadi', [
+            'id_pesan' => $pesanDiB->id_pesan,
+            'isi' => 'Pesan rahasia di percakapan B',
+        ]);
+    }
+
+    public function test_pengirim_bisa_menghapus_pesan_sendiri_yang_sudah_dibaca_dan_lawan_tidak_bisa_menghapus(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+        $pengajarUser = Pengguna::findOrFail($pengajar->id_pengguna);
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $pesan = PesanPribadi::create([
+            'id_percakapan' => $percakapan->id_percakapan,
+            'id_pengguna_pengirim' => $siswaUser->id_pengguna,
+            'isi' => 'Pesan yang sudah dibaca pengajar',
+            'waktu_kirim' => now()->subMinutes(5),
+            'dibaca_pada' => now(),
+        ]);
+
+        // Lawan bicara dilarang menghapus pesan milik siswa
+        $this->actingAs($pengajarUser)
+            ->delete("/percakapan/{$percakapan->id_percakapan}/anak/{$pesan->id_pesan}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('pesan_pribadi', ['id_pesan' => $pesan->id_pesan]);
+
+        // Pemilik pesan tetap bisa menghapus pesan buatannya sendiri meski sudah dibaca
+        $this->actingAs($siswaUser)
+            ->delete("/percakapan/{$percakapan->id_percakapan}/anak/{$pesan->id_pesan}")
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('pesan_pribadi', ['id_pesan' => $pesan->id_pesan]);
+    }
+
+    public function test_peserta_bisa_toggle_status_belum_dibaca_dan_sudah_dibaca_dari_daftar(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+        $pengajarUser = Pengguna::findOrFail($pengajar->id_pengguna);
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $pesanLawan = PesanPribadi::create([
+            'id_percakapan' => $percakapan->id_percakapan,
+            'id_pengguna_pengirim' => $pengajarUser->id_pengguna,
+            'isi' => 'Sudah jelas ya materinya?',
+            'waktu_kirim' => now(),
+            'dibaca_pada' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->patch("/percakapan/{$percakapan->id_percakapan}/status-baca", ['aksi' => 'belum_dibaca'])
+            ->assertRedirect('/percakapan');
+
+        $this->assertNull($pesanLawan->fresh()->dibaca_pada);
+
+        $this->actingAs($siswaUser)
+            ->patch("/percakapan/{$percakapan->id_percakapan}/status-baca", ['aksi' => 'dibaca'])
+            ->assertRedirect('/percakapan');
+
+        $this->assertNotNull($pesanLawan->fresh()->dibaca_pada);
+    }
+
+    public function test_peserta_bisa_mengirim_balasan_quote_dan_mengunduh_transkrip_csv_terproteksi(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+        $pengajarUser = Pengguna::findOrFail($pengajar->id_pengguna);
+
+        $percakapan = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)->post("/percakapan/{$percakapan->id_percakapan}/anak", [
+            'isi' => 'Siap Pak, sudah paham.',
+            'balas_ke_nama' => $pengajarUser->nama,
+            'balas_ke_cuplikan' => 'Coba ulangi bagian 3NF ya.',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        PesanPribadi::create([
+            'id_percakapan' => $percakapan->id_percakapan,
+            'id_pengguna_pengirim' => $siswaUser->id_pengguna,
+            'isi' => '=SUM(1,2)',
+            'waktu_kirim' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->get("/percakapan/{$percakapan->id_percakapan}")
+            ->assertOk()
+            ->assertSee($pengajarUser->nama)
+            ->assertSee('Coba ulangi bagian 3NF ya.')
+            ->assertSee('Siap Pak, sudah paham.');
+
+        $response = $this->actingAs($siswaUser)
+            ->get("/percakapan/{$percakapan->id_percakapan}/ekspor-csv")
+            ->assertOk();
+
+        $csvContent = $response->streamedContent();
+        $this->assertStringContainsString('Waktu Kirim', $csvContent);
+        $this->assertStringContainsString("'=SUM(1,2)", $csvContent);
+    }
+
+    public function test_pencarian_dan_filter_status_pada_daftar_percakapan_bekerja(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+
+        $percakapanTertutup = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'tertutup',
+            'terbuka_pada' => now()->subDay(),
+            'tertutup_pada' => now(),
+        ]);
+
+        PesanPribadi::create([
+            'id_percakapan' => $percakapanTertutup->id_percakapan,
+            'id_pengguna_pengirim' => $siswaUser->id_pengguna,
+            'isi' => 'KataKunciUnikArsipPbi17',
+            'waktu_kirim' => now(),
+        ]);
+
+        $this->actingAs($siswaUser)
+            ->get('/percakapan?status=tertutup&q=KataKunciUnikArsipPbi17')
+            ->assertOk()
+            ->assertSee('KataKunciUnikArsipPbi17');
+    }
 }
