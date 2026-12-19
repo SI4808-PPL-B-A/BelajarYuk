@@ -52,6 +52,17 @@
     </div>
 
     <div class="bg-white border-thick rounded-brutal p-6 shadow-[3px_3px_0px_#111]">
+      <div class="text-xs font-bold uppercase text-gray-500 tracking-wider">Testimoni &amp; Umpan Balik</div>
+      <div class="text-3xl font-black mt-2">{{ \App\Models\Testimoni::count() }}</div>
+      <div class="text-xs text-gray-600 mt-1">
+        {{ \App\Models\Testimoni::where('status_moderasi', 'menunggu')->count() }} Menunggu Moderasi
+      </div>
+      <a href="{{ route('admin.testimoni.index') }}" class="inline-block mt-4 text-xs font-bold underline hover:text-blue-600">
+        Moderasi Testimoni (PBI-21) &rarr;
+      </a>
+    </div>
+
+    <div class="bg-white border-thick rounded-brutal p-6 shadow-[3px_3px_0px_#111]">
       <div class="text-xs font-bold uppercase text-gray-500 tracking-wider">Status Sistem</div>
       <div class="text-xl font-black text-green-700 mt-3 flex items-center gap-2">
         <span class="w-3 h-3 rounded-full bg-green-500 inline-block animate-pulse"></span>
