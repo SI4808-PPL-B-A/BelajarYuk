@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LogAudit;
+
 use App\Models\JenjangPendidikan;
 use App\Models\Pengajar;
 use App\Models\Pengguna;
@@ -386,5 +388,82 @@ class PenggunaController extends Controller
 
         return redirect()->route('admin.pengguna.index')
             ->with('success', 'Data pengajar berhasil dihapus.');
+    }
+
+    public function simpanProfilPengajarResource(Request $request, array $res, $row = null, bool $sebagian = false)
+    {
+        [$pengguna, $user] = $this->ambilAkunProfilPengajar($row);
+
+        $data = $request->validate(
+            Pengajar::aturanProfil($row, $user, $pengguna, $sebagian)
+        );
+
+        // BA-11: PATCH harus mengandung minimal satu field yang valid.
+        if ($sebagian && empty($data)) {
+            return back()->withErrors([
+                'data' => 'Minimal satu kolom profil pengajar harus diperbarui.',
+            ]);
+        }
+
+        $baru = $row === null;
+
+        $row = DB::transaction(function () use ($data, $row, $user, $pengguna, $res, $sebagian, $baru) {
+            if ($baru) {
+                $row = $this->buatAkunProfilPengajar($data, $res);
+            } else {
+                Pengajar::sinkronkanIdentitasProfil($data, $user, $pengguna);
+            }
+
+            Pengajar::simpanKolomProfil($row, $data, $sebagian);
+            LogAudit::catatResource($row, $baru ? 'buat' : ($sebagian ? 'ubah_sebagian' : 'ubah'));
+
+            return $row;
+        });
+
+        return $this->responsSimpanProfilPengajar($res, $row, $baru, $sebagian);
+    }
+
+    protected function ambilAkunProfilPengajar($row): array
+    {
+        [$pengguna, $user] = Pengajar::akunProfil($row);
+        if ($row) {
+            abort_unless(Pengajar::identitasProfilSinkron($pengguna, $user), 409, 'Akun pengajar tidak sinkron.');
+        }
+
+        return [$pengguna, $user];
+    }
+
+    protected function responsSimpanProfilPengajar(array $res, $row, bool $baru, bool $sebagian)
+    {
+        return redirect()->route(($res['route_prefix'] ?? $res['slug']).'.show', $row->getKey())
+            ->with('sukses', $baru ? 'Pengajar berhasil dibuat.' : ($sebagian
+                ? 'Sebagian data berhasil diperbarui.' : 'Seluruh data berhasil diperbarui.'));
+    }
+
+    protected function buatAkunProfilPengajar(array $data, array $res)
+    {
+        $user = Pengajar::buatAkunProfil($data);
+
+        $pengguna = Pengguna::findOrFail($user->id);
+
+        abort_unless($pengguna->email === $user->email
+            && $pengguna->peran === 'pengajar', 409, 'Akun pengajar tidak sinkron.');
+
+        return ($res['model'])::where('id_pengguna', $user->id)->firstOrFail();
+    }
+
+    public function hapusProfilPengajarResource(array $res, $row)
+    {
+        DB::transaction(function () use ($row) {
+            $pengguna = $row->pengguna;
+
+            LogAudit::catatResource($row, 'hapus');
+            $row->delete();
+            Pengajar::hapusAkunProfil($pengguna);
+        });
+
+        return redirect()
+            ->route(($res['route_prefix'] ?? $res['slug']).'.index')
+            ->with('sukses', 'Pengajar berhasil dihapus.');
     }
 }
