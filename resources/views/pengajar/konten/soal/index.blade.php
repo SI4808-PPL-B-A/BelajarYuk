@@ -1,6 +1,6 @@
 @extends(view()->exists('layouts.app') ? 'layouts.app' : 'pengajar.konten._dasar')
 
-@section('title', 'PBI-09 Bank Soal dan Kunci Jawaban - BelajarYuk')
+@section('title', 'Bank Soal dan Kunci Jawaban - BelajarYuk')
 
 @section('content')
 <style>
@@ -71,10 +71,10 @@
       <div class="pbi-card" style="padding:16px 20px;">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:2px solid #18181b;">
           <div>
-            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">Modul Konten Pembelajaran · Sprint 2 (PBI-09)</span>
-            <h2 class="card-title" style="margin-top:6px;">PBI-09 — Bank Soal dan Kunci Jawaban</h2>
+            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">Konten Pembelajaran · Bank Soal</span>
+            <h2 class="card-title" style="margin-top:6px;">Bank Soal dan Kunci Jawaban</h2>
             <div style="font-size:13px; color:#52525b; margin-top:2px; font-weight:600;">
-              Penanggung Jawab: <b style="color:#18181b;">Muhammad Manhal Syariffudin</b> · Buat Bank Soal lalu klik menu <b>Soal</b> untuk mengisi butir soal Pilihan Ganda atau Esai.
+              Buat Bank Soal lalu klik menu <b>Soal</b> untuk mengisi butir soal Pilihan Ganda atau Esai.
             </div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">

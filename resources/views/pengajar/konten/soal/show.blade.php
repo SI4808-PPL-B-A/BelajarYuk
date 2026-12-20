@@ -1,6 +1,6 @@
 @extends(view()->exists('layouts.app') ? 'layouts.app' : 'pengajar.konten._dasar')
 
-@section('title', 'PBI-09 Soal · ' . $bankSoal->nama . ' - BelajarYuk')
+@section('title', 'Bank Soal · ' . $bankSoal->nama . ' - BelajarYuk')
 
 @section('content')
 <style>
@@ -91,12 +91,13 @@
       <div class="pbi-card" style="padding:16px 20px;">
         <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:2px solid #18181b;">
           <div>
-            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">Modul Konten Pembelajaran · Sprint 2 (PBI-09) · Bank Soal</span>
+            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">Konten Pembelajaran · Bank Soal</span>
             <h1 class="card-title" style="margin-top:6px;">{{ $bankSoal->nama }}</h1>
-            <div style="font-size:13px; color:#52525b; margin-top:2px; font-weight:600;">
-              Penanggung Jawab: <b style="color:#18181b;">Muhammad Manhal Syariffudin</b>
-              @if($bankSoal->deskripsi) · {{ $bankSoal->deskripsi }} @endif
-            </div>
+            @if($bankSoal->deskripsi)
+              <div style="font-size:13px; color:#52525b; margin-top:2px; font-weight:600;">
+                {{ $bankSoal->deskripsi }}
+              </div>
+            @endif
             <div class="meta-pills">
               <span class="badge" style="background:#18181b; color:#fff;">{{ $namaMapel }}</span>
               <span class="badge">Jenjang: {{ $bankSoal->jenjang }}</span>
