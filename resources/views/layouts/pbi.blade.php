@@ -45,9 +45,9 @@
             <a href="#">Materi</a>
             <a href="#">Tugas</a>
             <a href="#">Kuis</a>
-            <a href="{{ route('grades.index') }}" class="{{ request()->routeIs('grades.*') ? 'active' : '' }}">PBI-13 Nilai</a>
-            <a href="{{ route('absensi.index') }}" class="{{ request()->routeIs('absensi.*') ? 'active' : '' }}">PBI-14 Absensi</a>
-            <a href="{{ route('progress-notes.index') }}" class="{{ request()->routeIs('progress-notes.*') ? 'active' : '' }}">PBI-15 Catatan</a>
+            <a href="{{ route('grades.index') }}" class="{{ request()->routeIs('grades.*') ? 'active' : '' }}">Nilai Siswa</a>
+            <a href="{{ route('absensi.index') }}" class="{{ request()->routeIs('absensi.*') ? 'active' : '' }}">Absensi Kelas</a>
+            <a href="{{ route('progress-notes.index') }}" class="{{ request()->routeIs('progress-notes.*') ? 'active' : '' }}">Catatan Perkembangan</a>
         </nav>
     </aside>
     <main>
