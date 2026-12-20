@@ -6,19 +6,20 @@
 @push('gaya')
 <style>
   .nb-card {
-    border: 1px solid #E4E4E7;
+    border: 1px solid var(--garis);
     border-radius: 12px;
     padding: 24px 28px;
-    background: #FFFFFF;
+    background: var(--putih);
+    color: var(--ink);
   }
   .nb-chip {
     display: inline-block;
     padding: 3px 10px;
     font-size: 11px;
     font-weight: 600;
-    background: #F4F4F5;
-    color: #18181B;
-    border: 1px solid #E4E4E7;
+    background: var(--surface-subtle);
+    color: var(--ink);
+    border: 1px solid var(--garis);
     border-radius: 9999px;
     margin-bottom: 8px;
   }
@@ -26,14 +27,14 @@
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
     font-size: 22px;
     font-weight: 700;
-    color: #09090B;
+    color: var(--ink);
     margin-bottom: 4px;
     letter-spacing: -0.02em;
   }
   .nb-btn-black {
-    background: #18181B;
-    color: #FFFFFF;
-    border: 1px solid #18181B;
+    background: var(--primary);
+    color: var(--putih);
+    border: 1px solid var(--primary);
     border-radius: 8px;
     padding: 10px 18px;
     font-size: 14px;
@@ -46,12 +47,12 @@
     transition: background 150ms ease-out;
   }
   .nb-btn-black:hover {
-    background: #27272A;
+    background: var(--primary-hover);
   }
   .nb-btn-white {
-    background: #FFFFFF;
-    color: #09090B;
-    border: 1px solid #E4E4E7;
+    background: var(--putih);
+    color: var(--ink);
+    border: 1px solid var(--garis);
     border-radius: 8px;
     padding: 9px 16px;
     font-size: 13px;
@@ -61,33 +62,118 @@
     align-items: center;
   }
   .nb-btn-white:hover {
-    background: #F4F4F5;
+    background: var(--surface-subtle);
   }
   .opsi-kartu {
     display: flex;
     align-items: flex-start;
     gap: 10px;
     padding: 12px 14px;
-    border: 1px solid #E4E4E7;
+    border: 1px solid var(--garis);
     border-radius: 8px;
-    background: #FAFAFA;
+    background: var(--latar);
+    color: var(--ink);
     cursor: pointer;
     transition: background 150ms ease-out, border-color 150ms ease-out;
   }
   .opsi-kartu:hover {
-    background: #F4F4F5;
-    border-color: #A1A1AA;
+    background: var(--surface-subtle);
+    border-color: var(--garis-kuat);
   }
   .opsi-kartu input[type="radio"] {
     margin-top: 3px;
-    accent-color: #18181B;
+    accent-color: var(--primary);
     width: 16px;
     height: 16px;
     flex-shrink: 0;
   }
+  .nav-soal-btn {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--garis-kuat);
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+    background: var(--putih);
+    color: var(--ink);
+    transition: background 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
+  }
+  .nav-soal-btn.terjawab {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--putih);
+  }
+  html[data-theme="dark"] .nav-soal-btn.terjawab,
+  html[data-theme="dark"] .nb-btn-black {
+    color: #09090B;
+  }
+  .kuis-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--garis-kuat);
+    border-radius: 8px;
+    background: var(--latar);
+    color: var(--ink);
+    font: inherit;
+  }
+  .kuis-badge-tipe {
+    padding: 2px 8px;
+    border: 1px solid var(--garis-kuat);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--surface-subtle);
+    color: var(--ink);
+  }
+  .kuis-badge-bobot {
+    padding: 2px 8px;
+    border: 1px solid var(--garis-kuat);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--putih);
+    color: var(--ink);
+  }
+  .kuis-badge-warn {
+    padding: 2px 8px;
+    border: 1px solid #a16207;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #fef9c3;
+    color: #854d0e;
+  }
+  html[data-theme="dark"] .kuis-badge-warn {
+    background: #422006;
+    color: #fde047;
+    border-color: #a16207;
+  }
   #timerMundurKuis {
     font-family: "JetBrains Mono", ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
+  }
+  .timer-kotak {
+    border: 1px solid var(--garis-kuat);
+    border-radius: 10px;
+    padding: 10px 14px;
+    background: #fef9c3;
+  }
+  html[data-theme="dark"] .timer-kotak {
+    background: #422006;
+    border-color: #a16207;
+  }
+  html[data-theme="dark"] .timer-kotak .timer-label {
+    color: #fde047 !important;
+  }
+  html[data-theme="dark"] .timer-kotak #timerMundurKuis {
+    color: #fef9c3 !important;
+  }
+  html[data-theme="dark"] .timer-kotak .timer-batas {
+    color: #fcd34d !important;
   }
 </style>
 @endpush
@@ -99,7 +185,7 @@
       <div>
         <span class="nb-chip">Pengerjaan Kuis &amp; Ujian</span>
         <h1 class="nb-title">{{ $kuis->judul }}</h1>
-        <p style="font-size:14px; color:#52525b;">
+        <p style="font-size:14px; color:var(--muted);">
           Kelas <b>{{ $kuis->kelas?->nama ?? '-' }}</b> ·
           Total <b>{{ $kuis->soal->count() }} soal</b> ·
           Bobot Total <b>{{ $kuis->totalBobot() }} poin</b>
@@ -107,12 +193,12 @@
       </div>
       <div style="text-align:right;">
         @if($kuis->selesai_pada)
-          <div style="border:2px solid #18181b; border-radius:10px; padding:10px 14px; background:#fef9c3;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#854d0e;">Sisa Waktu</div>
+          <div class="timer-kotak">
+            <div class="timer-label" style="font-size:11px; font-weight:800; text-transform:uppercase; color:#854d0e;">Sisa Waktu</div>
             <div id="timerMundurKuis" data-deadline="{{ $kuis->selesai_pada->toIso8601String() }}" style="font-size:18px; font-weight:900; color:#18181b;">
               Menghitung...
             </div>
-            <div style="font-size:11px; color:#52525b;">Batas: {{ $kuis->selesai_pada->translatedFormat('d M Y H.i') }}</div>
+            <div class="timer-batas" style="font-size:11px; color:#52525b;">Batas: {{ $kuis->selesai_pada->translatedFormat('d M Y H.i') }}</div>
           </div>
         @endif
       </div>
@@ -123,14 +209,13 @@
   <div class="nb-card" style="padding:16px 22px;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
       <strong style="font-size:14px;">Navigasi Nomor Soal</strong>
-      <span id="progresTerjawab" style="padding:3px 10px; border:1.5px solid #18181b; border-radius:6px; font-size:12px; font-weight:800; background:#f4f4f5;">
+      <span id="progresTerjawab" class="kuis-badge-tipe" style="padding:3px 10px; font-size:12px;">
         0 / {{ $kuis->soal->count() }} terjawab
       </span>
     </div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
       @foreach($kuis->soal as $idx => $sNav)
-        <a href="#soal-{{ $idx + 1 }}" data-nav-soal="{{ $sNav->id_soal }}"
-          style="width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border:1.5px solid #18181b; border-radius:6px; font-weight:800; font-size:13px; text-decoration:none; background:#fff; color:#18181b;">
+        <a href="#soal-{{ $idx + 1 }}" data-nav-soal="{{ $sNav->id_soal }}" class="nav-soal-btn">
           {{ $idx + 1 }}
         </a>
       @endforeach
@@ -149,21 +234,21 @@
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
           <span style="font-weight:900; font-size:15px;">Soal #{{ $idx + 1 }}</span>
           <div style="display:flex; gap:6px; align-items:center;">
-            <span style="padding:2px 8px; border:1.5px solid #18181b; border-radius:6px; font-size:11px; font-weight:800; background:#f4f4f5;">
+            <span class="kuis-badge-tipe">
               {{ \App\Support\EvaluasiHelper::labelTipeSoal($soal->tipe) }}
             </span>
-            <span style="padding:2px 8px; border:1.5px solid #18181b; border-radius:6px; font-size:11px; font-weight:800; background:#fff;">
+            <span class="kuis-badge-bobot">
               Bobot {{ $soal->pivot->bobot }} poin
             </span>
             @if($soal->tipe === 'uraian')
-              <span style="padding:2px 8px; border:1.5px solid #854d0e; border-radius:6px; font-size:11px; font-weight:800; background:#fef9c3; color:#854d0e;">
+              <span class="kuis-badge-warn">
                 Dinilai manual oleh pengajar
               </span>
             @endif
           </div>
         </div>
 
-        <div style="font-size:15px; font-weight:700; color:#18181b; white-space:pre-line; margin-bottom:14px;">{{ $ekstrak['teks'] }}</div>
+        <div style="font-size:15px; font-weight:700; color:var(--ink); white-space:pre-line; margin-bottom:14px;">{{ $ekstrak['teks'] }}</div>
 
         @if($soal->tipe === 'pilihan_ganda')
           <div class="space-y-2">
@@ -193,16 +278,16 @@
             </label>
           </div>
         @elseif($soal->tipe === 'isian')
-          <input type="text" name="jawaban[{{ $soal->id_soal }}]" placeholder="Ketik jawaban singkat Anda di sini..." style="width:100%; padding:10px 12px; border:1.5px solid #18181b; border-radius:8px; font:inherit;">
+          <input type="text" name="jawaban[{{ $soal->id_soal }}]" class="kuis-input" placeholder="Ketik jawaban singkat Anda di sini...">
         @else
-          <textarea name="jawaban[{{ $soal->id_soal }}]" rows="4" placeholder="Tulis jawaban uraian lengkap Anda di sini..." style="width:100%; padding:10px 12px; border:1.5px solid #18181b; border-radius:8px; font:inherit;"></textarea>
+          <textarea name="jawaban[{{ $soal->id_soal }}]" rows="4" class="kuis-input" placeholder="Tulis jawaban uraian lengkap Anda di sini..."></textarea>
         @endif
       </div>
     @endforeach
 
     <div class="nb-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
       <a href="{{ route('kuis.index') }}" class="nb-btn-white">← Kembali ke Daftar Kuis</a>
-      <button type="submit" id="btnSubmitKuis" class="nb-btn-black" onclick="return konfirmasiKirimKuis()">
+      <button type="submit" id="btnSubmitKuis" class="nb-btn-black">
         Kirim Jawaban Kuis
       </button>
     </div>
@@ -210,17 +295,28 @@
 </div>
 
 <script>
-  function konfirmasiKirimKuis() {
-    if (!confirm('Kirim semua jawaban kuis sekarang? Jawaban tidak dapat diubah setelah dikirim.')) {
-      return false;
-    }
+  (function () {
+    const form = document.getElementById('formKerjakanKuis');
     const btn = document.getElementById('btnSubmitKuis');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Mengirim...';
-    }
-    return true;
-  }
+    if (!form) return;
+    let sedangMengirim = false;
+
+    form.addEventListener('submit', function (e) {
+      if (sedangMengirim) {
+        e.preventDefault();
+        return;
+      }
+      if (!confirm('Kirim semua jawaban kuis sekarang? Jawaban tidak dapat diubah setelah dikirim.')) {
+        e.preventDefault();
+        return;
+      }
+      sedangMengirim = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Mengirim...';
+      }
+    });
+  })();
 
   (function () {
     const el = document.getElementById('timerMundurKuis');
@@ -260,8 +356,7 @@
         });
         const nav = document.querySelector(`[data-nav-soal="${idSoal}"]`);
         if (nav) {
-          nav.style.background = terisi ? '#18181b' : '#fff';
-          nav.style.color = terisi ? '#fff' : '#18181b';
+          nav.classList.toggle('terjawab', terisi);
         }
         if (terisi) terjawab++;
       });
