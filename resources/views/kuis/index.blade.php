@@ -33,6 +33,39 @@
           </div>
         </div>
 
+        {{-- Kartu Ringkasan KPI PBI-12 --}}
+        @if(isset($ringkasan))
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <div style="border:2px solid #18181b; border-radius:10px; padding:10px 12px; background:#fff;">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Kuis</div>
+              <div style="font-size:22px; font-weight:900;">{{ $ringkasan['total'] ?? 0 }}</div>
+            </div>
+            <div style="border:2px solid #166534; border-radius:10px; padding:10px 12px; background:#dcfce7;">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Kuis Aktif</div>
+              <div style="font-size:22px; font-weight:900; color:#166534;">{{ $ringkasan['aktif'] ?? 0 }}</div>
+            </div>
+            @if($isPengajar)
+              <div style="border:2px solid #854d0e; border-radius:10px; padding:10px 12px; background:#fef9c3;">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#854d0e;">Draf</div>
+                <div style="font-size:22px; font-weight:900; color:#854d0e;">{{ $ringkasan['draf'] ?? 0 }}</div>
+              </div>
+              <div style="border:2px solid #075985; border-radius:10px; padding:10px 12px; background:#e0f2fe;">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#075985;">Total Peserta</div>
+                <div style="font-size:22px; font-weight:900; color:#075985;">{{ $ringkasan['total_peserta'] ?? 0 }}</div>
+              </div>
+            @else
+              <div style="border:2px solid #075985; border-radius:10px; padding:10px 12px; background:#e0f2fe;">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#075985;">Sudah Dikerjakan</div>
+                <div style="font-size:22px; font-weight:900; color:#075985;">{{ $ringkasan['sudah_dikerjakan'] ?? 0 }}</div>
+              </div>
+              <div style="border:2px solid #71717a; border-radius:10px; padding:10px 12px; background:#f4f4f5;">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#52525b;">Belum Dikerjakan</div>
+                <div style="font-size:22px; font-weight:900; color:#52525b;">{{ $ringkasan['belum_dikerjakan'] ?? 0 }}</div>
+              </div>
+            @endif
+          </div>
+        @endif
+
         {{-- Filter Kuis --}}
         <form method="GET" action="{{ route('kuis.index') }}" class="nb-filter-box">
           <input type="search" name="q" value="{{ $q ?? '' }}" placeholder="Cari judul kuis atau nama kelas (mis. 8A, 10A)…" class="nb-input" style="flex:1; min-width:200px;">

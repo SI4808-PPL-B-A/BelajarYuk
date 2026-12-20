@@ -47,12 +47,16 @@ class KuisController extends Controller
             ->groupBy('id_kuis')
             ->pluck('total_peserta', 'id_kuis');
 
+        $daftarKuis = $query->get();
+        $statusSaya = $siswaAktif ? $this->statusPengerjaanSiswa($siswaAktif) : collect();
+
         return view('kuis.index', [
             'peran'                => $peran,
-            'daftarKuis'           => $query->get(),
+            'daftarKuis'           => $daftarKuis,
             'daftarKelas'          => Kelas::with('mataPelajaran')->orderBy('nama')->get(),
             'pesertaPerKuis'       => $pesertaPerKuis,
-            'statusPengerjaanSaya' => $siswaAktif ? $this->statusPengerjaanSiswa($siswaAktif) : collect(),
+            'statusPengerjaanSaya' => $statusSaya,
+            'ringkasan'            => $this->ringkasanKuis($daftarKuis, $peran, $pesertaPerKuis, $statusSaya),
             'q'                    => $q,
             'filterKelas'          => $filterKelas,
             'filterStatus'         => $filterStatus,
@@ -228,5 +232,32 @@ class KuisController extends Controller
                 'totalSkor' => (float) $rows->sum(fn ($r) => (float) ($r->skor ?? 0)),
                 'menunggu'  => $rows->contains(fn ($r) => $r->skor === null),
             ]);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function ringkasanKuis(Collection $daftarKuis, string $peran, Collection $pesertaPerKuis, Collection $statusSaya): array
+    {
+        if ($peran === 'siswa') {
+            $sudah = $daftarKuis->filter(fn (Kuis $k) => $statusSaya->has($k->id_kuis))->count();
+
+            return [
+                'total'            => $daftarKuis->count(),
+                'aktif'            => $daftarKuis->where('status', 'aktif')->count(),
+                'sudah_dikerjakan' => $sudah,
+                'belum_dikerjakan' => max(0, $daftarKuis->count() - $sudah),
+            ];
+        }
+
+        $kuisIds = $daftarKuis->pluck('id_kuis');
+
+        return [
+            'total'         => $daftarKuis->count(),
+            'aktif'         => $daftarKuis->where('status', 'aktif')->count(),
+            'draf'          => $daftarKuis->where('status', 'draf')->count(),
+            'selesai'       => $daftarKuis->where('status', 'selesai')->count(),
+            'total_peserta' => (int) $pesertaPerKuis->only($kuisIds->all())->sum(),
+        ];
     }
 }
