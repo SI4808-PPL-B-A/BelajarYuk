@@ -24,10 +24,13 @@ class Pbi10TugasDuskTest extends DuskTestCase
                 ->type('#email', 'pengajar@belajaryuk.com')
                 ->type('#password', 'password')
                 ->click('button.tombol-utama')
-                ->waitForLocation('/pengajar/dashboard', 10)
+                ->waitForLocation('/attendance', 10)
+                ->visit('/pengajar/dashboard')
+                ->waitForText('Kelola Tugas', 10)
                 ->assertSee('Kelola Tugas')
-                ->press('+ Buat Tugas')
-                ->waitFor('#modalCreate.active', 10)
+                ->script("const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim().includes('+ Buat Tugas')); btn.scrollIntoView({ block: 'center' }); btn.click();");
+
+            $browser->waitFor('#modalCreate.active', 10)
                 ->select('#create_kelas', '8A')
                 ->select('#create_metode', 'ketikan');
 

@@ -21,7 +21,7 @@ class Pbi12KuisDuskTest extends DuskTestCase
                 ->type('#email', 'pengajar@belajaryuk.com')
                 ->type('#password', 'password')
                 ->click('button.tombol-utama')
-                ->waitForLocation('/pengajar/dashboard', 10)
+                ->waitForLocation('/attendance', 10)
                 ->visit('/kuis')
                 ->waitForText('Kuis dan Ujian', 10)
                 ->assertSee('Total Kuis')
