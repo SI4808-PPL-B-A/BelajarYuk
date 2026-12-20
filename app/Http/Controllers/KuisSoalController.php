@@ -23,16 +23,21 @@ class KuisSoalController extends Controller
     ) {
     }
 
-    public function index(Kuis $kuis)
+    public function index(Request $request, Kuis $kuis)
     {
         $this->guard->pastikanPemilikKuisAtauAdmin($kuis, auth()->user());
 
         $kuis->load(['kelas.mataPelajaran', 'soal.kunci', 'soal.mataPelajaran', 'soal.topik']);
 
+        $cariSoal = trim((string) $request->query('cari_soal', ''));
+        $tipeSoal = trim((string) $request->query('tipe_soal', ''));
         $idTerlampir = $kuis->soal->pluck('id_soal')->all();
+
         $bankSoalTersedia = Soal::with(['mataPelajaran', 'topik', 'kunci'])
             ->where('status', 'aktif')
             ->when(! empty($idTerlampir), fn ($q) => $q->whereNotIn('id_soal', $idTerlampir))
+            ->when(in_array($tipeSoal, ['pilihan_ganda', 'benar_salah', 'isian', 'uraian'], true), fn ($q) => $q->where('tipe', $tipeSoal))
+            ->when($cariSoal !== '', fn ($q) => $q->where('pernyataan', 'like', "%{$cariSoal}%"))
             ->orderByDesc('id_soal')
             ->get();
 
@@ -46,6 +51,8 @@ class KuisSoalController extends Controller
             'namaBankMap'      => $namaBankMap,
             'daftarMapel'      => MataPelajaran::orderBy('nama')->get(),
             'daftarTopik'      => Topik::with('bab')->orderBy('judul')->get(),
+            'cariSoal'         => $cariSoal,
+            'tipeSoal'         => $tipeSoal,
         ]);
     }
 

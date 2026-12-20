@@ -18,6 +18,9 @@
             </p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            @if($kuis->soal->isNotEmpty())
+              <a href="{{ route('kuis.kerjakan', $kuis->id_kuis) }}" class="nb-btn-black">Pratinjau Kuis</a>
+            @endif
             <a href="{{ route('kuis.index') }}" class="nb-btn-white">← Daftar Kuis</a>
             <a href="{{ route('kuis.hasil', $kuis->id_kuis) }}" class="nb-btn-white">Lihat Hasil Siswa</a>
           </div>
@@ -95,6 +98,21 @@
       <div class="nb-card">
         <h2 class="nb-title" style="font-size:18px;">Pilih dari Bank Soal</h2>
         <p class="nb-subtitle" style="margin-bottom:14px;">Lampirkan soal aktif yang sudah tersedia pada Bank Soal beserta bobot nilainya.</p>
+
+        <form method="GET" action="{{ route('kuis.soal.index', $kuis->id_kuis) }}" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; padding:10px; border:1.5px solid #18181b; border-radius:8px; background:#fafafa;">
+          <input type="search" name="cari_soal" value="{{ $cariSoal ?? '' }}" placeholder="Cari pernyataan soal di bank soal…" style="flex:1; min-width:190px; padding:6px 10px; font-size:13px; border:1.5px solid #18181b; border-radius:6px; background:#fff;">
+          <select name="tipe_soal" style="padding:6px 10px; font-size:13px; font-weight:700; border:1.5px solid #18181b; border-radius:6px; background:#fff;">
+            <option value="">Semua Tipe</option>
+            <option value="pilihan_ganda" {{ ($tipeSoal ?? '') === 'pilihan_ganda' ? 'selected' : '' }}>Pilihan Ganda</option>
+            <option value="benar_salah" {{ ($tipeSoal ?? '') === 'benar_salah' ? 'selected' : '' }}>Benar / Salah</option>
+            <option value="isian" {{ ($tipeSoal ?? '') === 'isian' ? 'selected' : '' }}>Isian Singkat</option>
+            <option value="uraian" {{ ($tipeSoal ?? '') === 'uraian' ? 'selected' : '' }}>Uraian</option>
+          </select>
+          <button type="submit" class="nb-btn-black" style="padding:6px 14px; font-size:13px;">Filter</button>
+          @if(($cariSoal ?? '') !== '' || ($tipeSoal ?? '') !== '')
+            <a href="{{ route('kuis.soal.index', $kuis->id_kuis) }}" class="nb-btn-white" style="padding:6px 12px; font-size:13px;">Reset</a>
+          @endif
+        </form>
 
         @if($bankSoalTersedia->isEmpty())
           <div style="padding:14px; border:1.5px dashed #18181b; border-radius:8px; background:#fafafa; font-size:13px; color:#52525b;">
