@@ -9,7 +9,7 @@
       <div class="nb-card">
         <div class="nb-header">
           <div>
-            <span class="nb-chip">PBI-11 Rekap per Tugas · PIC: Bayu Samudera</span>
+            <span class="nb-chip">Rekap Pengumpulan per Tugas</span>
             <h1 class="nb-title">{{ $tugas->judul }}</h1>
             <p class="nb-subtitle">
               Kelas <b>{{ $tugas->kelas }}</b> · Metode: <b>{{ \App\Support\EvaluasiHelper::labelMetode($tugas->metode_pengumpulan) }}</b> · Tenggat: <b>{{ $tugas->batas_waktu ? $tugas->batas_waktu->translatedFormat('d M Y H.i') : '-' }}</b>

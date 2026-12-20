@@ -394,9 +394,9 @@
       <div class="pbi-card">
         <div class="card-header">
           <div>
-            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Modul Penugasan dan Evaluasi · Sprint 1 (PBI-10) · PIC: Bayu Samudera</span>
-            <h2 class="card-title">PBI-10 Kelola Tugas</h2>
-            <p class="card-subtitle">Penanggung Jawab: <b>Bayu Samudera</b> · Buat tugas baru, edit informasi, perpanjang batas waktu, duplikat ke kelas lain, atau tutup tugas (Kelas 7A–12D).</p>
+            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Penugasan dan Evaluasi</span>
+            <h2 class="card-title">Kelola Tugas</h2>
+            <p class="card-subtitle">Buat tugas baru, edit informasi, perpanjang batas waktu, duplikat ke kelas lain, atau tutup tugas (Kelas 7A–12D).</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             @if(Route::has('tugas.ekspor'))

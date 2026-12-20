@@ -273,9 +273,9 @@
       <div class="pbi-card">
         <div class="card-header">
           <div>
-            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Modul Penugasan dan Evaluasi · Sprint 1 (PBI-10) · PIC: Bayu Samudera</span>
-            <h2 class="card-title">PBI-10 Tugas Siswa</h2>
-            <p class="card-subtitle">Penanggung Jawab: <b>Bayu Samudera</b> · Daftar tugas yang harus kamu kerjakan pada Kelas 7A–12D ({{ $daftarTugas->where('status', 'aktif')->count() }} tugas aktif).</p>
+            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Penugasan dan Evaluasi</span>
+            <h2 class="card-title">Tugas Siswa</h2>
+            <p class="card-subtitle">Daftar tugas yang harus kamu kerjakan pada Kelas 7A–12D ({{ $daftarTugas->where('status', 'aktif')->count() }} tugas aktif).</p>
           </div>
         </div>
 

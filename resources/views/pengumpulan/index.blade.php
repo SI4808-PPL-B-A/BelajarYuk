@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'PBI-11 Pengumpulan Jawaban · BelajarYuk')
+@section('title', 'Pengumpulan Jawaban · BelajarYuk')
 
 @section('content')
 @php
@@ -13,13 +13,13 @@
       <div class="nb-card">
         <div class="nb-header">
           <div>
-            <span class="nb-chip">Modul Penugasan dan Evaluasi · Sprint 2 (PBI-11) · PIC: Bayu Samudera</span>
-            <h1 class="nb-title">PBI-11 Pengumpulan Jawaban</h1>
+            <span class="nb-chip">Penugasan dan Evaluasi</span>
+            <h1 class="nb-title">Pengumpulan Jawaban</h1>
             <p class="nb-subtitle">
               @if($isSiswa)
-                Penanggung Jawab: <b>Bayu Samudera</b> · Kumpulkan jawaban tugas (berkas, tautan, atau ketikan), simpan draf, kirim revisi versi terbaru, atau tarik draf pengumpulan.
+                Kumpulkan jawaban tugas (berkas, tautan, atau ketikan), simpan draf, kirim revisi versi terbaru, atau tarik draf pengumpulan.
               @else
-                Penanggung Jawab: <b>Bayu Samudera</b> · Pantau seluruh pengumpulan jawaban siswa lintas kelas 7A–12D beserta status ketepatan waktu dan riwayat revisi.
+                Pantau seluruh pengumpulan jawaban siswa lintas kelas 7A–12D beserta status ketepatan waktu dan riwayat revisi.
               @endif
             </p>
           </div>
