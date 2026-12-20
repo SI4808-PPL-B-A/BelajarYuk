@@ -8,6 +8,8 @@ use Illuminate\Http\JsonResponse;
 
 class KelasController extends Controller
 {
+    private const RELATIONS = ['mataPelajaran.jenjang', 'pengajar'];
+
     /**
      * Tampilkan daftar seluruh kelas beserta mata pelajaran dan pengajarnya.
      *
@@ -15,7 +17,7 @@ class KelasController extends Controller
      */
     public function index(): JsonResponse
     {
-        $kelas = Kelas::with(['mataPelajaran.jenjang', 'pengajar'])->orderBy('nama')->get();
+        $kelas = Kelas::with(self::RELATIONS)->orderBy('nama')->get();
 
         return response()->json($kelas);
     }
@@ -27,17 +29,8 @@ class KelasController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'nama'         => ['required', 'string', 'max:255'],
-            'id_mapel'     => ['required', 'integer', 'exists:mata_pelajaran,id_mapel'],
-            'id_pengajar'  => ['required', 'integer', 'exists:users,id'],
-            'tahun_ajaran' => ['required', 'string', 'max:20'],
-            'kuota'        => ['nullable', 'integer', 'min:1'],
-            'status_aktif' => ['boolean'],
-        ]);
-
-        $kelas = Kelas::create($validated);
-        $kelas->load(['mataPelajaran.jenjang', 'pengajar']);
+        $kelas = Kelas::create($this->validateKelas($request));
+        $kelas->load(self::RELATIONS);
 
         return response()->json($kelas, 201);
     }
@@ -49,7 +42,7 @@ class KelasController extends Controller
      */
     public function show(int $id): JsonResponse
     {
-        $kelas = Kelas::with(['mataPelajaran.jenjang', 'pengajar'])->findOrFail($id);
+        $kelas = Kelas::with(self::RELATIONS)->findOrFail($id);
 
         return response()->json($kelas);
     }
@@ -62,18 +55,8 @@ class KelasController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         $kelas = Kelas::findOrFail($id);
-
-        $validated = $request->validate([
-            'nama'         => ['required', 'string', 'max:255'],
-            'id_mapel'     => ['required', 'integer', 'exists:mata_pelajaran,id_mapel'],
-            'id_pengajar'  => ['required', 'integer', 'exists:users,id'],
-            'tahun_ajaran' => ['required', 'string', 'max:20'],
-            'kuota'        => ['nullable', 'integer', 'min:1'],
-            'status_aktif' => ['boolean'],
-        ]);
-
-        $kelas->update($validated);
-        $kelas->load(['mataPelajaran.jenjang', 'pengajar']);
+        $kelas->update($this->validateKelas($request));
+        $kelas->load(self::RELATIONS);
 
         return response()->json($kelas);
     }
@@ -117,6 +100,21 @@ class KelasController extends Controller
         $kelas->delete();
 
         return response()->json(['message' => 'Kelas berhasil dihapus.']);
+    }
+
+    /**
+     * Validasi payload input untuk penyimpanan dan pembaruan kelas.
+     */
+    private function validateKelas(Request $request): array
+    {
+        return $request->validate([
+            'nama'         => ['required', 'string', 'max:255'],
+            'id_mapel'     => ['required', 'integer', 'exists:mata_pelajaran,id_mapel'],
+            'id_pengajar'  => ['required', 'integer', 'exists:users,id'],
+            'tahun_ajaran' => ['required', 'string', 'max:20'],
+            'kuota'        => ['nullable', 'integer', 'min:1'],
+            'status_aktif' => ['boolean'],
+        ]);
     }
 }
 

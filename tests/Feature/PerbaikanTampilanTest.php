@@ -100,6 +100,7 @@ class PerbaikanTampilanTest extends TestCase
         ] as $teksAktif) {
             $this->assertStringContainsString($teksAktif, $html);
         }
+        $this->assertStringContainsString('PBI-13 s/d PBI-15', $html);
     }
 
     public function test_menu_penilaian_menampilkan_tautan_pbi_13_sampai_15_untuk_pengajar(): void
