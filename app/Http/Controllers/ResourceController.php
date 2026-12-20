@@ -3,14 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kelas;
-use App\Models\User;
-use App\Services\ResourceAuthorizationService;
-use App\Services\ResourceSideEffectService;
 use App\Models\LogAudit;
 use App\Models\Notifikasi;
 use App\Models\Pengajar;
 use App\Models\Pengguna;
 use App\Models\PengumpulanTugas;
+use App\Models\SesiAbsensi;
+use App\Models\User;
+use App\Services\ResourceAuthorizationService;
+use App\Services\ResourceSideEffectService;
 use App\Support\Tampilan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -280,7 +281,7 @@ class ResourceController extends Controller
             $berkas = $request->file($namaKolom);
             $arah = 'uploads/' . $res['slug'];
             $nama = Str::slug(pathinfo($berkas->getClientOriginalName(), PATHINFO_FILENAME))
-                .'-'.Str::random(8).'.'.strtolower($berkas->getClientOriginalExtension());
+                . '-' . Str::random(8) . '.' . strtolower($berkas->getClientOriginalExtension());
 
             $berkas->move(public_path($arah), $nama);
             $pathBerkas[$namaKolom] = $arah . '/' . $nama;
@@ -323,39 +324,29 @@ class ResourceController extends Controller
         }
 
         return view('resource.index', compact('res', 'rows', 'cari') + $dataPresensi)
-            ->with('canManage', Pengguna::bolehKelolaResource($res, auth()->user()))->with('canModerate', Pengguna::bolehModerasiResource($res, auth()->user()));
+            ->with('canManage', Pengguna::bolehKelolaResource($res, auth()->user()))
+            ->with('canModerate', Pengguna::bolehModerasiResource($res, auth()->user()));
     }
 
-    /** Filter, pilihan kelas dan rekap presensi menggunakan query yang sudah dibatasi hak akses. */
+    /** Filter, pilihan kelas, sesi, dan rekap presensi menggunakan query yang sudah dibatasi hak akses. */
     protected function dataPresensi(Request $request, array $res, $query): array
     {
         $filters = [];
         $classOptions = collect();
+        $sessionOptions = collect();
         $rekapPresensi = null;
 
         if (($res['slug'] ?? '') !== 'absensi') {
-            return compact('filters', 'classOptions', 'rekapPresensi');
+            return compact('filters', 'classOptions', 'sessionOptions', 'rekapPresensi');
         }
 
         $filters = $request->validate([
             'id_kelas' => ['nullable', 'integer', Rule::exists('kelas', 'id_kelas')],
+            'id_sesi' => ['nullable', 'integer', Rule::exists('sesi_absensi', 'id_sesi')],
             'tanggal_dari' => ['nullable', 'date_format:Y-m-d'],
             'tanggal_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tanggal_dari'],
             'status' => ['nullable', Rule::in(['hadir', 'izin', 'sakit', 'alpa'])],
         ]);
-
-        if (! empty($filters['id_kelas'])) {
-            $query->where('id_kelas', $filters['id_kelas']);
-        }
-        if (! empty($filters['tanggal_dari'])) {
-            $query->where('tanggal_pertemuan', '>=', $filters['tanggal_dari']);
-        }
-        if (! empty($filters['tanggal_sampai'])) {
-            $query->where('tanggal_pertemuan', '<=', $filters['tanggal_sampai']);
-        }
-        if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
-        }
 
         $user = auth()->user();
         $kelasQuery = Kelas::query();
@@ -367,7 +358,36 @@ class ResourceController extends Controller
                 $user->siswa?->id_siswa ?? 0
             ));
         }
-        $classOptions = $kelasQuery->orderBy('nama')->get(['id_kelas', 'nama']);
+
+        $classOptions = (clone $kelasQuery)->orderBy('nama')->get(['id_kelas', 'nama']);
+
+        $sessionOptionsQuery = SesiAbsensi::query()
+            ->whereIn('id_kelas', (clone $kelasQuery)->select('id_kelas'));
+        if (! empty($filters['id_kelas'])) {
+            $sessionOptionsQuery->where('id_kelas', $filters['id_kelas']);
+        }
+        $sessionOptions = $sessionOptionsQuery
+            ->orderByDesc('tanggal_pertemuan')
+            ->orderBy('jam_mulai')
+            ->orderBy('nama')
+            ->get();
+
+        if (! empty($filters['id_kelas'])) {
+            $query->where('id_kelas', $filters['id_kelas']);
+        }
+        if (! empty($filters['id_sesi'])) {
+            abort_if(! $sessionOptions->contains('id_sesi', (int) $filters['id_sesi']), 404);
+            $query->where('id_sesi', $filters['id_sesi']);
+        }
+        if (! empty($filters['tanggal_dari'])) {
+            $query->where('tanggal_pertemuan', '>=', $filters['tanggal_dari']);
+        }
+        if (! empty($filters['tanggal_sampai'])) {
+            $query->where('tanggal_pertemuan', '<=', $filters['tanggal_sampai']);
+        }
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
 
         $rekapPresensi = (clone $query)
             ->selectRaw('COUNT(*) as total')
@@ -380,7 +400,7 @@ class ResourceController extends Controller
             ? round(((int) $rekapPresensi->hadir / (int) $rekapPresensi->total) * 100, 1)
             : 0;
 
-        return compact('filters', 'classOptions', 'rekapPresensi');
+        return compact('filters', 'classOptions', 'sessionOptions', 'rekapPresensi');
     }
 
     // ─── GET /{modul}/baru  &  POST /{modul} ───────────────────────────────
@@ -420,7 +440,11 @@ class ResourceController extends Controller
             return app(PenggunaController::class)->simpanProfilPengajarResource($request, $res);
         }
 
-        $data = $request->validate(Tampilan::aturanFormResource($res, null, fn ($field) => Pengguna::bolehUbahMedanResource($field, auth()->user())), [], Tampilan::labelFormResource($res));
+        $data = $request->validate(
+            Tampilan::aturanFormResource($res, null, fn ($field) => Pengguna::bolehUbahMedanResource($field, auth()->user())),
+            [],
+            Tampilan::labelFormResource($res)
+        );
         [$tidakSesuai, $data] = $this->siapkanPenyimpanan($res, $request, $data);
         if ($tidakSesuai) {
             return back()->withInput()->withErrors([$tidakSesuai['kolom'] => $tidakSesuai['pesan']]);
@@ -429,11 +453,12 @@ class ResourceController extends Controller
         $row = ($res['slug'] ?? '') === 'absensi'
             ? $this->buatAbsensi($res, $data)
             : ($res['model'])::create($data);
+
         LogAudit::catatResource($row, 'buat');
         Notifikasi::kirimResourceTerbit($res, $row);
 
-        return redirect()->route(($res['route_prefix'] ?? $res['slug']).'.show', $row->getKey())
-            ->with('sukses', $res['satu'].' berhasil dibuat.');
+        return redirect()->route(($res['route_prefix'] ?? $res['slug']) . '.show', $row->getKey())
+            ->with('sukses', $res['satu'] . ' berhasil dibuat.');
     }
 
     /** Persiapan simpan bersama untuk pembuatan dan pembaruan data. */
@@ -567,6 +592,7 @@ class ResourceController extends Controller
         if ($tidakSesuai) {
             return back()->withInput()->withErrors([$tidakSesuai['kolom'] => $tidakSesuai['pesan']]);
         }
+
         if (($res['slug'] ?? '') === 'absensi') {
             $row = $this->ubahAbsensi($res, $row, $data);
         } else {
@@ -575,23 +601,98 @@ class ResourceController extends Controller
 
         LogAudit::catatResource($row, $sebagian ? 'ubah_sebagian' : 'ubah');
 
-        return redirect()->route(($res['route_prefix'] ?? $res['slug']).'.show', $id)->with('sukses', $sebagian
+        return redirect()->route(($res['route_prefix'] ?? $res['slug']) . '.show', $id)->with('sukses', $sebagian
             ? 'Sebagian data berhasil diperbarui.'
             : 'Seluruh data berhasil diperbarui.');
     }
 
-    /** Simpan presensi dengan validasi dan penguncian kelas seperti pada main. */
+    /** Simpan presensi dengan validasi dan penguncian kelas serta sesi. */
     protected function buatAbsensi(array $res, array $data)
     {
         return DB::transaction(function () use ($res, $data) {
             Kelas::query()->whereKey($data['id_kelas'])->lockForUpdate()->firstOrFail();
+            SesiAbsensi::query()
+                ->where('id_kelas', $data['id_kelas'])
+                ->whereDate('tanggal_pertemuan', $data['tanggal_pertemuan'])
+                ->whereKey($data['id_sesi'])
+                ->lockForUpdate()
+                ->firstOrFail();
             $this->validateAbsensi($data);
 
             return ($res['model'])::create($data);
         });
     }
 
-    /** Pembaruan presensi mengunci baris yang diakses dan kedua kelas secara berurutan. */
+    /**
+     * Daftar pilihan satu kolom sumber. Kolom label_col menentukan teks yang tampil
+     * (nama, bukan nomor induk), saring membatasi baris sumber, dan penyaring
+     * membatasi baris sesuai peran yang sedang bertugas.
+     */
+    protected function opsiSumber(array $f): array
+    {
+        $m = $f['source'];
+        $pk = (new $m)->getKeyName();
+        $label = $f['label_col'] ?? null;
+
+        $query = $m::query();
+        foreach ($f['saring'] ?? [] as $kolom => $nilai) {
+            $query->where($kolom, $nilai);
+        }
+        $user = auth()->user();
+        if (($f['penyaring'] ?? null) === 'kelas_pengajar' && $user->isPengajar()) {
+            $query->where('id_pengajar', $user->pengajar?->id_pengajar ?? 0);
+        }
+        if (($f['penyaring'] ?? null) === 'siswa_kelas_pengajar' && $user->isPengajar()) {
+            $kelasPengajar = DB::table('kelas')
+                ->where('id_pengajar', $user->pengajar?->id_pengajar ?? 0)
+                ->pluck('id_kelas')
+                ->all();
+            $siswaKelasPengajar = DB::table('anggota_kelas')
+                ->whereIn('id_kelas', $kelasPengajar ?: [0])
+                ->distinct()
+                ->pluck('id_siswa')
+                ->all();
+            $query->whereIn('id_siswa', $siswaKelasPengajar ?: [0]);
+        }
+        if (($f['penyaring'] ?? null) === 'sesi_kelas_pengajar' && $user->isPengajar()) {
+            $kelasPengajar = DB::table('kelas')
+                ->where('id_pengajar', $user->pengajar?->id_pengajar ?? 0)
+                ->pluck('id_kelas')
+                ->all();
+            $query->whereIn('id_kelas', $kelasPengajar ?: [0]);
+        }
+        if (($f['penyaring'] ?? null) === 'tugas_saya') {
+            $query = $this->tugasMilikSiswa($query);
+        }
+        if (($f['penyaring'] ?? null) === 'slot_terbuka') {
+            $query = $this->slotTerbuka($query);
+        }
+
+        $tambahan = $f['label_tambahan'] ?? null;
+        $dengan = array_filter([$label, $tambahan], fn ($c) => $c && str_contains($c, '.'));
+        $dengan = array_values(array_unique(array_map(fn ($c) => explode('.', $c)[0], $dengan)));
+        if ($dengan) {
+            $query->with($dengan);
+        }
+
+        $baris = $query->limit(300)->get();
+        $petakan = function ($o) use ($label, $tambahan, $pk) {
+            $teks = $this->label($o, $label);
+            if ($tambahan && ($lain = data_get($o, $tambahan))) {
+                $teks .= ' — ' . (is_object($lain) ? $this->label($lain) : $lain);
+            }
+
+            return [$o->{$pk} => Str::limit($teks, 90)];
+        };
+
+        if (Schema::hasColumn($baris->first()?->getTable() ?? '', 'urutan')) {
+            return $baris->sortBy(fn ($o) => (int) $o->urutan)->mapWithKeys($petakan)->all();
+        }
+
+        return $baris->mapWithKeys($petakan)->sortBy(fn ($v) => Str::lower($v))->all();
+    }
+
+    /** Pembaruan presensi mengunci baris yang diakses dan kelas/sesi secara berurutan. */
     protected function ubahAbsensi(array $res, $row, array $data)
     {
         return DB::transaction(function () use ($res, $row, $data) {
@@ -606,6 +707,12 @@ class ResourceController extends Controller
                 ->orderBy('id_kelas')
                 ->lockForUpdate()
                 ->get();
+            SesiAbsensi::query()
+                ->where('id_kelas', $payload['id_kelas'])
+                ->whereDate('tanggal_pertemuan', $payload['tanggal_pertemuan'])
+                ->whereKey($payload['id_sesi'])
+                ->lockForUpdate()
+                ->firstOrFail();
             $this->validateAbsensi($payload, $lockedRow);
             $lockedRow->fill($data)->save();
 
@@ -618,6 +725,7 @@ class ResourceController extends Controller
         $user = auth()->user();
         $idKelas = (int) ($data['id_kelas'] ?? 0);
         $idSiswa = (int) ($data['id_siswa'] ?? 0);
+        $idSesi = (int) ($data['id_sesi'] ?? 0);
 
         $kelasQuery = DB::table('kelas')->where('id_kelas', $idKelas);
         if ($user->isPengajar()) {
@@ -629,242 +737,22 @@ class ResourceController extends Controller
             ]);
         }
 
+        if (! DB::table('sesi_absensi')
+            ->where('id_sesi', $idSesi)
+            ->where('id_kelas', $idKelas)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'id_sesi' => 'Sesi absensi tidak sesuai dengan kelas yang dipilih.',
+            ]);
+        }
+
         if (! DB::table('anggota_kelas')
             ->where('id_kelas', $idKelas)
             ->where('id_siswa', $idSiswa)
             ->exists()) {
             throw ValidationException::withMessages([
-                'id_siswa' => 'Siswa yang dipilih bukan anggota kelas tersebut.',
+                'id_siswa' => 'Siswa tidak terdaftar pada kelas yang dipilih.',
             ]);
         }
-
-        $duplikat = DB::table('absensi')
-            ->where('id_kelas', $idKelas)
-            ->where('id_siswa', $idSiswa)
-            ->where('tanggal_pertemuan', $data['tanggal_pertemuan']);
-        if ($row) {
-            $duplikat->where('id_absensi', '<>', $row->getKey());
-        }
-        if ($duplikat->exists()) {
-            throw ValidationException::withMessages([
-                'tanggal_pertemuan' => 'Absensi siswa untuk kelas dan tanggal pertemuan ini sudah tercatat.',
-            ]);
-        }
-    }
-
-    public function destroy(Request $request, $id)
-    {
-        $res = $this->res($request);
-        $row = $this->item($res, $id);
-        abort_unless(Pengguna::bolehModerasiResource($res, auth()->user(), $row), 403);
-        $profilPengajar = $res['slug'] === 'pengajar';
-        $halangan = $profilPengajar ? Pengajar::halanganHapusProfil($row) : null;
-        $halangan = $halangan ?: $this->halanganHapus($res, $row);
-
-        if ($halangan) {
-            return back()->with('gagal', $halangan);
-        }
-
-        if ($profilPengajar) {
-            return app(PenggunaController::class)->hapusProfilPengajarResource($res, $row);
-        }
-
-        LogAudit::catatResource($row, 'hapus');
-        $this->hapusRelasiResource($res, $id);
-        $row->delete();
-
-        return redirect()
-            ->route(($res['route_prefix'] ?? $res['slug']).'.index')
-            ->with('sukses', $res['satu'].' berhasil dihapus.');
-    }
-
-    protected function hapusRelasiResource(array $res, $id): void
-    {
-        if ($pivot = $res['pivot'] ?? null) {
-            DB::table($pivot['table'])->where($pivot['self'], $id)->delete();
-        }
-        if ($child = $res['child'] ?? null) {
-            ($child['model'])::where($child['fk'], $id)->delete();
-        }
-    }
-
-    protected function halanganHapus(array $res, $row): ?string
-    {
-        $cek = $res['block_delete_if_used'] ?? $res['pivot']['block_delete_if_used'] ?? [];
-
-        foreach ($cek ?: [] as $tabel => $foreignKey) {
-            if (Schema::hasTable($tabel) && DB::table($tabel)->where($foreignKey, $row->getKey())->exists()) {
-                return "Penghapusan ditolak: data ini masih dipakai pada tabel \"{$tabel}\".";
-            }
-        }
-
-        return null;
-    }
-
-    // ─── Pivot: menautkan & melepas (PBI-03, PBI-06, PBI-12) ───────────────
-    protected function aksesPivot(Request $request, $id): array
-    {
-        $res = $this->res($request);
-        abort_unless(Pengguna::bolehKelolaResource($res, auth()->user()), 403);
-        $pivot = $res['pivot'] ?? null;
-        abort_unless($pivot, 404);
-
-        return [$pivot, $this->item($res, $id)];
-    }
-
-    public function attach(Request $request, $id)
-    {
-        [$pivot, $row] = $this->aksesPivot($request, $id);
-
-        $target = (int) $request->input('target');
-        $relasi = [$pivot['self'] => $id, $pivot['other'] => $target];
-        $tabelPivot = $pivot['table'];
-
-        if (! $target || DB::table($tabelPivot)->where($relasi)->exists()) {
-            return back()->with('gagal', 'Tautan itu sudah ada atau tidak valid.');
-        }
-
-        DB::table($tabelPivot)->insert(array_merge(
-            $relasi,
-            collect($pivot['extra'] ?? [])->map(fn ($nilai) => $nilai === 'now' ? now() : $nilai)->all()
-        ));
-        LogAudit::catatResource($row, 'tautkan');
-
-        return back()->with('sukses', $pivot['other_label'].' berhasil ditautkan.');
-    }
-
-    public function detach(Request $request, $id)
-    {
-        [$pivot] = $this->aksesPivot($request, $id);
-
-        DB::table($pivot['table'])->where($pivot['self'], $id)->where($pivot['other'], (int) $request->input('target'))->delete();
-
-        return back()->with('sukses', 'Tautan berhasil dilepas.');
-    }
-
-    // ─── Anak: balasan, pesan, kunci jawaban, jawaban kuis ─────────────────
-    protected function aksesUbahAnak(Request $request, $id): array
-    {
-        $res = $this->res($request);
-        $child = $res['child'] ?? null;
-        abort_unless($child && ! ($child['readonly'] ?? false), 403);
-        abort_unless(Pengguna::bolehKelolaResource($res, auth()->user()), 403);
-
-        return [$res, $child, $this->item($res, $id)];
-    }
-
-    public function storeChild(Request $request, $id)
-    {
-        [$res, $definisiAnak, $row] = $this->aksesUbahAnak($request, $id);
-        if ($res['slug'] === 'percakapan' && ($row->status ?? '') === 'tertutup') {
-            abort(403, 'Percakapan sudah tertutup.');
-        }
-
-        $fields = collect($definisiAnak['fields'] ?? [])->keyBy('name');
-        $aturan = $fields->map(fn ($field) => array_values(array_filter(explode('|', $field['rules'] ?? 'nullable'))))->all();
-        $label = $fields->map(fn ($field) => $field['label'])->all();
-
-        // Pemilik entri anak selalu diisi otomatis, jadi tidak wajib dikirim.
-        $aturanIdentitas = array_fill_keys(['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'], ['nullable', 'integer']);
-        $aturan = array_replace($aturan, array_intersect_key($aturanIdentitas, $aturan));
-
-        $data = $request->validate($aturan, [], $label);
-        $data = $this->isianCheckbox($fields, $request) + $data;
-
-        $model = $definisiAnak['model'];
-        $tabel = (new $model)->getTable();
-        $data[$definisiAnak['fk']] = $row->getKey();
-
-        $data = $this->isiMetadataAnak($tabel, $data);
-
-        $model::create($data);
-        LogAudit::catatResource($row, 'tambah_'.Str::slug($definisiAnak['label']));
-
-        return back()->with('sukses', $definisiAnak['label'].' berhasil ditambahkan.');
-    }
-
-    protected function isiMetadataAnak(string $tabel, array $data): array
-    {
-        $kolomTabel = array_map('strtolower', Schema::getColumnListing($tabel));
-        foreach (['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'] as $kolom) {
-            if (in_array($kolom, $kolomTabel, true) && ($kolom === 'id_pengguna_pengirim' || empty($data[$kolom]))) {
-                $data[$kolom] = auth()->id();
-            }
-        }
-        foreach (['dibuat_pada' => now(), 'waktu_kirim' => now()] as $kolom => $nilai) {
-            if (in_array($kolom, $kolomTabel, true) && empty($data[$kolom])) {
-                $data[$kolom] = $nilai;
-            }
-        }
-
-        return $data;
-    }
-
-    public function updateChild(Request $request, $id, $childId)
-    {
-        [$res, $definisiAnak, $row] = $this->aksesUbahAnak($request, $id);
-
-        $anak = ($definisiAnak['model'])::where($definisiAnak['fk'], $row->getKey())->findOrFail($childId);
-        $percakapan = $res['slug'] === 'percakapan';
-        if ($percakapan) {
-            abort_unless((int) $anak->id_pengguna_pengirim === (int) auth()->id(), 403, 'Anda hanya dapat mengubah pesan milik sendiri.');
-        }
-        $fields = collect($definisiAnak['fields'] ?? [])->keyBy('name');
-        $dikirim = $request->except(['_token', '_method']);
-        $data = array_intersect_key($request->only($fields->keys()->all()), $dikirim);
-
-        $data = array_replace($data, $this->isianCheckbox($fields, $request));
-        if ($percakapan) {
-            unset($data['id_pengguna_pengirim'], $data['dibaca_pada']);
-        } elseif (array_key_exists('dibaca_pada', $data) && ! $data['dibaca_pada']) {
-            $data['dibaca_pada'] = now();
-        }
-
-        $anak->fill($data)->save();
-
-        return back()->with('sukses', $definisiAnak['label'].' berhasil diperbarui.');
-    }
-
-    public function destroyChild(Request $request, $id, $childId)
-    {
-        $res = $this->res($request);
-        $definisiAnak = $res['child'] ?? null;
-        abort_unless($definisiAnak, 404);
-        $row = $this->item($res, $id);
-        $anak = ($definisiAnak['model'])::where($definisiAnak['fk'], $row->getKey())->findOrFail($childId);
-
-        if (! auth()->user()->isAdmin()) {
-            $penulis = collect(['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'])
-                ->first(fn ($kolom) => Schema::hasColumn($anak->getTable(), $kolom));
-            if ($penulis && (int) $anak->{$penulis} !== (int) auth()->id()) {
-                abort(403, 'Hanya penulis yang dapat menghapus kontennya.');
-            }
-        }
-
-        $anak->delete();
-
-        return back()->with('sukses', $definisiAnak['label'].' berhasil dihapus.');
-    }
-
-    protected function anakSaatIni(array $res, $row)
-    {
-        $c = $res['child'] ?? null;
-        if (! $c) {
-            return collect();
-        }
-
-        return ($c['model'])::where($c['fk'], $row->{$this->pk($res)})
-            ->orderBy((new ($c['model']))->getKeyName())->get();
-    }
-
-    // ─── INF-03: jejak audit dan notifikasi ────────────────────────────────
-    protected function audit($row, string $aksi): void
-    {
-        $this->sideEffects->audit($row, $aksi);
-    }
-
-    protected function notifikasi(array $res, $row): void
-    {
-        $this->sideEffects->notify($res, $row);
     }
 }

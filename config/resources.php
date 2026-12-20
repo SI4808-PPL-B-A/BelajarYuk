@@ -168,10 +168,11 @@ return [
         'slug' => 'absensi', 'model' => App\Models\Absensi::class, 'kelompok' => 'Penilaian dan Pemantauan',
         'label' => 'Kehadiran', 'satu' => 'Absensi',
         'manage' => ['pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'siswa',
-        'columns' => ['siswa.pengguna.nama', 'tanggal_pertemuan', 'status', 'keterangan'],
+        'columns' => ['sesi.nama', 'siswa.pengguna.nama', 'tanggal_pertemuan', 'status', 'keterangan'],
         'fields' => [
             ['name' => 'id_kelas', 'label' => 'Kelas', 'type' => 'source', 'source' => App\Models\Kelas::class, 'label_col' => 'nama', 'penyaring' => 'kelas_pengajar', 'rules' => 'required'],
             ['name' => 'id_siswa', 'label' => 'Siswa', 'type' => 'source', 'source' => App\Models\Siswa::class, 'label_col' => 'pengguna.nama', 'penyaring' => 'siswa_kelas_pengajar', 'rules' => 'required'],
+            ['name' => 'id_sesi', 'label' => 'Sesi pertemuan', 'type' => 'source', 'source' => App\Models\SesiAbsensi::class, 'label_col' => 'nama', 'label_tambahan' => 'kelas.nama', 'penyaring' => 'sesi_kelas_pengajar', 'rules' => 'required|integer|exists:sesi_absensi,id_sesi'],
             ['name' => 'tanggal_pertemuan', 'label' => 'Tanggal pertemuan', 'type' => 'date', 'rules' => 'required|date'],
             ['name' => 'status', 'label' => 'Status', 'type' => 'choice', 'options' => ['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpa' => 'Alpa'], 'rules' => 'required'],
             ['name' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'rules' => 'nullable'],

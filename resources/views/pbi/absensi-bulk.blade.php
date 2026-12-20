@@ -27,7 +27,7 @@
                 <input type="date" name="tanggal_pertemuan" value="{{ $tanggal }}" required>
             </label>
             <div class="form-kaki">
-                <button class="tombol tombol-utama" type="submit">Muat Daftar Siswa</button>
+                <button class="tombol tombol-utama" type="submit">Tampilkan Sesi</button>
             </div>
         </form>
     </section>
@@ -36,8 +36,80 @@
         <section class="panel panel-tabel">
             <div class="panel-header">
                 <div>
-                    <h2>{{ $kelas->nama }} · {{ \Illuminate\Support\Carbon::parse($tanggal)->format('d M Y') }}</h2>
-                    <p class="lesak">{{ $daftarSiswa->count() }} siswa terdaftar. Baris yang sudah disimpan akan diperbarui, bukan digandakan.</p>
+                    <h2>Sesi pertemuan</h2>
+                    <p class="lesak">{{ $kelas->nama }} · {{ \Illuminate\Support\Carbon::parse($tanggal)->format('d M Y') }}</p>
+                </div>
+            </div>
+
+            @if($sessions->isEmpty())
+                <p class="kosong">Belum ada sesi pada tanggal ini. Buat sesi terlebih dahulu.</p>
+            @else
+                <form method="get" action="{{ route('absensi.bulk.index') }}" class="form-grid">
+                    <input type="hidden" name="id_kelas" value="{{ $kelas->id_kelas }}">
+                    <input type="hidden" name="tanggal_pertemuan" value="{{ $tanggal }}">
+                    <label class="medan">
+                        Pilih sesi
+                        <select name="id_sesi" required>
+                            <option value="">Pilih sesi pertemuan</option>
+                            @foreach($sessions as $opsiSesi)
+                                <option value="{{ $opsiSesi->id_sesi }}" @selected((string) request('id_sesi') === (string) $opsiSesi->id_sesi)>
+                                    {{ $opsiSesi->nama }}
+                                    @if($opsiSesi->jam_mulai)
+                                        · {{ substr($opsiSesi->jam_mulai, 0, 5) }}{{ $opsiSesi->jam_selesai ? '–'.substr($opsiSesi->jam_selesai, 0, 5) : '' }}
+                                    @endif
+                                </option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <div class="form-kaki">
+                        <button class="tombol tombol-utama" type="submit">Muat Lembar Sesi</button>
+                    </div>
+                </form>
+            @endif
+            @error('id_sesi')<p class="salah" role="alert">{{ $message }}</p>@enderror
+        </section>
+
+        <section class="panel panel-form">
+            <h2 class="sub-panel">Buat sesi pertemuan</h2>
+            <p class="lesak">Satu kelas dapat memiliki beberapa sesi pada tanggal yang sama. Nama sesi harus berbeda.</p>
+            <form method="post" action="{{ route('absensi.sessions.store') }}" class="form-grid">
+                @csrf
+                <input type="hidden" name="id_kelas" value="{{ $kelas->id_kelas }}">
+                <input type="hidden" name="tanggal_pertemuan" value="{{ $tanggal }}">
+                <label class="medan">
+                    Nama sesi / topik
+                    <input name="nama" maxlength="120" value="{{ old('nama') }}" required>
+                    @error('nama')<small class="salah">{{ $message }}</small>@enderror
+                </label>
+                <label class="medan">
+                    Jam mulai (opsional)
+                    <input type="time" name="jam_mulai" value="{{ old('jam_mulai') }}">
+                    @error('jam_mulai')<small class="salah">{{ $message }}</small>@enderror
+                </label>
+                <label class="medan">
+                    Jam selesai (opsional)
+                    <input type="time" name="jam_selesai" value="{{ old('jam_selesai') }}">
+                    @error('jam_selesai')<small class="salah">{{ $message }}</small>@enderror
+                </label>
+                <div class="form-kaki">
+                    <button class="tombol tombol-utama" type="submit">Buat Sesi</button>
+                </div>
+            </form>
+        </section>
+    @endif
+
+    @if($session)
+        <section class="panel panel-tabel">
+            <div class="panel-header">
+                <div>
+                    <h2>{{ $kelas->nama }} · {{ $session->nama }}</h2>
+                    <p class="lesak">
+                        {{ $session->tanggal_pertemuan->format('d M Y') }}
+                        @if($session->jam_mulai)
+                            · {{ substr($session->jam_mulai, 0, 5) }}{{ $session->jam_selesai ? '–'.substr($session->jam_selesai, 0, 5) : '' }}
+                        @endif
+                        · {{ $daftarSiswa->count() }} siswa
+                    </p>
                 </div>
             </div>
 
@@ -48,7 +120,9 @@
                     @csrf
                     <input type="hidden" name="id_kelas" value="{{ $kelas->id_kelas }}">
                     <input type="hidden" name="tanggal_pertemuan" value="{{ $tanggal }}">
+                    <input type="hidden" name="id_sesi" value="{{ $session->id_sesi }}">
                     @error('attendances')<p class="salah" role="alert">{{ $message }}</p>@enderror
+                    @error('id_sesi')<p class="salah" role="alert">{{ $message }}</p>@enderror
                     <div class="panel-tabel">
                         <table>
                             <thead>

@@ -118,6 +118,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,pengajar')->group(function () {
         Route::get('/absensi/ekspor', [AbsensiBulkController::class, 'export'])->name('absensi.export');
         Route::get('/absensi/lembar', [AbsensiBulkController::class, 'create'])->name('absensi.bulk.index');
+        Route::post('/absensi/sesi', [AbsensiBulkController::class, 'storeSession'])->name('absensi.sessions.store');
         Route::post('/absensi/lembar', [AbsensiBulkController::class, 'store'])->name('absensi.bulk.store');
 
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');

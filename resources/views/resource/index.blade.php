@@ -181,7 +181,7 @@
         <a class="tombol tombol-utama ml-3" href="{{ route('absensi.bulk.index') }}">Isi Presensi Satu Kelas</a>
     </div>
     <section class="panel panel-tabel mb-4 p-4">
-        <form method="get" action="{{ route($s.'.index') }}" class="grid grid-cols-1 gap-3 md:grid-cols-5">
+        <form method="get" action="{{ route($s.'.index') }}" class="grid grid-cols-1 gap-3 md:grid-cols-6">
             <input type="hidden" name="q" value="{{ $cari }}">
             <label class="grid gap-1">
                 <span class="kecil font-semibold">Kelas</span>
@@ -190,6 +190,17 @@
                     @foreach($classOptions as $kelas)
                         <option value="{{ $kelas->id_kelas }}" @selected((string) ($filters['id_kelas'] ?? '') === (string) $kelas->id_kelas)>
                             {{ $kelas->nama }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Sesi</span>
+                <select name="id_sesi" class="rounded border p-2">
+                    <option value="">Semua sesi</option>
+                    @foreach($sessionOptions as $sesi)
+                        <option value="{{ $sesi->id_sesi }}" @selected((string) ($filters['id_sesi'] ?? '') === (string) $sesi->id_sesi)>
+                            {{ $sesi->nama }} · {{ $sesi->tanggal_pertemuan->format('d M Y') }}
                         </option>
                     @endforeach
                 </select>
