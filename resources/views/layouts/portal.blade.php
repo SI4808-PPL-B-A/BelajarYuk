@@ -8,8 +8,9 @@
     <link rel="icon" href="{{ asset('logo-belajaryuk.png') }}" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://unpkg.com">
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
     @hasSection('content')
         <script>
             window.tailwind = {
@@ -52,6 +53,15 @@
         </script>
         <script src="https://cdn.tailwindcss.com"></script>
     @endif
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('belajaryuk_theme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     @stack('gaya')
 </head>
@@ -82,33 +92,47 @@
         <button class="toggle" data-togglesb aria-label="Buka menu"><i data-lucide="menu" class="menu-ikon"></i></button>
         <a class="merek" href="{{ $user ? route('beranda') : url('/') }}">
             <img src="{{ asset('logo-belajaryuk.png') }}" alt="Logo BelajarYuk" class="merek-logo">
-            <span class="merek-teks"><b>Belajar</b><i>Yuk</i></span>
+            <span class="merek-stack">
+                <span class="merek-teks">BelajarYuk</span>
+                <span class="merek-sub-kecil">Platform Pembelajaran Terpadu</span>
+            </span>
         </a>
-        <span class="merek-sub">Platform Pembelajaran Terpadu</span>
+    </div>
+    <div class="topbar-tengah">
+        <label class="sr-only" for="topbar-search-menu" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Cari menu atau kelas</label>
+        <span class="topbar-cari-ikon" aria-hidden="true"><i data-lucide="search" style="width:17px;height:17px;stroke-width:1.75;"></i></span>
+        <input type="search" id="topbar-search-menu" class="topbar-cari-input" placeholder="Cari tugas, kelas (7A–12D), atau materi..." autocomplete="off">
     </div>
     <div class="topbar-kanan">
         @if($user)
+            <button type="button" id="btn-toggle-tema" class="tombol-tema" title="Aktifkan mode gelap" aria-label="Ubah mode gelap atau terang" aria-pressed="false">
+                <i data-lucide="moon" class="ikon-tema-gelap" style="width:18px;height:18px;stroke-width:1.75;" aria-hidden="true"></i>
+                <i data-lucide="sun" class="ikon-tema-terang" style="width:18px;height:18px;stroke-width:1.75;" aria-hidden="true"></i>
+            </button>
             <a class="lonceng" href="{{ route('notifikasi.index') }}" title="Notifikasi" aria-label="Notifikasi">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                </svg>@if($notifikasi)<span class="badge-n">{{ $notifikasi }}</span>@endif
+                <i data-lucide="bell" style="width:19px;height:19px;stroke-width:1.75;"></i>@if($notifikasi)<span class="badge-n">{{ $notifikasi }}</span>@endif
             </a>
+            <span class="topbar-pembatas" aria-hidden="true"></span>
             <a class="akun-box" href="{{ route('profil.edit') }}">
                 @if($user->foto_profil)
                     <img class="avatar avatar-topbar" src="{{ asset('uploads/profil/'.$user->foto_profil) }}" alt="Foto {{ $user->nama }}">
                 @else
                     <span class="avatar avatar-topbar avatar-inisial">{{ Str::of($user->nama)->substr(0,1) }}</span>
                 @endif
-                <span class="peran-chip">{{ $peranLabel }}</span>
                 <span class="peran-akun">
-                    <strong>{{ $user->nama }}</strong>
+                    <span class="peran-akun-baris">
+                        <strong>{{ $user->nama }}</strong>
+                        <span class="peran-chip">{{ $peranLabel }}</span>
+                    </span>
                     <small>{{ $user->email }}</small>
                 </span>
             </a>
             <form method="post" action="{{ route('keluar') }}">
                 @csrf
-                <button class="btn-gelap" type="submit">Keluar</button>
+                <button class="btn-keluar-ikon" type="submit" title="Keluar" aria-label="Keluar">
+                    <i data-lucide="log-out" style="width:17px;height:17px;stroke-width:1.75;"></i>
+                    <span class="btn-keluar-teks">Keluar</span>
+                </button>
             </form>
         @else
             <a class="tombol tombol-utama" href="{{ route('login') }}">Masuk</a>
@@ -430,6 +454,7 @@
     </aside>
 
     <main class="isi">
+        <div class="isi-dalam">
         @if(session('sukses') || session('success'))
             <div class="pesan pesan-ok">{{ session('sukses') ?? session('success') }}</div>
         @endif
@@ -448,16 +473,18 @@
         @endif
 
         @hasSection('isi')
-            <div class="halaman-kepala">
-                <div>
-                    @hasSection('navigasi')
-                        <div class="halaman-navigasi">@yield('navigasi')</div>
-                    @endif
-                    <h1>@yield('judul')</h1>
-                    @hasSection('sub')<p class="halaman-sub">@yield('sub')</p>@endif
+            @unless(request()->routeIs('beranda'))
+                <div class="halaman-kepala">
+                    <div>
+                        @hasSection('navigasi')
+                            <div class="halaman-navigasi">@yield('navigasi')</div>
+                        @endif
+                        <h1>@yield('judul')</h1>
+                        @hasSection('sub')<p class="halaman-sub">@yield('sub')</p>@endif
+                    </div>
+                    <div class="halaman-aksi">@yield('aksi')</div>
                 </div>
-                <div class="halaman-aksi">@yield('aksi')</div>
-            </div>
+            @endunless
 
             @yield('isi')
         @else
@@ -465,6 +492,7 @@
                 @yield('content')
             </div>
         @endif
+        </div>
     </main>
 </div>
 
@@ -520,9 +548,17 @@
         });
 
         const inputCari = document.getElementById('cari-menu-sidebar');
+        const inputCariTopbar = document.getElementById('topbar-search-menu');
         const pesanKosong = document.getElementById('sidebar-cari-kosong');
         const btnBukaSemua = document.getElementById('btn-buka-semua-menu');
         const btnTutupSemua = document.getElementById('btn-tutup-semua-menu');
+
+        inputCariTopbar?.addEventListener('input', function () {
+            if (inputCari) {
+                inputCari.value = inputCariTopbar.value;
+                inputCari.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
 
         btnBukaSemua?.addEventListener('click', function () {
             sidebar.querySelectorAll('details.menu-drilldown, details.sub-drilldown, details.sub-drill-tingkat').forEach(function (d) {
@@ -716,7 +752,33 @@
         pilih.addEventListener('change', terapkan);
         terapkan();
     })();
+
+    (function () {
+        const btn = document.getElementById('btn-toggle-tema');
+        if (!btn) { return; }
+
+        function sinkronStatus() {
+            const gelap = document.documentElement.getAttribute('data-theme') === 'dark';
+            btn.setAttribute('aria-pressed', gelap ? 'true' : 'false');
+            btn.setAttribute('title', gelap ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
+        }
+
+        btn.addEventListener('click', function () {
+            const gelap = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (gelap) {
+                document.documentElement.removeAttribute('data-theme');
+                try { localStorage.setItem('belajaryuk_theme', 'light'); } catch (e) {}
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                try { localStorage.setItem('belajaryuk_theme', 'dark'); } catch (e) {}
+            }
+            sinkronStatus();
+        });
+
+        sinkronStatus();
+    })();
 </script>
+<script src="https://unpkg.com/lucide@latest"></script>
 <script>if (window.lucide) { window.lucide.createIcons(); }</script>
 @yield('scripts')
 @stack('skrip')
