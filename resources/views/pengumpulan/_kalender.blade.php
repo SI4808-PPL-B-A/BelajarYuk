@@ -2,11 +2,10 @@
 @push('gaya')
 <style>
   .nb-card {
-    border: 2px solid #18181b;
+    border: 1px solid #E4E4E7;
     border-radius: 12px;
     padding: 24px 28px;
-    background: #fff;
-    box-shadow: 4px 4px 0px #18181b;
+    background: #FFFFFF;
   }
   .nb-header {
     display: flex;
@@ -18,72 +17,72 @@
   }
   .nb-chip {
     display: inline-block;
-    padding: 2px 9px;
+    padding: 3px 10px;
     font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    background: #18181b;
-    color: #fff;
-    border-radius: 6px;
-    margin-bottom: 6px;
+    font-weight: 600;
+    background: #F4F4F5;
+    color: #18181B;
+    border: 1px solid #E4E4E7;
+    border-radius: 9999px;
+    margin-bottom: 8px;
   }
   .nb-title {
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
     font-size: 22px;
-    font-weight: 900;
-    color: #18181b;
+    font-weight: 700;
+    color: #09090B;
     margin-bottom: 4px;
-    letter-spacing: -0.3px;
+    letter-spacing: -0.02em;
   }
   .nb-subtitle {
     font-size: 14px;
-    color: #71717a;
+    color: #52525B;
     line-height: 1.5;
   }
   .nb-btn-black {
-    background: #18181b;
-    color: #fff;
-    border: 2px solid #18181b;
+    background: #18181B;
+    color: #FFFFFF;
+    border: 1px solid #18181B;
     border-radius: 8px;
     padding: 8px 16px;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 600;
     cursor: pointer;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     white-space: nowrap;
-    box-shadow: 2px 2px 0px #18181b;
-    transition: transform 0.1s, box-shadow 0.1s;
+    transition: background 150ms ease-out;
   }
   .nb-btn-black:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: 3px 3px 0px #18181b;
+    background: #27272A;
   }
   .nb-btn-white {
-    background: #fff;
-    color: #18181b;
-    border: 1.5px solid #18181b;
+    background: #FFFFFF;
+    color: #09090B;
+    border: 1px solid #E4E4E7;
     border-radius: 8px;
     padding: 8px 14px;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 500;
     cursor: pointer;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     white-space: nowrap;
+    transition: background 150ms ease-out;
   }
   .nb-btn-white:hover {
-    background: #f4f4f5;
+    background: #F4F4F5;
   }
   .nb-filter-box {
     margin-bottom: 16px;
     padding: 12px;
-    border: 2px solid #18181b;
+    border: 1px solid #E4E4E7;
     border-radius: 10px;
-    background: #fafafa;
+    background: #FAFAFA;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
