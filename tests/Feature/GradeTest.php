@@ -61,6 +61,11 @@ class GradeTest extends TestCase
             'reason' => 'Skor tidak valid.',
         ])->assertSessionHasErrors(['user_id', 'score']);
 
+        $this->get('/nilai')
+            ->assertOk()
+            ->assertSee('user id yang dipilih tidak ditemukan.')
+            ->assertSee('score tidak boleh lebih besar dari 100.');
+
         $this->assertDatabaseCount('grades', 0);
     }
 
