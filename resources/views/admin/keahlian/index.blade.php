@@ -8,7 +8,7 @@
     <!-- Header -->
     <div class="bg-white border-thick rounded-brutal p-6 md:p-8 shadow-brutal">
         <span class="px-2.5 py-1 text-xs font-bold uppercase rounded-md bg-black text-white">
-            Sprint 2 - PBI-03 (BA-12)
+            Keahlian Pengajar
         </span>
 
         <h1 class="text-3xl font-black tracking-tight mt-2">
@@ -17,10 +17,6 @@
 
         <p class="text-sm text-gray-600 mt-1">
             Kelola bidang keahlian dan penempatan keahlian pengajar.
-        </p>
-
-        <p class="text-xs text-gray-500 mt-2">
-            Penanggung Jawab: <b>Tiara Nurul Islami</b>
         </p>
     </div>
 

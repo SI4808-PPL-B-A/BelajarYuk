@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Pengguna (PBI-01, PBI-02 & INF-02) - BelajarYuk')
+@section('title', 'Manajemen Pengguna - BelajarYuk')
 
 @section('content')
 <div class="space-y-8">
   <!-- Header -->
   <div class="bg-white border-thick rounded-brutal p-6 md:p-8 shadow-brutal flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
-      <span class="px-2.5 py-1 text-xs font-bold uppercase rounded-md bg-black text-white">Modul Manajemen Pengguna · Sprint 1 (PBI-01, PBI-02 &amp; INF-02)</span>
+      <span class="px-2.5 py-1 text-xs font-bold uppercase rounded-md bg-black text-white">Manajemen Pengguna</span>
       <h1 class="text-3xl font-black tracking-tight mt-2">Manajemen Siswa &amp; Pengajar</h1>
       <p class="text-sm text-gray-600 mt-1">
-        Cakupan Sprint 1: <b>PBI-01</b> Data Siswa, <b>PBI-02</b> Profil Pengajar, <b>INF-02</b> Tata Kelola Peran &amp; Hak Akses — Penanggung Jawab: <b>Tiara Nurul Islami</b>.
+        Kelola Data Siswa, Profil Pengajar, serta peran dan hak akses pengguna.
       </p>
     </div>
 
@@ -34,12 +34,12 @@
            class="w-full border-2 border-black rounded-lg px-3.5 py-2 text-sm font-semibold focus:outline-none">
   </div>
 
-  <!-- SECTION 1: PBI-01 DATA SISWA -->
+  <!-- SECTION 1: DATA SISWA -->
   <details class="drill-panel panel-pengguna-drill" open>
     <summary class="drill-kepala">
       <div class="drill-kepala-kiri">
-        <span>PBI-01: Data Siswa</span>
-        <span class="drill-sublencana">PIC: Tiara Nurul Islami (PBI-01, PBI-02 &amp; INF-02)</span>
+        <span>Data Siswa</span>
+        <span class="drill-sublencana">Daftar Siswa Terdaftar</span>
       </div>
 
       <div class="drill-kepala-kanan">
@@ -50,7 +50,7 @@
     <div class="bg-white p-6 space-y-4">
       <div class="flex items-center justify-between border-b-2 border-black pb-3">
         <div>
-          <h2 class="text-xl font-black">PBI-01: Data Siswa</h2>
+          <h2 class="text-xl font-black">Data Siswa</h2>
           <p class="text-xs text-gray-600">
             Pendaftaran, data identitas, jenjang pendidikan, dan alamat siswa.
           </p>
@@ -136,12 +136,12 @@
     </div>
   </details>
 
-  <!-- SECTION 2: PBI-02 PROFIL PENGAJAR -->
+  <!-- SECTION 2: PROFIL PENGAJAR -->
   <details class="drill-panel panel-pengguna-drill" open>
     <summary class="drill-kepala">
       <div class="drill-kepala-kiri">
-        <span>PBI-02: Profil Pengajar</span>
-        <span class="drill-sublencana">PIC: Tiara Nurul Islami (PBI-01, PBI-02 &amp; INF-02)</span>
+        <span>Profil Pengajar</span>
+        <span class="drill-sublencana">Daftar Pengajar Terdaftar</span>
       </div>
 
       <div class="drill-kepala-kanan">
@@ -152,7 +152,7 @@
     <div class="bg-white p-6 space-y-4">
       <div class="flex items-center justify-between border-b-2 border-black pb-3">
         <div>
-          <h2 class="text-xl font-black">PBI-02: Profil Pengajar</h2>
+          <h2 class="text-xl font-black">Profil Pengajar</h2>
           <p class="text-xs text-gray-600">
             Identitas NIDN, pendidikan terakhir, dan biografi pengajar.
           </p>
@@ -225,7 +225,7 @@
   </details>
 </div>
 
-<!-- MODAL TAMBAH SISWA (PBI-01) -->
+<!-- MODAL TAMBAH SISWA -->
 <div id="modalSiswa"
      class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
 
@@ -233,7 +233,7 @@
 
     <div class="flex justify-between items-center border-b-2 border-black pb-3 mb-4">
       <h3 class="text-xl font-black">
-        + Tambah Data Siswa (PBI-01)
+        + Tambah Data Siswa
       </h3>
 
       <button type="button"
@@ -381,13 +381,13 @@
   </div>
 </div>
 
-<!-- MODAL TAMBAH PENGAJAR (PBI-02) -->
+<!-- MODAL TAMBAH PENGAJAR -->
 <div id="modalPengajar" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
 
   <div class="bg-white border-thick rounded-brutal p-6 w-full max-w-lg shadow-brutal">
 
     <div class="flex justify-between items-center border-b-2 border-black pb-3 mb-4">
-      <h3 class="text-xl font-black">+ Tambah Profil Pengajar (PBI-02)</h3>
+      <h3 class="text-xl font-black">+ Tambah Profil Pengajar</h3>
 
       <button onclick="closeModal('modalPengajar')" class="text-2xl font-black">
         &times;
