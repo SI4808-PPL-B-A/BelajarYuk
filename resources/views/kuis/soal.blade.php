@@ -49,11 +49,11 @@
                       @method('PATCH')
                       <div style="display:flex; gap:4px; align-items:center;">
                         <label style="font-size:11px; font-weight:700; width:36px;">Urut</label>
-                        <input type="number" name="urutan" min="1" value="{{ $soal->pivot->urutan }}" required style="width:62px; padding:3px 6px; font-size:12px; border:1.5px solid #18181b; border-radius:6px;">
+                        <input type="number" name="urutan" min="1" value="{{ $soal->pivot->urutan }}" required class="nb-mini-input" style="width:62px;">
                       </div>
                       <div style="display:flex; gap:4px; align-items:center;">
                         <label style="font-size:11px; font-weight:700; width:36px;">Bobot</label>
-                        <input type="number" name="bobot" min="1" max="100" value="{{ $soal->pivot->bobot }}" required style="width:62px; padding:3px 6px; font-size:12px; border:1.5px solid #18181b; border-radius:6px;">
+                        <input type="number" name="bobot" min="1" max="100" value="{{ $soal->pivot->bobot }}" required class="nb-mini-input" style="width:62px;">
                       </div>
                       <button type="submit" class="nb-action" style="justify-content:center;">Simpan Bobot</button>
                     </form>
@@ -61,7 +61,7 @@
                   <td>
                     <div style="font-weight:700; white-space:pre-line;">{{ $ekstrak['teks'] }}</div>
                     @if(! empty($ekstrak['opsi']))
-                      <div style="margin-top:6px; font-size:12px; color:#52525b; display:grid; gap:2px;">
+                      <div style="margin-top:6px; font-size:12px; color:var(--muted); display:grid; gap:2px;">
                         @foreach($ekstrak['opsi'] as $huruf => $teksOpsi)
                           <div><b>{{ $huruf }}.</b> {{ $teksOpsi }}</div>
                         @endforeach
@@ -84,7 +84,7 @@
                 </tr>
               @empty
                 <tr>
-                  <td colspan="4" style="text-align:center; padding:24px; color:#71717a;">
+                  <td colspan="4" style="text-align:center; padding:24px; color:var(--muted);">
                     Kuis ini belum memiliki butir soal. Pilih dari Bank Soal atau buat soal cepat di bawah.
                   </td>
                 </tr>
@@ -99,9 +99,9 @@
         <h2 class="nb-title" style="font-size:18px;">Pilih dari Bank Soal</h2>
         <p class="nb-subtitle" style="margin-bottom:14px;">Lampirkan soal aktif yang sudah tersedia pada Bank Soal beserta bobot nilainya.</p>
 
-        <form method="GET" action="{{ route('kuis.soal.index', $kuis->id_kuis) }}" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; padding:10px; border:1.5px solid #18181b; border-radius:8px; background:#fafafa;">
-          <input type="search" name="cari_soal" value="{{ $cariSoal ?? '' }}" placeholder="Cari pernyataan soal di bank soal…" style="flex:1; min-width:190px; padding:6px 10px; font-size:13px; border:1.5px solid #18181b; border-radius:6px; background:#fff;">
-          <select name="tipe_soal" style="padding:6px 10px; font-size:13px; font-weight:700; border:1.5px solid #18181b; border-radius:6px; background:#fff;">
+        <form method="GET" action="{{ route('kuis.soal.index', $kuis->id_kuis) }}" class="nb-filter-box" style="margin-bottom:14px; padding:10px;">
+          <input type="search" name="cari_soal" value="{{ $cariSoal ?? '' }}" placeholder="Cari pernyataan soal di bank soal…" class="nb-input" style="flex:1; min-width:190px;">
+          <select name="tipe_soal" class="nb-input" style="font-weight:700;">
             <option value="">Semua Tipe</option>
             <option value="pilihan_ganda" {{ ($tipeSoal ?? '') === 'pilihan_ganda' ? 'selected' : '' }}>Pilihan Ganda</option>
             <option value="benar_salah" {{ ($tipeSoal ?? '') === 'benar_salah' ? 'selected' : '' }}>Benar / Salah</option>
@@ -115,7 +115,7 @@
         </form>
 
         @if($bankSoalTersedia->isEmpty())
-          <div style="padding:14px; border:1.5px dashed #18181b; border-radius:8px; background:#fafafa; font-size:13px; color:#52525b;">
+          <div style="padding:14px; border:1.5px dashed var(--garis-kuat); border-radius:8px; background:var(--latar); font-size:13px; color:var(--muted);">
             Semua butir soal aktif di Bank Soal sudah terlampir atau Bank Soal masih kosong. Gunakan formulir <b>Tambah Butir Soal Cepat</b> di bawah ini.
           </div>
         @else

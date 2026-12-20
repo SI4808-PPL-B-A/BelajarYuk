@@ -36,31 +36,31 @@
         {{-- Kartu Ringkasan KPI Kuis --}}
         @if(isset($ringkasan))
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-            <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FFFFFF;">
-              <div style="font-size:11.5px; font-weight:500; color:#52525B;">Total Kuis</div>
-              <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#09090B;">{{ $ringkasan['total'] ?? 0 }}</div>
+            <div class="nb-kpi">
+              <div class="nb-kpi-label">Total Kuis</div>
+              <div class="nb-kpi-value">{{ $ringkasan['total'] ?? 0 }}</div>
             </div>
-            <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FAFAFA;">
-              <div style="font-size:11.5px; font-weight:500; color:#52525B;">Kuis Aktif</div>
-              <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#18181B;">{{ $ringkasan['aktif'] ?? 0 }}</div>
+            <div class="nb-kpi nb-kpi-subtle">
+              <div class="nb-kpi-label">Kuis Aktif</div>
+              <div class="nb-kpi-value">{{ $ringkasan['aktif'] ?? 0 }}</div>
             </div>
             @if($isPengajar)
-              <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FAFAFA;">
-                <div style="font-size:11.5px; font-weight:500; color:#52525B;">Draf</div>
-                <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#52525B;">{{ $ringkasan['draf'] ?? 0 }}</div>
+              <div class="nb-kpi nb-kpi-subtle">
+                <div class="nb-kpi-label">Draf</div>
+                <div class="nb-kpi-value nb-muted">{{ $ringkasan['draf'] ?? 0 }}</div>
               </div>
-              <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FFFFFF;">
-                <div style="font-size:11.5px; font-weight:500; color:#52525B;">Total Peserta</div>
-                <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#09090B;">{{ $ringkasan['total_peserta'] ?? 0 }}</div>
+              <div class="nb-kpi">
+                <div class="nb-kpi-label">Total Peserta</div>
+                <div class="nb-kpi-value">{{ $ringkasan['total_peserta'] ?? 0 }}</div>
               </div>
             @else
-              <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FFFFFF;">
-                <div style="font-size:11.5px; font-weight:500; color:#52525B;">Sudah Dikerjakan</div>
-                <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#18181B;">{{ $ringkasan['sudah_dikerjakan'] ?? 0 }}</div>
+              <div class="nb-kpi">
+                <div class="nb-kpi-label">Sudah Dikerjakan</div>
+                <div class="nb-kpi-value">{{ $ringkasan['sudah_dikerjakan'] ?? 0 }}</div>
               </div>
-              <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FAFAFA;">
-                <div style="font-size:11.5px; font-weight:500; color:#52525B;">Belum Dikerjakan</div>
-                <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#52525B;">{{ $ringkasan['belum_dikerjakan'] ?? 0 }}</div>
+              <div class="nb-kpi nb-kpi-subtle">
+                <div class="nb-kpi-label">Belum Dikerjakan</div>
+                <div class="nb-kpi-value nb-muted">{{ $ringkasan['belum_dikerjakan'] ?? 0 }}</div>
               </div>
             @endif
           </div>
@@ -124,7 +124,7 @@
                 <tr>
                   <td>
                     <strong>{{ $kuis->judul }}</strong>
-                    <div style="font-size:12px; color:#52525b; margin-top:3px;">
+                    <div style="font-size:12px; color:var(--muted); margin-top:3px;">
                       {{ $kuis->kelas?->nama ?? '-' }}
                       @if($kuis->kelas?->mataPelajaran)
                         · {{ $kuis->kelas->mataPelajaran->nama }}
@@ -142,16 +142,16 @@
                   <td>
                     <strong>{{ $kuis->soal_count }} soal</strong> ({{ $totalBobot }} poin)
                     @if($isPengajar)
-                      <div style="font-size:12px; color:#71717a; margin-top:2px;">{{ $jumlahPeserta }} peserta</div>
+                      <div style="font-size:12px; color:var(--muted); margin-top:2px;">{{ $jumlahPeserta }} peserta</div>
                     @endif
                   </td>
                   <td>
                     <span class="nb-badge {{ $statusBadge }}">{{ ucfirst($kuis->status) }}</span>
                     @if(! $isPengajar && $infoSaya)
-                      <div style="font-size:11px; font-weight:800; color:#166534; margin-top:4px;">
+                      <div style="font-size:11px; font-weight:800; color:var(--hijau); margin-top:4px;">
                         Skor: {{ number_format($infoSaya['totalSkor'], 0) }} / {{ $totalBobot }}
                         @if($infoSaya['menunggu'])
-                          <span style="color:#854d0e;">(+Uraian)</span>
+                          <span class="nb-text-warn">(+Uraian)</span>
                         @endif
                       </div>
                     @endif
@@ -213,7 +213,7 @@
                 </tr>
               @empty
                 <tr>
-                  <td colspan="5" style="text-align:center; padding:28px; color:#71717a;">
+                  <td colspan="5" style="text-align:center; padding:28px; color:var(--muted);">
                     Belum ada kuis yang sesuai filter saat ini.
                   </td>
                 </tr>

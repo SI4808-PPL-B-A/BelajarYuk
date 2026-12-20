@@ -36,20 +36,20 @@
             $persen = $totalBobot > 0 ? round(($totalSkor / $totalBobot) * 100, 1) : 0;
           @endphp
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
-            <div style="border:2px solid #18181b; border-radius:10px; padding:14px; background:#fff;">
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Skor Diperoleh</div>
-              <div style="font-size:26px; font-weight:900; color:#18181b;">{{ number_format($totalSkor, 1) }} / {{ $totalBobot }}</div>
+            <div class="nb-kpi">
+              <div class="nb-kpi-label" style="text-transform:uppercase; font-weight:800;">Total Skor Diperoleh</div>
+              <div class="nb-kpi-value" style="font-size:26px;">{{ number_format($totalSkor, 1) }} / {{ $totalBobot }}</div>
             </div>
-            <div style="border:2px solid #166534; border-radius:10px; padding:14px; background:#dcfce7;">
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Persentase Nilai</div>
-              <div style="font-size:26px; font-weight:900; color:#166534;">{{ $persen }}%</div>
+            <div class="nb-kpi-ok">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Persentase Nilai</div>
+              <div style="font-size:26px; font-weight:900;">{{ $persen }}%</div>
               @if(isset($predikat))
                 <span class="nb-badge nb-badge-ok" style="margin-top:4px;">{{ $predikat }}</span>
               @endif
             </div>
-            <div style="border:2px solid {{ $adaMenunggu ? '#854d0e' : '#18181b' }}; border-radius:10px; padding:14px; background:{{ $adaMenunggu ? '#fef9c3' : '#f4f4f5' }};">
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#18181b;">Status Penilaian</div>
-              <div style="font-size:15px; font-weight:900; margin-top:4px; color:#18181b;">
+            <div class="{{ $adaMenunggu ? 'nb-kpi-warn' : 'nb-kpi-neutral' }}">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Status Penilaian</div>
+              <div style="font-size:15px; font-weight:900; margin-top:4px;">
                 {{ $adaMenunggu ? 'Sebagian Uraian Menunggu Pengajar' : 'Penilaian Lengkap' }}
               </div>
             </div>
@@ -66,7 +66,7 @@
                   ? 'nb-badge-warn'
                   : ($jwb->skor >= $bobot && $bobot > 0 ? 'nb-badge-ok' : ($jwb->skor > 0 ? 'nb-badge-draft' : 'nb-badge-late'));
               @endphp
-              <div style="border:1.5px solid #18181b; border-radius:10px; padding:16px; background:#fafafa;">
+              <div class="nb-sub-box">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
                   <strong>Soal #{{ $idx + 1 }} ({{ \App\Support\EvaluasiHelper::labelTipeSoal($soal->tipe) }})</strong>
                   <span class="nb-badge {{ $badgeJwb }}">
@@ -82,10 +82,10 @@
                   <b>Jawaban Anda:</b> {{ $jwb?->pilihan_terpilih !== '' && $jwb?->pilihan_terpilih !== null ? $jwb->pilihan_terpilih : '(Tidak dijawab)' }}
                 </div>
                 @if($kunci && ($kuis->sudahBerakhir() || $jwb?->skor !== null))
-                  <div style="font-size:13px; margin-top:4px; color:#166534;">
+                  <div style="font-size:13px; margin-top:4px; color:var(--hijau);">
                     <b>Kunci / Referensi:</b> {{ $kunci->jawaban_benar }}
                     @if($kunci->pembahasan)
-                      <div style="color:#52525b; margin-top:2px;">Pembahasan: {{ $kunci->pembahasan }}</div>
+                      <div style="color:var(--muted); margin-top:2px;">Pembahasan: {{ $kunci->pembahasan }}</div>
                     @endif
                   </div>
                 @endif
@@ -96,21 +96,21 @@
           {{-- TAMPILAN REKAP & PENILAIAN PENGAJAR / ADMIN --}}
           @if(isset($analitik))
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-              <div style="border:2px solid #18181b; border-radius:10px; padding:12px 14px; background:#fff;">
-                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Peserta Mengerjakan</div>
-                <div style="font-size:24px; font-weight:900; color:#18181b;">{{ $analitik['jumlah_peserta'] }}</div>
+              <div class="nb-kpi">
+                <div class="nb-kpi-label" style="text-transform:uppercase; font-weight:800;">Peserta Mengerjakan</div>
+                <div class="nb-kpi-value">{{ $analitik['jumlah_peserta'] }}</div>
               </div>
-              <div style="border:2px solid #075985; border-radius:10px; padding:12px 14px; background:#e0f2fe;">
-                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#075985;">Rata-Rata Kelas</div>
-                <div style="font-size:24px; font-weight:900; color:#075985;">{{ number_format($analitik['rata_rata'], 1) }}</div>
+              <div class="nb-kpi-draft">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Rata-Rata Kelas</div>
+                <div style="font-size:24px; font-weight:900;">{{ number_format($analitik['rata_rata'], 1) }}</div>
               </div>
-              <div style="border:2px solid #166534; border-radius:10px; padding:12px 14px; background:#dcfce7;">
-                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Skor Tertinggi</div>
-                <div style="font-size:24px; font-weight:900; color:#166534;">{{ number_format($analitik['tertinggi'], 1) }}</div>
+              <div class="nb-kpi-ok">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Skor Tertinggi</div>
+                <div style="font-size:24px; font-weight:900;">{{ number_format($analitik['tertinggi'], 1) }}</div>
               </div>
-              <div style="border:2px solid #991b1b; border-radius:10px; padding:12px 14px; background:#fee2e2;">
-                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#991b1b;">Skor Terendah</div>
-                <div style="font-size:24px; font-weight:900; color:#991b1b;">{{ number_format($analitik['terendah'], 1) }}</div>
+              <div class="nb-kpi-late">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Skor Terendah</div>
+                <div style="font-size:24px; font-weight:900;">{{ number_format($analitik['terendah'], 1) }}</div>
               </div>
             </div>
           @endif
@@ -130,7 +130,7 @@
                   <tr>
                     <td>
                       <strong>{{ $rekap['siswa']?->pengguna?->nama ?? 'Siswa' }}</strong>
-                      <div style="font-size:12px; color:#71717a;">NIS: {{ $rekap['siswa']?->nis ?? '-' }}</div>
+                      <div style="font-size:12px; color:var(--muted);">NIS: {{ $rekap['siswa']?->nis ?? '-' }}</div>
                     </td>
                     <td>{{ $rekap['jumlahSoal'] }} butir</td>
                     <td><strong>{{ number_format($rekap['totalSkor'], 1) }} / {{ $totalBobot }}</strong></td>
@@ -144,7 +144,7 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="4" style="text-align:center; padding:24px; color:#71717a;">
+                    <td colspan="4" style="text-align:center; padding:24px; color:var(--muted);">
                       Belum ada siswa yang mengerjakan kuis ini.
                     </td>
                   </tr>
@@ -154,7 +154,7 @@
           </div>
 
           @if(isset($analisisSoal) && ! empty($analisisSoal) && $kuis->soal->isNotEmpty())
-            <details style="margin-bottom:20px; border:2px solid #18181b; border-radius:10px; padding:14px; background:#fff;">
+            <details class="nb-details-box" style="margin-bottom:20px;">
               <summary style="cursor:pointer; font-weight:800; font-size:14px;">
                 Analisis Tingkat Kebenaran per Butir Soal ({{ $kuis->soal->count() }} butir)
               </summary>
@@ -191,11 +191,11 @@
               $persenSiswa = $totalBobot > 0 ? round(($rekap['totalSkor'] / $totalBobot) * 100, 1) : 0.0;
               $predikatSiswa = app(\App\Services\KuisGradingService::class)->tentukanPredikat($persenSiswa);
             @endphp
-            <div style="border:2px solid #18181b; border-radius:10px; padding:16px; margin-bottom:16px; background:#fafafa;">
+            <div class="nb-sub-box" style="margin-bottom:16px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
                 <div>
                   <strong style="font-size:16px;">{{ $rekap['siswa']?->pengguna?->nama ?? 'Siswa' }}</strong>
-                  <span style="font-size:12px; color:#71717a;">(NIS: {{ $rekap['siswa']?->nis ?? '-' }})</span>
+                  <span style="font-size:12px; color:var(--muted);">(NIS: {{ $rekap['siswa']?->nis ?? '-' }})</span>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                   <span class="nb-badge nb-badge-ok">Total Skor: {{ number_format($rekap['totalSkor'], 1) }} / {{ $totalBobot }} ({{ $persenSiswa }}%)</span>
@@ -210,15 +210,15 @@
                     $bobot = (float) ($soal->pivot->bobot ?? 0);
                   @endphp
                   @if($jwb)
-                    <div style="border:1.5px solid #18181b; border-radius:8px; padding:12px; background:#fff;">
+                    <div class="nb-sub-box-surface">
                       <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
                         <strong>Soal #{{ $idx + 1 }} · {{ \App\Support\EvaluasiHelper::labelTipeSoal($soal->tipe) }} (Bobot {{ $bobot }})</strong>
                         <span class="nb-badge {{ $jwb->skor === null ? 'nb-badge-warn' : 'nb-badge-ok' }}">
                           {{ $jwb->skor === null ? 'Belum Dinilai' : 'Skor: ' . number_format($jwb->skor, 1) . ' · ' . $jwb->penilaian }}
                         </span>
                       </div>
-                      <div style="font-size:13px; color:#52525b; margin-bottom:4px;">{{ Str::limit($soal->pernyataan, 120) }}</div>
-                      <div style="font-size:13px; background:#f4f4f5; padding:8px; border-radius:6px; border:1px solid #d4d4d8;">
+                      <div style="font-size:13px; color:var(--muted); margin-bottom:4px;">{{ Str::limit($soal->pernyataan, 120) }}</div>
+                      <div class="nb-code-preview" style="font-size:13px; padding:8px;">
                         <b>Jawaban Siswa:</b> {{ $jwb->pilihan_terpilih !== '' && $jwb->pilihan_terpilih !== null ? $jwb->pilihan_terpilih : '(Kosong)' }}
                       </div>
 
@@ -247,15 +247,15 @@
           @endforeach
 
           @if(isset($belumMengerjakan) && $belumMengerjakan->isNotEmpty())
-            <details style="border:2px solid #18181b; border-radius:10px; padding:14px 16px; background:#fef9c3; margin-top:16px;" open>
+            <details class="nb-details-warn" style="margin-top:16px;" open>
               <summary style="font-weight:900; font-size:14px; cursor:pointer;">
                 Siswa Belum Mengerjakan ({{ $belumMengerjakan->count() }} siswa)
               </summary>
               <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:8px;">
                 @foreach($belumMengerjakan as $sBelum)
-                  <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1.5px solid #18181b; border-radius:8px; background:#fff; font-size:13px; font-weight:700;">
+                  <span class="nb-student-pill">
                     {{ $sBelum->pengguna?->nama ?? 'Siswa' }}
-                    <small style="color:#71717a;">({{ $sBelum->nis ?? '-' }})</small>
+                    <small style="color:var(--muted);">({{ $sBelum->nis ?? '-' }})</small>
                   </span>
                 @endforeach
               </div>
