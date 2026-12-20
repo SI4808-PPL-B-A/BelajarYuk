@@ -11,6 +11,7 @@ use App\Services\KuisAccessGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Mengelola butir soal yang terlampir pada sebuah kuis/ujian (PBI-12 / BA-19).
@@ -79,6 +80,7 @@ class KuisSoalController extends Controller
         $this->guard->pastikanPemilikKuisAtauAdmin($kuis, auth()->user());
 
         $validated = $this->validasiSoalBaru($request);
+        $this->pastikanTopikSesuaiMapel((int) $validated['id_mapel'], ! empty($validated['id_topik']) ? (int) $validated['id_topik'] : null);
         $hasOpsiColumns = Schema::hasColumn('soal', 'opsi_a');
         $pernyataan = $this->formatPernyataan($validated, $hasOpsiColumns);
 
@@ -200,5 +202,19 @@ class KuisSoalController extends Controller
         }
 
         return $payload;
+    }
+
+    private function pastikanTopikSesuaiMapel(int $idMapel, ?int $idTopik): void
+    {
+        if (! $idTopik) {
+            return;
+        }
+
+        $topik = Topik::with('bab')->find($idTopik);
+        if (! $topik || ! $topik->bab || (int) $topik->bab->id_mapel !== $idMapel) {
+            throw ValidationException::withMessages([
+                'id_topik' => 'Topik yang dipilih tidak termasuk dalam mata pelajaran soal.',
+            ]);
+        }
     }
 }
