@@ -273,16 +273,16 @@
       <div class="pbi-card">
         <div class="card-header">
           <div>
-            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Penugasan dan Evaluasi</span>
+            <span style="display:inline-block; padding:3px 10px; font-size:11px; font-weight:600; background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; border-radius:9999px; margin-bottom:8px;">Penugasan dan Evaluasi</span>
             <h2 class="card-title">Tugas Siswa</h2>
             <p class="card-subtitle">Daftar tugas yang harus kamu kerjakan pada Kelas 7A–12D ({{ $daftarTugas->where('status', 'aktif')->count() }} tugas aktif).</p>
           </div>
         </div>
 
         <!-- Drill-Down Filter Kelas (7A-12D), Status & Pencarian Tugas Siswa -->
-        <div style="margin-bottom:16px; padding:12px; border:2px solid #18181b; border-radius:10px; background:#fafafa; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
-          <input type="search" id="cariTugasSiswa" oninput="filterTabelTugasSiswa()" placeholder="Cari judul tugas atau kelas (7A–12D)…" style="flex:1; min-width:200px; padding:7px 11px; font-size:13px; border:2px solid #18181b; border-radius:8px; background:#fff;">
-          <select id="filterKelasTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:190px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+        <div style="margin-bottom:16px; padding:12px; border:1px solid #E4E4E7; border-radius:10px; background:#FAFAFA; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+          <input type="search" id="cariTugasSiswa" oninput="filterTabelTugasSiswa()" placeholder="Cari judul tugas atau kelas (7A–12D)…" style="flex:1; min-width:200px; padding:8px 12px; font-size:13px; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF;">
+          <select id="filterKelasTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:190px; padding:8px 12px; font-size:13px; font-weight:500; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF;">
             <option value="">Semua Kelas (7A–12D)</option>
             @foreach([7, 8, 9, 10, 11, 12] as $tk)
               <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
@@ -293,7 +293,7 @@
               </optgroup>
             @endforeach
           </select>
-          <select id="filterStatusTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:150px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+          <select id="filterStatusTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:150px; padding:8px 12px; font-size:13px; font-weight:500; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF;">
             <option value="">Semua Status</option>
             <option value="aktif">Aktif</option>
             <option value="ditutup">Ditutup</option>
