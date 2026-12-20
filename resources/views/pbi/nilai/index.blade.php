@@ -223,6 +223,9 @@
     <section class="panel">
         <h2 class="sub-panel">Riwayat Perubahan Nilai</h2>
         <p class="lesak">Perubahan dan penghapusan tersimpan sebagai jejak audit yang tidak ikut terhapus bersama nilai.</p>
+        <div class="baris-tombol">
+            <a class="tombol tombol-halus" href="{{ route('grades.history.export', request()->query()) }}">Ekspor Riwayat</a>
+        </div>
         <table>
             <thead>
                 <tr><th>Waktu</th><th>Siswa</th><th>Perubahan</th><th>Nilai</th><th>Alasan</th><th>Pengajar</th></tr>

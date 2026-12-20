@@ -137,6 +137,33 @@ class GradeTest extends TestCase
         $this->assertStringNotContainsString('Aktivitas tidak dipilih', $csv);
     }
 
+    public function test_ekspor_riwayat_mengikuti_filter_siswa(): void
+    {
+        $siswaTerpilih = $this->buatSiswa();
+        $siswaLain = $this->buatSiswa();
+        foreach ([
+            [$siswaTerpilih, 'Aljabar', 88],
+            [$siswaLain, 'Geometri', 92],
+        ] as [$siswa, $aktivitas, $nilai]) {
+            $this->post(route('grades.store'), [
+                'user_id' => $siswa->id,
+                'activity' => $aktivitas,
+                'score' => $nilai,
+                'reason' => 'Nilai untuk audit.',
+            ])->assertRedirect(route('grades.index'));
+        }
+
+        $response = $this->get(route('grades.history.export', ['user_id' => $siswaTerpilih->id]))
+            ->assertOk()
+            ->assertDownload('riwayat-perubahan-nilai.csv');
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('Waktu;Aksi;"Nama Siswa Sebelum"', $csv);
+        $this->assertStringContainsString($siswaTerpilih->name, $csv);
+        $this->assertStringNotContainsString($siswaLain->name, $csv);
+        $this->assertStringContainsString('Nilai untuk audit.', $csv);
+    }
+
     public function test_template_csv_impor_nilai_dapat_diunduh(): void
     {
         $response = $this->get(route('grades.template'))

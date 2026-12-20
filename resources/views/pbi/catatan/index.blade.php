@@ -3,6 +3,9 @@
 @section('judul', 'PBI-15 · Catatan Perkembangan')
 @section('sub', 'Pantau perkembangan siswa dan tindak lanjut berdasarkan tanggal serta status.')
 @section('kelas-body', 'hal-daftar')
+@section('aksi')
+    <a class="tombol tombol-utama" href="{{ route('progress-notes.export', request()->query()) }}">Ekspor Catatan</a>
+@endsection
 
 @section('isi')
     @php($editingNote = old('progress_note_id') !== null)

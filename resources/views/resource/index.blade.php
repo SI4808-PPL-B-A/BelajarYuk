@@ -214,6 +214,9 @@
             <div class="flex items-end gap-2">
                 <button class="tombol tombol-utama" type="submit">Terapkan</button>
                 <a class="tombol tombol-halus" href="{{ route($s.'.index') }}">Reset</a>
+                @if($canManage || auth()->user()->isAdmin())
+                    <a class="tombol tombol-halus" href="{{ route('absensi.export', request()->query()) }}">Ekspor CSV</a>
+                @endif
             </div>
         </form>
     </section>

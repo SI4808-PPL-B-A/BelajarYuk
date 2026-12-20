@@ -92,6 +92,41 @@ class CatatanPerkembanganTest extends TestCase
             ->assertDontSee('Catatan dari pengajar lain.');
     }
 
+    public function test_ekspor_catatan_mengikuti_filter_dan_menyertakan_tindak_lanjut(): void
+    {
+        $siswaTerpilih = $this->buatSiswa();
+        $siswaLain = $this->buatSiswa();
+        ProgressNote::create([
+            'user_id' => $siswaTerpilih->id,
+            'created_by' => $this->pengajar->id,
+            'note' => '=HYPERLINK("https://example.test")',
+            'follow_up_at' => '2040-04-25',
+            'follow_up_status' => 'menunggu',
+        ]);
+        ProgressNote::create([
+            'user_id' => $siswaLain->id,
+            'created_by' => $this->pengajar->id,
+            'note' => 'Catatan yang tidak dipilih.',
+        ]);
+
+        $response = $this->get(route('progress-notes.export', ['user_id' => $siswaTerpilih->id]))
+            ->assertOk()
+            ->assertDownload('laporan-catatan-perkembangan.csv');
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('Siswa;Catatan;Pengajar', $csv);
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+        $this->assertStringContainsString('2040-04-25', $csv);
+        $this->assertStringNotContainsString('Catatan yang tidak dipilih.', $csv);
+    }
+
+    public function test_siswa_tidak_dapat_mengunduh_ekspor_catatan(): void
+    {
+        $this->actingAs($this->buatSiswa())
+            ->get(route('progress-notes.export'))
+            ->assertForbidden();
+    }
+
     public function test_daftar_catatan_dipaginasi_dan_mempertahankan_filter(): void
     {
         $siswa = $this->buatSiswa();

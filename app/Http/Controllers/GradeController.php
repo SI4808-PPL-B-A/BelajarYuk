@@ -43,16 +43,9 @@ class GradeController extends Controller
             ->when(isset($filters['user_id']), fn ($query) => $query->where('users.id', $filters['user_id']))
             ->orderBy('users.name')
             ->get();
-        $historyQuery = GradeHistory::with('editor')
-            ->orderByDesc('changed_at')
-            ->orderByDesc('id');
-        if (isset($filters['user_id'])) {
-            $historyQuery->where(function (Builder $query) use ($filters) {
-                $query->where('student_before_id', $filters['user_id'])
-                    ->orWhere('student_after_id', $filters['user_id']);
-            });
-        }
-        $history = $historyQuery->paginate(20, ['*'], 'history_page')->withQueryString();
+        $history = $this->filteredHistory($filters)
+            ->paginate(20, ['*'], 'history_page')
+            ->withQueryString();
 
         return view('pbi.nilai.index', compact('grades', 'students', 'recapitulasi', 'filters', 'history'));
     }
@@ -123,6 +116,40 @@ class GradeController extends Controller
         ], $grades);
     }
 
+    public function exportHistory(Request $request): StreamedResponse
+    {
+        $filters = $request->validate([
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
+        ]);
+        $rows = $this->filteredHistory($filters)
+            ->lazy(500)
+            ->map(fn (GradeHistory $event) => [
+                $event->changed_at?->format('Y-m-d H:i:s'),
+                $event->action,
+                $event->student_before_name,
+                $event->student_after_name,
+                $event->activity_before,
+                $event->activity_after,
+                $event->score_before,
+                $event->score_after,
+                $event->reason_change,
+                $event->editor?->name ?? 'Pengajar tidak tersedia',
+            ]);
+
+        return Csv::download('riwayat-perubahan-nilai', [
+            'Waktu',
+            'Aksi',
+            'Nama Siswa Sebelum',
+            'Nama Siswa Sesudah',
+            'Aktivitas Sebelum',
+            'Aktivitas Sesudah',
+            'Nilai Sebelum',
+            'Nilai Sesudah',
+            'Alasan',
+            'Pengajar',
+        ], $rows);
+    }
+
     public function import(Request $request, GradeCsvImportService $importer): RedirectResponse
     {
         $validated = $request->validate([
@@ -186,6 +213,19 @@ class GradeController extends Controller
             })
             ->when(isset($filters['score_min']), fn (Builder $query) => $query->where('score', '>=', $filters['score_min']))
             ->when(isset($filters['score_max']), fn (Builder $query) => $query->where('score', '<=', $filters['score_max']));
+    }
+
+    private function filteredHistory(array $filters): Builder
+    {
+        return GradeHistory::with('editor')
+            ->when(isset($filters['user_id']), function (Builder $query) use ($filters) {
+                $query->where(function (Builder $query) use ($filters) {
+                    $query->where('student_before_id', $filters['user_id'])
+                        ->orWhere('student_after_id', $filters['user_id']);
+                });
+            })
+            ->orderByDesc('changed_at')
+            ->orderByDesc('id');
     }
 
     private function gradeFilters(Request $request): array
