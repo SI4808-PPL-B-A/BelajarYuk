@@ -3,6 +3,16 @@
 @section('title', 'PBI-13 Nilai Siswa')
 
 @section('content')
+    @if($errors->any())
+        <div class="alert" role="alert">
+            <ul>
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <section class="panel">
         <div class="panel-header">
             <div>
