@@ -174,6 +174,60 @@
     @endif
 </div>
 
+@if($slugModul === 'absensi')
+    <div class="panel mb-4 p-3" role="note">
+        Riwayat dari alur absensi lama tetap tersimpan dan hanya-baca di
+        <a href="{{ route('attendance.index') }}" style="text-decoration:underline;">Arsip Presensi Lama</a>.
+        <a class="tombol tombol-utama ml-3" href="{{ route('absensi.bulk.index') }}">Isi Presensi Satu Kelas</a>
+    </div>
+    <section class="panel panel-tabel mb-4 p-4">
+        <form method="get" action="{{ route($s.'.index') }}" class="grid grid-cols-1 gap-3 md:grid-cols-5">
+            <input type="hidden" name="q" value="{{ $cari }}">
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Kelas</span>
+                <select name="id_kelas" class="rounded border p-2">
+                    <option value="">Semua kelas yang dapat diakses</option>
+                    @foreach($classOptions as $kelas)
+                        <option value="{{ $kelas->id_kelas }}" @selected((string) ($filters['id_kelas'] ?? '') === (string) $kelas->id_kelas)>
+                            {{ $kelas->nama }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Dari tanggal</span>
+                <input type="date" name="tanggal_dari" value="{{ $filters['tanggal_dari'] ?? '' }}" class="rounded border p-2">
+            </label>
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Sampai tanggal</span>
+                <input type="date" name="tanggal_sampai" value="{{ $filters['tanggal_sampai'] ?? '' }}" class="rounded border p-2">
+            </label>
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Status</span>
+                <select name="status" class="rounded border p-2">
+                    <option value="">Semua status</option>
+                    @foreach(['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpa' => 'Alpa'] as $nilaiStatus => $labelStatus)
+                        <option value="{{ $nilaiStatus }}" @selected(($filters['status'] ?? '') === $nilaiStatus)>{{ $labelStatus }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <div class="flex items-end gap-2">
+                <button class="tombol tombol-utama" type="submit">Terapkan</button>
+                <a class="tombol tombol-halus" href="{{ route($s.'.index') }}">Reset</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Rekapitulasi presensi">
+        <div class="panel p-3"><div class="kecil">Total catatan</div><strong>{{ $rekapPresensi->total }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Hadir</div><strong>{{ $rekapPresensi->hadir }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Izin</div><strong>{{ $rekapPresensi->izin }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Sakit</div><strong>{{ $rekapPresensi->sakit }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Alpa</div><strong>{{ $rekapPresensi->alpa }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Persentase hadir</div><strong>{{ number_format($rekapPresensi->persentase_hadir, 1, ',', '.') }}%</strong></div>
+    </section>
+@endif
+
 @if(in_array($slugModul, ['kelas', 'tugas'], true))
     <div class="kelas-filter-bar" aria-label="Filter Drill-Down Kelas 7A sampai 12D">
         <a href="{{ route($s.'.index') }}" class="rombel-pil {{ $cari === '' ? 'aktif' : '' }}" style="padding:4px 10px;">Semua Kelas</a>

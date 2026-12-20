@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Kelas;
 use App\Models\LogAudit;
 use App\Models\Notifikasi;
 use App\Models\Pengguna;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ResourceController extends Controller
 {
@@ -97,6 +99,14 @@ class ResourceController extends Controller
 
         switch ($res['own'] ?? null) {
             case 'siswa':
+                if (($res['slug'] ?? '') === 'absensi' && $pengajarId) {
+                    $kelasPengajar = DB::table('kelas')
+                        ->where('id_pengajar', $pengajarId)
+                        ->pluck('id_kelas')
+                        ->all();
+
+                    return $query->whereIn('id_kelas', $kelasPengajar ?: [0]);
+                }
                 if ($pengajarId) {
                     $murid = DB::table('anggota_kelas')
                         ->whereIn('id_kelas', DB::table('kelas')->where('id_pengajar', $pengajarId)->pluck('id_kelas'))
@@ -397,6 +407,54 @@ class ResourceController extends Controller
 
         $cari = trim((string) $request->query('q'));
         $query = $this->scoped($res);
+        $filters = [];
+        $classOptions = collect();
+        $rekapPresensi = null;
+
+        if (($res['slug'] ?? '') === 'absensi') {
+            $filters = $request->validate([
+                'id_kelas' => ['nullable', 'integer', Rule::exists('kelas', 'id_kelas')],
+                'tanggal_dari' => ['nullable', 'date_format:Y-m-d'],
+                'tanggal_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tanggal_dari'],
+                'status' => ['nullable', Rule::in(['hadir', 'izin', 'sakit', 'alpa'])],
+            ]);
+
+            if (! empty($filters['id_kelas'])) {
+                $query->where('id_kelas', $filters['id_kelas']);
+            }
+            if (! empty($filters['tanggal_dari'])) {
+                $query->where('tanggal_pertemuan', '>=', $filters['tanggal_dari']);
+            }
+            if (! empty($filters['tanggal_sampai'])) {
+                $query->where('tanggal_pertemuan', '<=', $filters['tanggal_sampai']);
+            }
+            if (! empty($filters['status'])) {
+                $query->where('status', $filters['status']);
+            }
+
+            $user = auth()->user();
+            $kelasQuery = Kelas::query();
+            if ($user->isPengajar()) {
+                $kelasQuery->where('id_pengajar', $user->pengajar?->id_pengajar ?? 0);
+            } elseif ($user->isSiswa()) {
+                $kelasQuery->whereHas('siswa', fn ($q) => $q->where(
+                    'siswa.id_siswa',
+                    $user->siswa?->id_siswa ?? 0
+                ));
+            }
+            $classOptions = $kelasQuery->orderBy('nama')->get(['id_kelas', 'nama']);
+
+            $rekapPresensi = (clone $query)
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw('COUNT(CASE WHEN status = ? THEN 1 END) as hadir', ['hadir'])
+                ->selectRaw('COUNT(CASE WHEN status = ? THEN 1 END) as izin', ['izin'])
+                ->selectRaw('COUNT(CASE WHEN status = ? THEN 1 END) as sakit', ['sakit'])
+                ->selectRaw('COUNT(CASE WHEN status = ? THEN 1 END) as alpa', ['alpa'])
+                ->first();
+            $rekapPresensi->persentase_hadir = (int) $rekapPresensi->total > 0
+                ? round(((int) $rekapPresensi->hadir / (int) $rekapPresensi->total) * 100, 1)
+                : 0;
+        }
 
         if ($cari !== '') {
             $kolomTeks = collect($res['fields'])->whereIn('type', ['text', 'textarea', 'choice'])->pluck('name')->all();
@@ -444,7 +502,14 @@ class ResourceController extends Controller
                 ->with('saya', auth()->id());
         }
 
-        return view('resource.index', compact('res', 'rows', 'cari'))
+        return view('resource.index', compact(
+            'res',
+            'rows',
+            'cari',
+            'filters',
+            'classOptions',
+            'rekapPresensi'
+        ))
             ->with('canManage', $this->canManage($res))->with('canModerate', $this->canModerate($res));
     }
 
@@ -498,7 +563,14 @@ class ResourceController extends Controller
 
         $data = $this->simpanBerkas($res, $request, $data);
 
-        $row = ($res['model'])::create($data);
+        $row = ($res['slug'] ?? '') === 'absensi'
+            ? DB::transaction(function () use ($res, $data) {
+                Kelas::query()->whereKey($data['id_kelas'])->lockForUpdate()->firstOrFail();
+                $this->validateAbsensi($data);
+
+                return ($res['model'])::create($data);
+            })
+            : ($res['model'])::create($data);
         $this->audit($row, 'buat');
         $this->notifikasi($res, $row);
 
@@ -723,7 +795,27 @@ class ResourceController extends Controller
         }
 
         $data = $this->simpanBerkas($res, $request, $data);
-        $row->fill($data)->save();
+        if (($res['slug'] ?? '') === 'absensi') {
+            $row = DB::transaction(function () use ($res, $row, $data, $id) {
+                $lockedRow = ($res['model'])::query()->lockForUpdate()->findOrFail($id);
+                $payload = array_merge($lockedRow->getAttributes(), $data);
+                $classIds = array_values(array_unique([
+                    (int) $lockedRow->id_kelas,
+                    (int) $payload['id_kelas'],
+                ]));
+                sort($classIds);
+                Kelas::query()->whereIn('id_kelas', $classIds)
+                    ->orderBy('id_kelas')
+                    ->lockForUpdate()
+                    ->get();
+                $this->validateAbsensi($payload, $lockedRow);
+                $lockedRow->fill($data)->save();
+
+                return $lockedRow;
+            });
+        } else {
+            $row->fill($data)->save();
+        }
 
         $this->audit($row, $sebagian ? 'ubah_sebagian' : 'ubah');
 
@@ -857,6 +949,22 @@ class ResourceController extends Controller
         foreach ($f['saring'] ?? [] as $kolom => $nilai) {
             $query->where($kolom, $nilai);
         }
+        $user = auth()->user();
+        if (($f['penyaring'] ?? null) === 'kelas_pengajar' && $user->isPengajar()) {
+            $query->where('id_pengajar', $user->pengajar?->id_pengajar ?? 0);
+        }
+        if (($f['penyaring'] ?? null) === 'siswa_kelas_pengajar' && $user->isPengajar()) {
+            $kelasPengajar = DB::table('kelas')
+                ->where('id_pengajar', $user->pengajar?->id_pengajar ?? 0)
+                ->pluck('id_kelas')
+                ->all();
+            $siswaKelasPengajar = DB::table('anggota_kelas')
+                ->whereIn('id_kelas', $kelasPengajar ?: [0])
+                ->distinct()
+                ->pluck('id_siswa')
+                ->all();
+            $query->whereIn('id_siswa', $siswaKelasPengajar ?: [0]);
+        }
         if (($f['penyaring'] ?? null) === 'tugas_saya') {
             $query = $this->tugasMilikSiswa($query);
         }
@@ -887,6 +995,45 @@ class ResourceController extends Controller
         }
 
         return $baris->mapWithKeys($petakan)->sortBy(fn ($v) => Str::lower($v))->all();
+    }
+
+    protected function validateAbsensi(array $data, $row = null): void
+    {
+        $user = auth()->user();
+        $idKelas = (int) ($data['id_kelas'] ?? 0);
+        $idSiswa = (int) ($data['id_siswa'] ?? 0);
+
+        $kelasQuery = DB::table('kelas')->where('id_kelas', $idKelas);
+        if ($user->isPengajar()) {
+            $kelasQuery->where('id_pengajar', $user->pengajar?->id_pengajar ?? 0);
+        }
+        if (! $kelasQuery->exists()) {
+            throw ValidationException::withMessages([
+                'id_kelas' => 'Pilih kelas yang Anda kelola.',
+            ]);
+        }
+
+        if (! DB::table('anggota_kelas')
+            ->where('id_kelas', $idKelas)
+            ->where('id_siswa', $idSiswa)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'id_siswa' => 'Siswa yang dipilih bukan anggota kelas tersebut.',
+            ]);
+        }
+
+        $duplikat = DB::table('absensi')
+            ->where('id_kelas', $idKelas)
+            ->where('id_siswa', $idSiswa)
+            ->where('tanggal_pertemuan', $data['tanggal_pertemuan']);
+        if ($row) {
+            $duplikat->where('id_absensi', '<>', $row->getKey());
+        }
+        if ($duplikat->exists()) {
+            throw ValidationException::withMessages([
+                'tanggal_pertemuan' => 'Absensi siswa untuk kelas dan tanggal pertemuan ini sudah tercatat.',
+            ]);
+        }
     }
 
     /** Tugas yang layak dikumpulkan siswa ini: terbit atau tutup pada kelasnya. */

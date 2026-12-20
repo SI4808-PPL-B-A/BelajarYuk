@@ -312,6 +312,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <input type="hidden" name="return_to" value="attendance">
+                                    <input type="text" name="reason" aria-label="Alasan penghapusan nilai" placeholder="Alasan penghapusan" required>
                                     <button type="submit" class="action">Hapus</button>
                                 </form>
                             </td>
@@ -324,7 +325,7 @@
         <section class="panel">
             <div class="panel-header">
                 <h2>{{ $absensi['title'] }}</h2>
-                <button class="primary-btn open-form" data-form="absensi">+ Catat Absensi</button>
+                <a class="primary-btn" href="{{ route('absensi.index') }}">Buka Presensi Berbasis Kelas</a>
             </div>
             <p class="muted">{{ $absensi['description'] }}</p>
             <table>
@@ -341,15 +342,7 @@
                             <td>{{ $row['siswa'] ?? $row[0] }}</td>
                             <td>{{ $row['pertemuan'] ?? $row[1] }}</td>
                             <td>{{ $row['status'] ?? $row[2] }}</td>
-                            <td>
-                                <button type="button" class="action open-edit" data-id="{{ $row['id'] ?? '' }}" data-user-id="{{ $row['user_id'] ?? '' }}" data-siswa="{{ $row['siswa'] ?? $row[0] }}" data-pertemuan="{{ $row['pertemuan'] ?? $row[1] }}" data-status="{{ $row['status'] ?? $row[2] }}" data-notes="{{ $row['notes'] ?? '' }}">Ubah</button>
-                                <span> | </span>
-                                <form method="POST" action="{{ route('attendance.destroy', $row['id'] ?? 0) }}" class="delete-form" data-confirm="Hapus data absensi ini?" style="display:inline;">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="action">Hapus</button>
-                                </form>
-                            </td>
+                            <td>{{ $row['notes'] ?? '' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -383,6 +376,7 @@
                                     <form method="POST" action="{{ route('progress-notes.destroy', $row['id']) }}" class="delete-form" data-confirm="Hapus catatan perkembangan ini?" style="display:inline;">
                                         @csrf
                                         @method('DELETE')
+                                        <input type="hidden" name="return_to" value="attendance">
                                         <button type="submit" class="action">Hapus</button>
                                     </form>
                                 @else
@@ -396,7 +390,7 @@
         </section>
     </main>
 
-    <form method="POST" action="{{ route('attendance.store') }}" class="modal" id="formModal" aria-label="Form input" style="display: none;" data-grade-store="{{ route('grades.store') }}" data-grade-update="{{ url('/nilai') }}" data-attendance-store="{{ route('attendance.store') }}" data-attendance-update="{{ url('/attendance') }}" data-note-store="{{ route('progress-notes.store') }}" data-note-update="{{ url('/catatan') }}">
+    <form method="POST" action="{{ route('grades.store') }}" class="modal" id="formModal" aria-label="Form input" style="display: none;" data-grade-store="{{ route('grades.store') }}" data-grade-update="{{ url('/nilai') }}" data-note-store="{{ route('progress-notes.store') }}" data-note-update="{{ url('/catatan') }}">
         @csrf
         <input type="hidden" name="form_type" id="formType" value="nilai">
         <input type="hidden" name="attendance_id" id="attendanceId" value="">
@@ -462,7 +456,7 @@
             formType.value = 'nilai';
             document.getElementById('formMethod').value = 'POST';
             modal.method = 'POST';
-            modal.action = modal.dataset.attendanceStore;
+            modal.action = modal.dataset.gradeStore;
         };
 
         const openForm = (type, payload = {}) => {
@@ -470,43 +464,7 @@
             attendanceId.value = payload.id || '';
             document.getElementById('formMethod').value = payload.id ? 'PUT' : 'POST';
 
-            if (type === 'absensi') {
-                modal.method = 'POST';
-                modal.action = payload.id
-                    ? `${modal.dataset.attendanceUpdate}/${payload.id}`
-                    : modal.dataset.attendanceStore;
-                modalTitle.textContent = payload.id ? 'Edit Absensi' : 'Catat Absensi';
-                modalBody.innerHTML = `
-                    <label class="field-label">Siswa</label>
-                    <select class="field-box" name="user_id">
-                        <option value="">Pilih siswa</option>
-                        ${studentOptions(payload.userId)}
-                    </select>
-
-                    <label class="field-label">Atau nama siswa baru</label>
-                    <input class="field-box" type="text" name="siswa" value="" placeholder="Contoh: Budi Santoso" />
-
-                    <div class="two-col">
-                        <div>
-                            <label class="field-label">Pertemuan</label>
-                            <input class="field-box" type="text" name="pertemuan" value="${payload.pertemuan || 'Pertemuan 3'}" />
-                        </div>
-                        <div>
-                            <label class="field-label">Status</label>
-                            <select class="field-box" name="status">
-                                <option value="Hadir" ${(payload.status === 'Hadir' || !payload.status) ? 'selected' : ''}>Hadir</option>
-                                <option value="Izin" ${(payload.status === 'Izin') ? 'selected' : ''}>Izin</option>
-                                <option value="Sakit" ${(payload.status === 'Sakit') ? 'selected' : ''}>Sakit</option>
-                                <option value="Alpha" ${(payload.status === 'Alpha') ? 'selected' : ''}>Alpha</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <label class="field-label">Catatan</label>
-                    <textarea class="textarea-box" name="notes">${payload.notes || 'Masuk tepat waktu.'}</textarea>
-                `;
-                submitBtn.textContent = payload.id ? 'Update Absensi' : 'Simpan Absensi';
-            } else if (type === 'nilai') {
+            if (type === 'nilai') {
                 modal.method = 'POST';
                 modal.action = payload.id
                     ? `${modal.dataset.gradeUpdate}/${payload.id}`
@@ -548,7 +506,7 @@
                     </select>
 
                     <label class="field-label">Catatan perkembangan</label>
-                    <textarea class="textarea-box" name="note" required>${payload.catatan || ''}</textarea>
+                    <textarea class="textarea-box" name="note" required>${escapeHtml(payload.catatan ?? '')}</textarea>
                 `;
                 submitBtn.textContent = payload.id ? 'Update Catatan' : 'Simpan Catatan';
             }
@@ -558,17 +516,6 @@
 
         document.querySelectorAll('.open-form').forEach(button => {
             button.addEventListener('click', () => openForm(button.dataset.form));
-        });
-
-        document.querySelectorAll('.open-edit').forEach(button => {
-            button.addEventListener('click', () => openForm('absensi', {
-                id: button.dataset.id,
-                userId: button.dataset.userId,
-                siswa: button.dataset.siswa,
-                pertemuan: button.dataset.pertemuan,
-                status: button.dataset.status,
-                notes: button.dataset.notes
-            }));
         });
 
         document.querySelectorAll('.open-edit-grade').forEach(button => {
@@ -613,6 +560,13 @@
                 aktivitas: @json(old('activity')),
                 nilai: @json(old('score')),
                 alasan: @json(old('reason'))
+            });
+        @endif
+        @if($errors->any() && old('form_type') === 'catatan')
+            openForm('catatan', {
+                id: @json(old('attendance_id')),
+                userId: @json(old('user_id')),
+                catatan: @json(old('note'))
             });
         @endif
     </script>

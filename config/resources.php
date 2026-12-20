@@ -170,8 +170,8 @@ return [
         'manage' => ['pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'siswa',
         'columns' => ['siswa.pengguna.nama', 'tanggal_pertemuan', 'status', 'keterangan'],
         'fields' => [
-            ['name' => 'id_kelas', 'label' => 'Kelas', 'type' => 'source', 'source' => App\Models\Kelas::class, 'label_col' => 'nama', 'rules' => 'required'],
-            ['name' => 'id_siswa', 'label' => 'Siswa', 'type' => 'source', 'source' => App\Models\Siswa::class, 'label_col' => 'pengguna.nama', 'rules' => 'required'],
+            ['name' => 'id_kelas', 'label' => 'Kelas', 'type' => 'source', 'source' => App\Models\Kelas::class, 'label_col' => 'nama', 'penyaring' => 'kelas_pengajar', 'rules' => 'required'],
+            ['name' => 'id_siswa', 'label' => 'Siswa', 'type' => 'source', 'source' => App\Models\Siswa::class, 'label_col' => 'pengguna.nama', 'penyaring' => 'siswa_kelas_pengajar', 'rules' => 'required'],
             ['name' => 'tanggal_pertemuan', 'label' => 'Tanggal pertemuan', 'type' => 'date', 'rules' => 'required|date'],
             ['name' => 'status', 'label' => 'Status', 'type' => 'choice', 'options' => ['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpa' => 'Alpa'], 'rules' => 'required'],
             ['name' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'rules' => 'nullable'],

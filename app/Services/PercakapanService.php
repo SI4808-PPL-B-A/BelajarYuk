@@ -9,6 +9,7 @@ use App\Models\PercakapanPribadi;
 use App\Models\PesanPribadi;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Support\Csv;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -258,13 +259,7 @@ class PercakapanService
 
     public function sanitasiNilaiCsv(?string $nilai): string
     {
-        $teks = (string) ($nilai ?? '');
-
-        if ($teks !== '' && preg_match('/^[=+\-@\t\r]/', $teks) === 1) {
-            return "'" . $teks;
-        }
-
-        return $teks;
+        return Csv::safeCell($nilai);
     }
 
     public function bangunBarisCsv(PercakapanPribadi $percakapan): array

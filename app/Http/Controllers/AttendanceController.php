@@ -8,8 +8,6 @@ use App\Models\ProgressNote;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -63,8 +61,8 @@ class AttendanceController extends Controller
 
         $absensi = [
             'title' => 'PBI-14 Absensi Kelas',
-            'description' => 'Satu kelas, satu pertemuan, satu pengiriman. Data ganda ditolak.',
-            'columns' => ['Siswa', 'Pertemuan', 'Status', 'Aksi'],
+            'description' => 'Riwayat dari alur lama ditampilkan hanya-baca. Catat dan kelola presensi baru pada modul berbasis kelas.',
+            'columns' => ['Siswa', 'Pertemuan', 'Status', 'Catatan'],
             'rows' => $absensiRows,
         ];
 
@@ -145,85 +143,19 @@ class AttendanceController extends Controller
             return redirect()->route('attendance.index')->with('success', 'Catatan perkembangan berhasil disimpan.');
         }
 
-        $validated = $request->validate([
-            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
-            'siswa' => ['nullable', 'required_without:user_id', 'string', 'max:255'],
-            'pertemuan' => ['required', 'string', 'max:255'],
-            'status' => ['required', 'in:Hadir,Izin,Sakit,Alpha'],
-            'notes' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        if (isset($validated['user_id'])) {
-            $user = User::findOrFail($validated['user_id']);
-        } elseif (!empty($validated['siswa'])) {
-            $slug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '.', trim($validated['siswa'])));
-            $email = ($slug ?: 'siswa') . '@belajaryuk.test';
-            $user = User::firstOrCreate(
-                ['email' => $email],
-                ['name' => trim($validated['siswa']), 'password' => Hash::make(Str::random(40)), 'role' => 'siswa']
-            );
-        }
-        abort_unless($user->role === 'siswa', 422, 'Pilih akun siswa yang valid.');
-
-        $date = now()->toDateString();
-        $attendanceId = $request->input('attendance_id');
-
-        if ($attendanceId) {
-            $attendance = Attendance::findOrFail($attendanceId);
-            $attendance->update([
-                'user_id' => $user->id,
-                'date' => $date,
-                'status' => $validated['status'],
-                'notes' => $validated['notes'] ?: $validated['pertemuan'],
-            ]);
-
-            return redirect()->route('attendance.index')->with('success', 'Absensi berhasil diperbarui.');
-        }
-
-        $existingAttendance = Attendance::where('user_id', $user->id)
-            ->where('date', $date)
-            ->exists();
-
-        if ($existingAttendance) {
-            return redirect()->route('attendance.index')
-                ->with('error', 'Absensi untuk siswa dan pertemuan hari ini sudah ada.');
-        }
-
-        Attendance::create([
-            'user_id' => $user->id,
-            'date' => $date,
-            'status' => $validated['status'],
-            'notes' => $validated['notes'] ?: $validated['pertemuan'],
-        ]);
-
-        return redirect()->route('attendance.index')->with('success', 'Absensi berhasil disimpan.');
+        return redirect()->route('absensi.index')
+            ->with('error', 'Pencatatan baru menggunakan modul PBI-14 berbasis kelas. Riwayat lama tidak diubah.');
     }
 
-    public function update(Request $request, Attendance $attendance)
+    public function update(Attendance $attendance)
     {
-        $validated = $request->validate([
-            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
-            'siswa' => ['nullable', 'string', 'max:255'],
-            'pertemuan' => ['required', 'string', 'max:255'],
-            'status' => ['required', 'in:Hadir,Izin,Sakit,Alpha'],
-            'notes' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        $attendance->update([
-            'user_id' => isset($validated['user_id'])
-                ? $validated['user_id']
-                : $attendance->user_id,
-            'status' => $validated['status'],
-            'notes' => $validated['notes'] ?: $validated['pertemuan'],
-        ]);
-
-        return redirect()->route('attendance.index')->with('success', 'Absensi berhasil diperbarui.');
+        return redirect()->route('attendance.index')
+            ->with('error', 'Riwayat absensi lama hanya-baca dan tidak diubah.');
     }
 
     public function destroy(Attendance $attendance)
     {
-        $attendance->delete();
-
-        return redirect()->route('attendance.index')->with('success', 'Absensi berhasil dihapus.');
+        return redirect()->route('attendance.index')
+            ->with('error', 'Riwayat absensi lama hanya-baca dan tidak dihapus.');
     }
 }

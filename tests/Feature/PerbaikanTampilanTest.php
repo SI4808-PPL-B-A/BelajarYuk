@@ -109,7 +109,30 @@ class PerbaikanTampilanTest extends TestCase
         $html = $this->actingAs($this->akun('sari@belajaryuk.test'))->get('/beranda')->content();
 
         $this->assertStringContainsString('href="'.route('grades.index').'"', $html);
-        $this->assertStringContainsString('href="'.route('attendance.index').'"', $html);
+        $this->assertStringContainsString('href="'.route('absensi.index').'"', $html);
         $this->assertStringContainsString('href="'.route('progress-notes.index').'"', $html);
+    }
+
+    public function test_pbi_13_sampai_15_hanya_muncul_di_grup_penilaian_dan_pemantauan(): void
+    {
+        foreach (['admin@belajaryuk.test', 'sari@belajaryuk.test'] as $email) {
+            $html = $this->actingAs($this->akun($email))->get('/beranda')->content();
+            $quickRoomStart = strpos($html, 'data-grup-id="ruang-cepat"');
+            $penilaianStart = strpos($html, 'data-grup-id="penilaian-dan-pemantauan"');
+
+            $this->assertNotFalse($quickRoomStart);
+            $this->assertNotFalse($penilaianStart);
+            $this->assertGreaterThan($quickRoomStart, $penilaianStart);
+
+            $quickRoomEnd = strpos($html, '</details>', $quickRoomStart);
+            $penilaianEnd = strpos($html, '</details>', $penilaianStart);
+            $quickRoom = substr($html, $quickRoomStart, $quickRoomEnd - $quickRoomStart);
+            $penilaian = substr($html, $penilaianStart, $penilaianEnd - $penilaianStart);
+
+            foreach (['PBI-13', 'PBI-14', 'PBI-15'] as $pbi) {
+                $this->assertStringNotContainsString($pbi, $quickRoom);
+                $this->assertStringContainsString($pbi, $penilaian);
+            }
+        }
     }
 }

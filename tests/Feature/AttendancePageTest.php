@@ -140,20 +140,45 @@ class AttendancePageTest extends TestCase
         ];
     }
 
-    public function test_attendance_can_be_submitted_to_database(): void
+    public function test_legacy_attendance_is_read_only_and_links_to_class_based_module(): void
     {
-        $response = $this->post('/attendance/store', [
-            'siswa' => 'Siswa A',
-            'pertemuan' => 'Pertemuan 3',
+        $student = User::factory()->create(['role' => 'siswa']);
+        $legacy = Attendance::create([
+            'user_id' => $student->id,
+            'date' => now()->toDateString(),
             'status' => 'Hadir',
-            'notes' => 'Masuk tepat waktu',
+            'notes' => 'ABSENSI|Siswa Lama|Pertemuan 3|Masuk tepat waktu',
         ]);
 
-        $response->assertRedirect('/attendance');
-        $this->assertDatabaseHas('attendances', [
+        $this->get('/attendance')
+            ->assertOk()
+            ->assertSee(route('absensi.index'))
+            ->assertDontSee('data-form="absensi"', false)
+            ->assertDontSee('class="action open-edit"', false);
+
+        $this->post('/attendance/store', [
+            'siswa' => 'Siswa Baru',
+            'pertemuan' => 'Pertemuan 4',
             'status' => 'Hadir',
-            'notes' => 'Masuk tepat waktu',
+        ])->assertRedirect(route('absensi.index'))
+            ->assertSessionHas('error');
+
+        $this->put('/attendance/'.$legacy->id, [
+            'pertemuan' => 'Pertemuan Revisi',
+            'status' => 'Izin',
+        ])->assertRedirect(route('attendance.index'))
+            ->assertSessionHas('error');
+
+        $this->delete('/attendance/'.$legacy->id)
+            ->assertRedirect(route('attendance.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $legacy->id,
+            'status' => 'Hadir',
+            'notes' => 'ABSENSI|Siswa Lama|Pertemuan 3|Masuk tepat waktu',
         ]);
+        $this->assertDatabaseMissing('users', ['name' => 'Siswa Baru']);
     }
 
     public function test_grade_can_be_submitted_and_deleted(): void
@@ -199,6 +224,7 @@ class AttendancePageTest extends TestCase
 
         $deleteResponse = $this->delete('/nilai/' . $grade->id, [
             'return_to' => 'attendance',
+            'reason' => 'Nilai tercatat ganda.',
         ]);
         $deleteResponse->assertRedirect('/attendance');
         $this->assertDatabaseMissing('grades', ['id' => $grade->id]);
@@ -234,9 +260,14 @@ class AttendancePageTest extends TestCase
     {
         $student = User::factory()->create(['role' => 'siswa']);
 
+        $this->get('/attendance')
+            ->assertOk()
+            ->assertSee('name="return_to" value="attendance"', false);
+
         $response = $this->post('/catatan', [
             'user_id' => $student->id,
             'note' => 'Sudah lebih percaya diri saat presentasi.',
+            'return_to' => 'attendance',
         ]);
 
         $response->assertRedirect('/attendance');
@@ -251,6 +282,7 @@ class AttendancePageTest extends TestCase
         $updateResponse = $this->put('/catatan/' . $note->id, [
             'user_id' => $student->id,
             'note' => 'Sudah lebih percaya diri dan aktif bertanya.',
+            'return_to' => 'attendance',
         ]);
         $updateResponse->assertRedirect('/attendance');
         $this->assertDatabaseHas('progress_notes', [
@@ -259,9 +291,31 @@ class AttendancePageTest extends TestCase
             'note' => 'Sudah lebih percaya diri dan aktif bertanya.',
         ]);
 
-        $deleteResponse = $this->delete('/catatan/' . $note->id);
+        $deleteResponse = $this->delete('/catatan/' . $note->id, [
+            'return_to' => 'attendance',
+        ]);
         $deleteResponse->assertRedirect('/attendance');
         $this->assertDatabaseMissing('progress_notes', ['id' => $note->id]);
+    }
+
+    public function test_invalid_progress_note_submission_reopens_modal_and_shows_validation_error(): void
+    {
+        $this->from('/attendance')
+            ->post('/catatan', [
+                'form_type' => 'catatan',
+                'attendance_id' => '',
+                'return_to' => 'attendance',
+                'user_id' => $this->teacher->id,
+                'note' => 'Catatan tetap tersimpan saat validasi gagal.',
+            ])
+            ->assertRedirect('/attendance')
+            ->assertSessionHasErrors(['user_id']);
+
+        $this->get('/attendance')
+            ->assertOk()
+            ->assertSee('user id yang dipilih tidak ditemukan.')
+            ->assertSee("openForm('catatan', {", false)
+            ->assertSee('catatan: "Catatan tetap tersimpan saat validasi gagal."', false);
     }
 
     public function test_grades_and_progress_notes_reject_non_student_targets(): void
@@ -336,109 +390,4 @@ class AttendancePageTest extends TestCase
         ]);
     }
 
-    public function test_attendance_can_be_added_for_different_students(): void
-    {
-        $studentA = \App\Models\User::factory()->create([
-            'name' => 'Siswa Alpha',
-            'email' => 'alpha@example.com',
-            'role' => 'siswa',
-        ]);
-
-        $studentB = \App\Models\User::factory()->create([
-            'name' => 'Siswa Beta',
-            'email' => 'beta@example.com',
-            'role' => 'siswa',
-        ]);
-
-        $this->post('/attendance/store', [
-            'user_id' => $studentA->id,
-            'pertemuan' => 'Pertemuan 3',
-            'status' => 'Hadir',
-            'notes' => 'Masuk tepat waktu',
-        ])->assertRedirect('/attendance');
-
-        $this->post('/attendance/store', [
-            'user_id' => $studentB->id,
-            'pertemuan' => 'Pertemuan 3',
-            'status' => 'Izin',
-            'notes' => 'Ada acara keluarga',
-        ])->assertRedirect('/attendance');
-
-        $this->assertDatabaseHas('attendances', [
-            'user_id' => $studentA->id,
-            'status' => 'Hadir',
-        ]);
-        $this->assertDatabaseHas('attendances', [
-            'user_id' => $studentB->id,
-            'status' => 'Izin',
-        ]);
-    }
-
-    public function test_attendance_can_create_a_new_student_from_the_form(): void
-    {
-        $this->post('/attendance/store', [
-            'siswa' => 'Siswa Baru',
-            'pertemuan' => 'Pertemuan 4',
-            'status' => 'Hadir',
-            'notes' => 'Masuk tepat waktu',
-        ])->assertRedirect('/attendance');
-
-        $this->assertDatabaseHas('users', [
-            'name' => 'Siswa Baru',
-            'role' => 'siswa',
-        ]);
-
-        $student = \App\Models\User::where('name', 'Siswa Baru')->firstOrFail();
-        $this->assertDatabaseHas('attendances', [
-            'user_id' => $student->id,
-            'status' => 'Hadir',
-        ]);
-    }
-
-    public function test_attendance_can_be_updated_and_deleted(): void
-    {
-        $user = \App\Models\User::factory()->create([
-            'email' => 'testuser@example.com',
-        ]);
-
-        $attendance = \App\Models\Attendance::create([
-            'user_id' => $user->id,
-            'date' => now()->toDateString(),
-            'status' => 'Hadir',
-            'notes' => 'Awal',
-        ]);
-
-        $response = $this->post('/attendance/store', [
-            'attendance_id' => $attendance->id,
-            'siswa' => 'Siswa A',
-            'pertemuan' => 'Pertemuan 4',
-            'status' => 'Izin',
-            'notes' => 'Acara keluarga',
-        ]);
-
-        $response->assertRedirect('/attendance');
-        $this->assertDatabaseHas('attendances', [
-            'id' => $attendance->id,
-            'status' => 'Izin',
-            'notes' => 'Acara keluarga',
-        ]);
-
-        $updateResponse = $this->put('/attendance/' . $attendance->id, [
-            'pertemuan' => 'Pertemuan 5',
-            'status' => 'Sakit',
-            'notes' => 'Surat izin terlampir',
-        ]);
-        $updateResponse->assertRedirect('/attendance');
-        $this->assertDatabaseHas('attendances', [
-            'id' => $attendance->id,
-            'status' => 'Sakit',
-            'notes' => 'Surat izin terlampir',
-        ]);
-
-        $deleteResponse = $this->delete('/attendance/' . $attendance->id);
-        $deleteResponse->assertRedirect('/attendance');
-        $this->assertDatabaseMissing('attendances', [
-            'id' => $attendance->id,
-        ]);
-    }
 }

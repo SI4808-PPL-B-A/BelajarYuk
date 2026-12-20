@@ -23,9 +23,39 @@
             </div>
         </div>
 
+        <form method="GET" action="{{ route('grades.index') }}">
+            <div class="form-grid">
+                <label class="field">Siswa
+                    <select name="user_id">
+                        <option value="">Semua siswa</option>
+                        @foreach($students as $student)
+                            <option value="{{ $student->id }}" @selected((string) ($filters['user_id'] ?? '') === (string) $student->id)>{{ $student->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="field">Cari siswa atau aktivitas
+                    <input type="search" name="search" maxlength="100" value="{{ $filters['search'] ?? '' }}">
+                </label>
+                <label class="field">Nilai minimum
+                    <input type="number" name="score_min" min="0" max="100" value="{{ $filters['score_min'] ?? '' }}">
+                </label>
+                <label class="field">Nilai maksimum
+                    <input type="number" name="score_max" min="0" max="100" value="{{ $filters['score_max'] ?? '' }}">
+                </label>
+            </div>
+            <div style="display:flex; gap:12px; margin:14px 0;">
+                <button class="btn" type="submit">Filter Nilai</button>
+                <a class="action" href="{{ route('grades.index') }}">Reset Filter</a>
+                <a class="action" href="{{ route('grades.export', request()->query()) }}">Ekspor CSV</a>
+            </div>
+        </form>
+
         <form method="POST" action="{{ route('grades.store') }}">
             @csrf
             <input type="hidden" name="return_to" value="grades">
+            @foreach($filters as $filter => $value)
+                <input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">
+            @endforeach
             <div class="form-grid">
                 <label class="field">
                     Siswa
@@ -90,6 +120,9 @@
                                     @method('PUT')
                                     <input type="hidden" name="grade_id" value="{{ $grade->id }}">
                                     <input type="hidden" name="return_to" value="grades">
+                                    @foreach($filters as $filter => $value)
+                                        <input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">
+                                    @endforeach
                                     <label class="field">Siswa
                                         <select name="user_id" required aria-invalid="{{ $editFailed && $errors->has('user_id') ? 'true' : 'false' }}">
                                             @foreach($students as $student)
@@ -132,6 +165,12 @@
                             <form method="POST" action="{{ route('grades.destroy', $grade) }}" style="display:inline;" onsubmit="return confirm('Yakin ingin menghapus nilai ini? Tindakan ini tidak dapat dibatalkan.')">
                                 @csrf
                                 @method('DELETE')
+                                @foreach($filters as $filter => $value)
+                                    <input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">
+                                @endforeach
+                                <label class="field">Alasan penghapusan
+                                    <input name="reason" maxlength="255" required>
+                                </label>
                                 <button type="submit" class="action">Hapus</button>
                             </form>
                         </td>
@@ -141,13 +180,14 @@
                 @endforelse
             </tbody>
         </table>
+        <div>{{ $grades->links() }}</div>
     </section>
 
     <section class="panel">
         <div class="panel-header">
             <h2>Rekapitulasi Nilai</h2>
         </div>
-        <p class="muted">Jumlah nilai dan rata-rata skor untuk setiap siswa.</p>
+        <p class="muted">Jumlah nilai dan rata-rata mengikuti filter yang sedang dipakai.</p>
         <table>
             <thead>
                 <tr><th>Siswa</th><th>Jumlah Nilai</th><th>Rata-rata</th></tr>
@@ -164,5 +204,35 @@
                 @endforelse
             </tbody>
         </table>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Riwayat Perubahan Nilai</h2>
+        </div>
+        <p class="muted">Perubahan dan penghapusan tersimpan sebagai jejak audit yang tidak ikut terhapus bersama nilai.</p>
+        <table>
+            <thead>
+                <tr><th>Waktu</th><th>Siswa</th><th>Perubahan</th><th>Nilai</th><th>Alasan</th><th>Pengajar</th></tr>
+            </thead>
+            <tbody>
+                @forelse($history as $event)
+                    <tr>
+                        <td>{{ $event->changed_at->format('d M Y H:i') }}</td>
+                        <td>{{ $event->student_after_name ?? $event->student_before_name ?? 'Siswa' }}</td>
+                        <td>
+                            {{ ucfirst($event->action) }}:
+                            {{ $event->activity_before ?? '—' }} → {{ $event->activity_after ?? '—' }}
+                        </td>
+                        <td>{{ $event->score_before ?? '—' }} → {{ $event->score_after ?? '—' }}</td>
+                        <td>{{ $event->reason_change }}</td>
+                        <td>{{ $event->editor?->name ?? 'Pengajar tidak tersedia' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6">Belum ada riwayat perubahan nilai.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <div>{{ $history->links() }}</div>
     </section>
 @endsection

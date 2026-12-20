@@ -58,6 +58,84 @@ class GradeTest extends TestCase
             ->assertSee('0');
     }
 
+    public function test_filter_nilai_dan_rekapitulasi_mengikuti_siswa_aktivitas_dan_rentang_skor(): void
+    {
+        $siswaA = $this->buatSiswa();
+        $siswaB = User::factory()->create(['name' => 'Siswa Filter B', 'role' => 'siswa']);
+        $this->buatNilai($siswaA);
+        Grade::create([
+            'user_id' => $siswaA->id,
+            'activity' => 'Kuis Lanjutan',
+            'score' => 91,
+            'reason' => 'Nilai kuis lanjutan.',
+        ]);
+        Grade::create([
+            'user_id' => $siswaB->id,
+            'activity' => 'Latihan Matematika',
+            'score' => 95,
+            'reason' => 'Nilai siswa lain.',
+        ]);
+
+        $this->get(route('grades.index', [
+            'user_id' => $siswaA->id,
+            'search' => 'Lanjutan',
+            'score_min' => 90,
+            'score_max' => 95,
+        ]))
+            ->assertOk()
+            ->assertViewHas('grades', fn ($grades) => $grades->total() === 1)
+            ->assertViewHas('recapitulasi', fn ($recap) => $recap->count() === 1
+                && (int) $recap->first()->id === $siswaA->id
+                && (int) $recap->first()->total_nilai === 1
+                && (float) $recap->first()->rata_rata === 91.0);
+    }
+
+    public function test_daftar_nilai_dipaginasi_dan_mempertahankan_filter(): void
+    {
+        $siswa = $this->buatSiswa();
+        foreach (range(1, 26) as $urutan) {
+            Grade::create([
+                'user_id' => $siswa->id,
+                'activity' => "Kuis {$urutan}",
+                'score' => 80,
+                'reason' => 'Nilai kuis.',
+            ]);
+        }
+
+        $this->get(route('grades.index', ['search' => 'Kuis', 'score_min' => 75]))
+            ->assertOk()
+            ->assertViewHas('grades', fn ($grades) => $grades->total() === 26
+                && $grades->count() === 25
+                && $grades->hasMorePages())
+            ->assertSee('search=Kuis');
+    }
+
+    public function test_ekspor_csv_mengikuti_filter_dan_mencegah_formula_spreadsheet(): void
+    {
+        $siswa = $this->buatSiswa();
+        Grade::create([
+            'user_id' => $siswa->id,
+            'activity' => '=HYPERLINK("https://example.test")',
+            'score' => 80,
+            'reason' => 'Nilai untuk ekspor.',
+        ]);
+        Grade::create([
+            'user_id' => $this->buatSiswa()->id,
+            'activity' => 'Aktivitas tidak dipilih',
+            'score' => 90,
+            'reason' => 'Tidak boleh ikut ekspor.',
+        ]);
+
+        $response = $this->get(route('grades.export', ['user_id' => $siswa->id]))
+            ->assertOk()
+            ->assertDownload('laporan-nilai.csv');
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('Siswa;Aktivitas;Nilai', $csv);
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+        $this->assertStringNotContainsString('Aktivitas tidak dipilih', $csv);
+    }
+
     public function test_pengajar_dapat_menyimpan_nilai_siswa(): void
     {
         $siswa = $this->buatSiswa();
@@ -74,6 +152,12 @@ class GradeTest extends TestCase
             'activity' => 'Kuis Aljabar',
             'score' => 88,
             'reason' => 'Hasil penilaian kuis.',
+        ]);
+        $this->assertDatabaseHas('grade_histories', [
+            'action' => 'created',
+            'student_after_id' => $siswa->id,
+            'score_after' => 88,
+            'changed_by' => $this->pengajar->id,
         ]);
     }
 
@@ -114,6 +198,13 @@ class GradeTest extends TestCase
             'score' => 95,
             'reason' => 'Jawaban dikoreksi.',
         ]);
+        $this->assertDatabaseHas('grade_histories', [
+            'grade_id' => $nilai->id,
+            'action' => 'updated',
+            'score_before' => 82,
+            'score_after' => 95,
+            'reason_change' => 'Jawaban dikoreksi.',
+        ]);
     }
 
     public function test_input_edit_dan_record_tetap_terjaga_saat_validasi_gagal(): void
@@ -152,10 +243,19 @@ class GradeTest extends TestCase
         $siswa = $this->buatSiswa();
         $nilai = $this->buatNilai($siswa);
 
-        $this->delete(route('grades.destroy', $nilai))
+        $this->delete(route('grades.destroy', $nilai), [
+            'reason' => 'Nilai tercatat pada siswa yang salah.',
+        ])
             ->assertRedirect(route('grades.index'));
 
         $this->assertDatabaseMissing('grades', ['id' => $nilai->id]);
+        $this->assertDatabaseHas('grade_histories', [
+            'grade_id' => null,
+            'action' => 'deleted',
+            'student_before_id' => $siswa->id,
+            'score_before' => 82,
+            'reason_change' => 'Nilai tercatat pada siswa yang salah.',
+        ]);
     }
 
     public function test_halaman_nilai_meminta_konfirmasi_sebelum_menghapus(): void
