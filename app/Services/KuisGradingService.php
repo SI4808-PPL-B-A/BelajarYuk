@@ -8,6 +8,7 @@ use App\Models\Siswa;
 use App\Models\Soal;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Mengelola penilaian otomatis butir objektif (PG, Benar/Salah, Isian), penyimpanan
@@ -114,6 +115,7 @@ class KuisGradingService
                     $skor,
                     $totalBobot,
                     $persen . '%',
+                    $this->tentukanPredikat((float) $persen),
                     $rows->whereNull('skor')->count(),
                 ];
             })
@@ -162,5 +164,43 @@ class KuisGradingService
         }
 
         return $analisis;
+    }
+
+    public function tentukanPredikat(float $persen): string
+    {
+        return match (true) {
+            $persen >= 85 => 'Sangat Baik',
+            $persen >= 75 => 'Baik',
+            $persen >= 60 => 'Cukup',
+            default       => 'Perlu Remedial',
+        };
+    }
+
+    public function siswaBelumMengerjakan(Kuis $kuis): Collection
+    {
+        if (! $kuis->id_kelas || ! Schema::hasTable('anggota_kelas')) {
+            return collect();
+        }
+
+        $idSudah = JawabanKuis::where('id_kuis', $kuis->id_kuis)
+            ->pluck('id_siswa')
+            ->unique()
+            ->all();
+
+        $idAnggota = DB::table('anggota_kelas')
+            ->where('id_kelas', $kuis->id_kelas)
+            ->pluck('id_siswa')
+            ->unique()
+            ->all();
+
+        $idBelum = array_values(array_diff($idAnggota, $idSudah));
+        if (empty($idBelum)) {
+            return collect();
+        }
+
+        return Siswa::with('pengguna')
+            ->whereIn('id_siswa', $idBelum)
+            ->orderBy('nis')
+            ->get();
     }
 }
