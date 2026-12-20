@@ -45,7 +45,7 @@ class Pbi10TugasTest extends TestCase
         $response = $this->actingAs($this->pengajar)->get(route('dashboard.pengajar'));
 
         $response->assertStatus(200);
-        $response->assertSee('PBI-10 Tugas');
+        $response->assertSee('Kelola Tugas');
         $response->assertSee('Latihan Bab 2');
         $response->assertSee('8A');
     }

@@ -28,7 +28,7 @@ class GradeTest extends TestCase
 
         $this->get('/nilai')
             ->assertOk()
-            ->assertSee('PBI-13 Nilai Siswa')
+            ->assertSee('Nilai Siswa')
             ->assertSee($siswa->name)
             ->assertSee('Latihan Matematika');
     }

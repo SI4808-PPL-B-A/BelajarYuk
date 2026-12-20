@@ -19,9 +19,9 @@ class AkademikDashboardEdgeCaseTest extends TestCase
 
         $response->assertOk()
             ->assertViewIs('akademik')
-            ->assertSee('PBI-04 Jenjang Pendidikan')
-            ->assertSee('PBI-05 Mata Pelajaran')
-            ->assertSee('PBI-06 Kelas Pembelajaran');
+            ->assertSee('Jenjang Pendidikan')
+            ->assertSee('Mata Pelajaran')
+            ->assertSee('Kelas Pembelajaran');
     }
 
     public function test_halaman_akademik_menampilkan_pesan_kosong_saat_belum_ada_data(): void

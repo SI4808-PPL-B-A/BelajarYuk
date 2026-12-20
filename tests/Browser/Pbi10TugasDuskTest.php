@@ -25,7 +25,7 @@ class Pbi10TugasDuskTest extends DuskTestCase
                 ->type('#password', 'password')
                 ->click('button.tombol-utama')
                 ->waitForLocation('/pengajar/dashboard', 10)
-                ->assertSee('PBI-10 Kelola Tugas')
+                ->assertSee('Kelola Tugas')
                 ->press('+ Buat Tugas')
                 ->waitFor('#modalCreate.active', 10)
                 ->select('#create_kelas', '8A')
@@ -104,7 +104,7 @@ class Pbi10TugasDuskTest extends DuskTestCase
                 ->type('#password', 'password')
                 ->click('button.tombol-utama')
                 ->waitForLocation('/siswa/dashboard', 10)
-                ->assertSee('PBI-10 Tugas Siswa')
+                ->assertSee('Tugas Siswa')
                 ->assertDontSee('+ Buat Tugas');
         });
     }

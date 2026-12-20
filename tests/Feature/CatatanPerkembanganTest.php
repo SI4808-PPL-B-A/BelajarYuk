@@ -32,7 +32,7 @@ class CatatanPerkembanganTest extends TestCase
 
         $this->get('/catatan')
             ->assertOk()
-            ->assertSee('PBI-15 Catatan Perkembangan')
+            ->assertSee('Catatan Perkembangan')
             ->assertSee($siswa->name)
             ->assertSee($this->pengajar->name)
             ->assertSee('Mulai aktif bertanya di kelas.');

@@ -23,7 +23,7 @@ class Pbi12KuisDuskTest extends DuskTestCase
                 ->click('button.tombol-utama')
                 ->waitForLocation('/pengajar/dashboard', 10)
                 ->visit('/kuis')
-                ->waitForText('PBI-12 Kuis dan Ujian', 10)
+                ->waitForText('Kuis dan Ujian', 10)
                 ->assertSee('Total Kuis')
                 ->assertSee('+ Buat Kuis');
         });
@@ -39,7 +39,7 @@ class Pbi12KuisDuskTest extends DuskTestCase
                 ->click('button.tombol-utama')
                 ->waitForLocation('/siswa/dashboard', 10)
                 ->visit('/kuis')
-                ->waitForText('PBI-12 Kuis dan Ujian', 10)
+                ->waitForText('Kuis dan Ujian', 10)
                 ->assertSee('Sudah Dikerjakan')
                 ->assertDontSee('+ Buat Kuis');
         });

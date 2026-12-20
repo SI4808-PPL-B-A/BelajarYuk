@@ -81,26 +81,38 @@ class PerbaikanTampilanTest extends TestCase
         $this->assertStringNotContainsString('PM', $html);
     }
 
-    public function test_menu_samping_menampilkan_pbi_sprint_1_dan_penanggung_jawab(): void
+    public function test_menu_samping_menampilkan_menu_bersih_tanpa_label_pbi_dan_pic(): void
     {
         $html = $this->actingAs($this->akun('admin@belajaryuk.test'))->get('/beranda')->content();
 
-        // Pastikan modul dan penanggung jawab yang dicakup menu tampil.
+        // Pastikan seluruh menu modul tampil dengan nama bersih.
         foreach ([
-            'PBI-01', 'PBI-02', 'INF-02', 'Tiara Nurul Islami',
-            'PBI-04', 'PBI-05', 'PBI-06', 'Ramdani Cahyo Bagaskara',
-            'PBI-07', 'PBI-08', 'Muhammad Manhal Syariffudin',
-            'PBI-10', 'PBI-11', 'PBI-12', 'Bayu Samudera',
-            'PBI-13', 'Nilai Siswa',
-            'PBI-14', 'Presensi Kehadiran',
-            'PBI-15', 'Catatan Perkembangan',
-            'Hans Dhika Slamet',
-            'PBI-16', 'Ahmad Dzakki Nafiis Naaaifah',
-            'PBI-19', 'INF-01', 'Zacky Dhaffary',
+            'Kelola Pengguna',
+            'Dashboard Akademik',
+            'Data Induk Akademik',
+            'Pengumpulan Jawaban',
+            'Kuis dan Ujian',
+            'Nilai Siswa',
+            'Presensi Kehadiran',
+            'Catatan Perkembangan',
+            'Forum Kelas',
+            'Kelola Pengumuman',
         ] as $teksAktif) {
             $this->assertStringContainsString($teksAktif, $html);
         }
-        $this->assertStringContainsString('PBI-13 s/d PBI-15', $html);
+
+        // Pastikan tidak ada label internal PBI/INF/PIC/Sprint/nama tim pada sidebar.
+        $sidebarStart = strpos($html, '<aside class="sidebar"');
+        $sidebarEnd = strpos($html, '</aside>', $sidebarStart);
+        $sidebar = substr($html, $sidebarStart, $sidebarEnd - $sidebarStart);
+
+        foreach ([
+            'PBI-', 'INF-', 'PIC:', 'Penanggung Jawab', 'Sprint 1', 'Sprint 2',
+            'Tiara Nurul Islami', 'Ramdani Cahyo Bagaskara', 'Muhammad Manhal Syariffudin',
+            'Bayu Samudera', 'Hans Dhika Slamet', 'Ahmad Dzakki Nafiis Naaaifah', 'Zacky Dhaffary',
+        ] as $labelInternal) {
+            $this->assertStringNotContainsString($labelInternal, $sidebar);
+        }
     }
 
     public function test_menu_penilaian_menampilkan_tautan_pbi_13_sampai_15_untuk_pengajar(): void
@@ -128,9 +140,9 @@ class PerbaikanTampilanTest extends TestCase
             $quickRoom = substr($html, $quickRoomStart, $quickRoomEnd - $quickRoomStart);
             $penilaian = substr($html, $penilaianStart, $penilaianEnd - $penilaianStart);
 
-            foreach (['PBI-13', 'PBI-14', 'PBI-15'] as $pbi) {
-                $this->assertStringNotContainsString($pbi, $quickRoom);
-                $this->assertStringContainsString($pbi, $penilaian);
+            foreach (['Nilai Siswa', 'Presensi Kehadiran', 'Catatan Perkembangan'] as $label) {
+                $this->assertStringNotContainsString($label, $quickRoom);
+                $this->assertStringContainsString($label, $penilaian);
             }
         }
     }

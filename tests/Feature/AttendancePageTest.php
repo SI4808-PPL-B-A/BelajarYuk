@@ -25,7 +25,7 @@ class AttendancePageTest extends TestCase
         $response = $this->get('/attendance');
 
         $response->assertStatus(200);
-        $response->assertSee('PBI-14');
+        $response->assertSee('Absensi Kelas');
     }
 
     public function test_grade_and_progress_note_forms_offer_student_selection(): void
