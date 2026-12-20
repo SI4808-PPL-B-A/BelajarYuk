@@ -1,6 +1,6 @@
 @extends(view()->exists('layouts.app') ? 'layouts.app' : 'pengajar.konten._dasar')
 
-@section('title', 'PBI-08 & PBI-07 Konten Pembelajaran (' . ucfirst($peranKonten) . ') - BelajarYuk')
+@section('title', 'Konten Pembelajaran (' . ucfirst($peranKonten) . ') - BelajarYuk')
 
 @section('content')
 <style>
@@ -44,11 +44,11 @@
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; padding-bottom:12px; border-bottom:2px solid #18181b;">
           <div>
             <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">
-              Modul Konten Pembelajaran · PBI-08 &amp; PBI-07 · {{ $labelPeran }}
+              Konten Pembelajaran · {{ $labelPeran }}
             </span>
             <h2 class="card-title" style="margin-top:6px;">Bab, Topik &amp; Materi Belajar</h2>
             <div style="font-size:13px; color:#52525b; margin-top:2px; font-weight:600;">
-              Penanggung Jawab: <b style="color:#18181b;">Muhammad Manhal Syariffudin</b> · Pilih Bab dan Topik lalu klik <b>Baca Materi</b> untuk membuka PDF, Video, atau Teks di dalam halaman.
+              Pilih Bab dan Topik lalu klik <b>Baca Materi</b> untuk membuka PDF, Video, atau Teks di dalam halaman.
             </div>
           </div>
         </div>
@@ -65,7 +65,7 @@
           <details class="drill-panel panel-baca-drill" open>
             <summary class="drill-kepala">
               <div class="drill-kepala-kiri">
-                <span class="drill-sublencana" style="background:#111; color:#fff;">BAB {{ $bab->urutan }} · PBI-08</span>
+                <span class="drill-sublencana" style="background:#111; color:#fff;">BAB {{ $bab->urutan }}</span>
                 <span>{{ $bab->judul }}</span>
                 <span class="drill-sublencana">{{ $namaMapelBab }}</span>
               </div>
@@ -82,7 +82,7 @@
                 <details class="drill-subpanel" open>
                   <summary class="drill-subkepala">
                     <div class="drill-kepala-kiri">
-                      <span class="drill-sublencana">TOPIK {{ $topik->urutan }} · PBI-08</span>
+                      <span class="drill-sublencana">TOPIK {{ $topik->urutan }}</span>
                       <span>{{ $topik->judul }}</span>
                     </div>
                     <div class="drill-kepala-kanan">
@@ -95,7 +95,7 @@
                     <table class="pbi-table">
                       <thead>
                         <tr>
-                          <th style="width: 56%;">Materi Belajar (PBI-07)</th>
+                          <th style="width: 56%;">Materi Belajar</th>
                           <th style="width: 18%;">Tipe</th>
                           <th style="width: 26%;">Aksi</th>
                         </tr>

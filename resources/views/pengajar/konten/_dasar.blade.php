@@ -258,7 +258,7 @@
   $profilPeran = match ($peranAktif) {
     'siswa' => ['chip' => 'Siswa', 'inisial' => 'S', 'nama' => 'Siswa BelajarYuk', 'email' => 'siswa@belajaryuk.com', 'beranda' => route('siswa.konten.index')],
     'admin' => ['chip' => 'Admin', 'inisial' => 'A', 'nama' => 'Admin BelajarYuk', 'email' => 'admin@belajaryuk.com', 'beranda' => route('admin.konten.index')],
-    default => ['chip' => 'Pengajar', 'inisial' => 'M', 'nama' => 'Muhammad Manhal S.', 'email' => 'pengajar@belajaryuk.com', 'beranda' => route('pengajar.konten.index')],
+    default => ['chip' => 'Pengajar', 'inisial' => 'P', 'nama' => 'Pengajar BelajarYuk', 'email' => 'pengajar@belajaryuk.com', 'beranda' => route('pengajar.konten.index')],
   };
 @endphp
 <body class="app peran-{{ $peranAktif }}">
@@ -294,7 +294,7 @@
   <div class="kerangka">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-cari-bungkus">
-        <input type="search" id="cari-menu-sidebar" class="sidebar-cari" placeholder="Cari menu / PBI / PIC…" autocomplete="off">
+        <input type="search" id="cari-menu-sidebar" class="sidebar-cari" placeholder="Cari menu…" autocomplete="off">
       </div>
       <p id="sidebar-cari-kosong" class="sidebar-kosong" style="display:none;">Menu tidak ditemukan.</p>
 
@@ -307,26 +307,23 @@
           <summary class="menu-grup-kepala">
             <span class="menu-grup-info">
               <span class="menu-grup-judul">Konten Pembelajaran</span>
-              <small class="menu-grup-meta">PBI-08{{ $peranAktif === 'pengajar' ? ', PBI-07 & PBI-09' : ' & PBI-07' }} · Muhammad Manhal Syariffudin</small>
             </span>
             <span class="menu-grup-panah" aria-hidden="true">▾</span>
           </summary>
           <div class="menu-grup-isi">
             <a href="{{ $profilPeran['beranda'] }}"
-               data-menu-teks="pbi-08 pbi-07 bab topik materi belajar konten pembelajaran muhammad manhal syariffudin"
+               data-menu-teks="bab topik materi belajar konten pembelajaran"
                class="menu-item {{ request()->routeIs($peranAktif . '.konten.*') ? 'aktif' : '' }}">
               <span class="menu-label">
-                <b>PBI-08 &amp; PBI-07 · Bab, Topik &amp; Materi</b>
-                <small class="menu-item-pic">PIC: Muhammad Manhal Syariffudin</small>
+                <b>Bab, Topik &amp; Materi</b>
               </span>
             </a>
             @if($peranAktif === 'pengajar')
               <a href="{{ route('pengajar.soal.index') }}"
-                 data-menu-teks="pbi-09 bank soal kunci jawaban pilihan ganda esai muhammad manhal syariffudin"
+                 data-menu-teks="bank soal kunci jawaban pilihan ganda esai"
                  class="menu-item {{ request()->routeIs('pengajar.soal.*') ? 'aktif' : '' }}">
                 <span class="menu-label">
-                  <b>PBI-09 · Bank Soal &amp; Kunci Jawaban</b>
-                  <small class="menu-item-pic">PIC: Muhammad Manhal Syariffudin</small>
+                  <b>Bank Soal &amp; Kunci Jawaban</b>
                 </span>
               </a>
             @endif
@@ -336,46 +333,39 @@
         <details class="menu-grup menu-drilldown">
           <summary class="menu-grup-kepala">
             <span class="menu-grup-info">
-              <span class="menu-grup-judul">Modul Lainnya (Main)</span>
-              <small class="menu-grup-meta">Aktif saat terintegrasi di branch main</small>
+              <span class="menu-grup-judul">Modul Lainnya</span>
             </span>
             <span class="menu-grup-panah" aria-hidden="true">▾</span>
           </summary>
           <div class="menu-grup-isi">
-            <span class="menu-item nonaktif" data-menu-teks="manajemen pengguna tiara">
+            <span class="menu-item nonaktif" data-menu-teks="manajemen pengguna">
               <span class="menu-label">
                 <b>Manajemen Pengguna</b>
-                <small class="menu-item-pic">PBI-01 &amp; PBI-02 · Tiara Nurul Islami</small>
               </span>
             </span>
-            <span class="menu-item nonaktif" data-menu-teks="data induk akademik ramdani">
+            <span class="menu-item nonaktif" data-menu-teks="data induk akademik">
               <span class="menu-label">
                 <b>Data Induk Akademik</b>
-                <small class="menu-item-pic">PBI-04 s/d PBI-06 · Ramdani Cahyo B.</small>
               </span>
             </span>
-            <span class="menu-item nonaktif" data-menu-teks="penugasan dan evaluasi tugas kuis bayu">
+            <span class="menu-item nonaktif" data-menu-teks="penugasan dan evaluasi tugas kuis">
               <span class="menu-label">
                 <b>Penugasan &amp; Evaluasi</b>
-                <small class="menu-item-pic">PBI-10 · Bayu Samudera</small>
               </span>
             </span>
-            <span class="menu-item nonaktif" data-menu-teks="presensi kehadiran hans">
+            <span class="menu-item nonaktif" data-menu-teks="presensi kehadiran">
               <span class="menu-label">
                 <b>Penilaian &amp; Pemantauan</b>
-                <small class="menu-item-pic">PBI-14 · Hans Dhika Slamet</small>
               </span>
             </span>
-            <span class="menu-item nonaktif" data-menu-teks="forum diskusi dzakki">
+            <span class="menu-item nonaktif" data-menu-teks="forum diskusi">
               <span class="menu-label">
                 <b>Interaksi &amp; Konsultasi</b>
-                <small class="menu-item-pic">PBI-16 · Ahmad Dzakki Nafiis N.</small>
               </span>
             </span>
-            <span class="menu-item nonaktif" data-menu-teks="pengumuman zacky">
+            <span class="menu-item nonaktif" data-menu-teks="pengumuman">
               <span class="menu-label">
                 <b>Informasi Publik</b>
-                <small class="menu-item-pic">PBI-19 · Zacky Dhaffary</small>
               </span>
             </span>
           </div>

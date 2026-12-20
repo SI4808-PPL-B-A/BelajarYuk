@@ -37,7 +37,7 @@
     <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:14px; padding-bottom:14px; border-bottom:2px solid #18181b;">
       <div>
         <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">
-          Modul Konten Pembelajaran · PBI-07 Materi Belajar · Mode {{ ucfirst($peranKonten) }}
+          Konten Pembelajaran · Materi Belajar · Mode {{ ucfirst($peranKonten) }}
         </span>
         <h1 class="card-title" style="margin-top:6px;">{{ $materi->judul }}</h1>
         <div class="meta-pills">
