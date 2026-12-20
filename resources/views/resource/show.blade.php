@@ -8,8 +8,8 @@
     $kolom = App\Support\Tampilan::kolomDaftar($res);
 @endphp
 
-@section('judul', (!empty($res['pbi']) ? $res['pbi'].' · ' : '').$res['satu'].' · '.\Illuminate\Support\Str::limit(App\Support\Tampilan::nilai($row, $kolom[0] ?? $pk), 60))
-@section('sub', $res['kelompok'].(!empty($res['cakupan_modul']) ? ' ('.$res['cakupan_modul'].')' : '').(!empty($res['pic']) ? ' · Penanggung Jawab: '.$res['pic'].' (Sprint 1)' : ''))
+@section('judul', $res['satu'].' · '.\Illuminate\Support\Str::limit(App\Support\Tampilan::nilai($row, $kolom[0] ?? $pk), 60))
+@section('sub', $res['kelompok'])
 @section('kelas-body', 'hal-detail')
 
 @section('navigasi')

@@ -134,14 +134,8 @@
     }
 @endphp
 
-@php
-    $subHeaderPbi = trim(($res['pbi'] ?? '') . ' · ' . $res['kelompok']
-        . (!empty($res['cakupan_modul']) ? ' (' . $res['cakupan_modul'] . ')' : '')
-        . (!empty($res['pic']) ? ' · Penanggung Jawab: ' . $res['pic'] . ' (Sprint 1)' : ''));
-@endphp
-
-@section('judul', (!empty($res['pbi']) ? $res['pbi'].' — ' : '').$res['label'])
-@section('sub', $subHeaderPbi)
+@section('judul', $res['label'])
+@section('sub', $res['kelompok'])
 @section('kelas-body', 'hal-daftar')
 
 @section('aksi')
@@ -151,9 +145,9 @@
     </form>
     @if($canManage)
         @if($slugModul === 'materi')
-            <a class="tombol tombol-halus" href="{{ route('bab.create') }}">+ 1. Bab (PBI-08)</a>
-            <a class="tombol tombol-halus" href="{{ route('topik.create') }}">+ 2. Topik (PBI-08)</a>
-            <a class="tombol tombol-utama" href="{{ route('materi.create') }}">+ 3. Materi Belajar (PBI-07)</a>
+            <a class="tombol tombol-halus" href="{{ route('bab.create') }}">+ 1. Bab</a>
+            <a class="tombol tombol-halus" href="{{ route('topik.create') }}">+ 2. Topik</a>
+            <a class="tombol tombol-utama" href="{{ route('materi.create') }}">+ 3. Materi Belajar</a>
         @else
             <a class="tombol tombol-utama" href="{{ route($s.'.create') }}">+ Tambah {{ $res['satu'] }}</a>
         @endif
@@ -162,9 +156,7 @@
 
 @section('isi')
 <div class="baris-aksi">
-    @if(!empty($res['pic']))
-        <span class="chip chip-sorot">Modul: <b>{{ $res['kelompok'] }} ({{ $res['cakupan_modul'] ?? $res['pbi'] }})</b> · PIC: <b>{{ $res['pic'] }}</b></span>
-    @endif
+    <span class="chip chip-sorot">{{ $res['kelompok'] }}</span>
     <span class="chip">Menampilkan <b>{{ $rows->total() }}</b> baris</span>
     @if($cari !== '')<span class="chip chip-sorot">Kata kunci: “{{ $cari }}” · <a href="{{ route($s.'.index') }}">bersihkan</a></span>@endif
     @if($canManage)
@@ -251,13 +243,12 @@
     <div class="alur-konten-bar">
         <div class="alur-langkah">
             <span>Alur Konten Pembelajaran:</span>
-            <span class="alur-tahap"><b>1</b> Bab (PBI-08)</span>
+            <span class="alur-tahap"><b>1</b> Bab</span>
             <span class="alur-panah">➔</span>
-            <span class="alur-tahap"><b>2</b> Topik (PBI-08)</span>
+            <span class="alur-tahap"><b>2</b> Topik</span>
             <span class="alur-panah">➔</span>
-            <span class="alur-tahap"><b>3</b> Materi Belajar (PBI-07)</span>
+            <span class="alur-tahap"><b>3</b> Materi Belajar</span>
         </div>
-        <span class="chip">PIC: <b>Muhammad Manhal Syariffudin</b></span>
     </div>
 @endif
 
@@ -277,7 +268,7 @@
         </p>
     </div>
 @elseif($slugModul === 'materi')
-    {{-- TAMPILAN GABUNGAN 3-LEVEL: BAB (PBI-08) ➔ TOPIK (PBI-08) ➔ MATERI BELAJAR (PBI-07) --}}
+    {{-- TAMPILAN GABUNGAN 3-LEVEL: BAB ➔ TOPIK ➔ MATERI BELAJAR --}}
     <div class="drill-daftar" id="wadah-drill-modul">
         @foreach($pohonBabKonten as $idBabKey => $itemBab)
             @php
@@ -288,7 +279,7 @@
             <details class="drill-panel" open data-drill-grup="{{ strtolower($namaBab.' '.$namaMapelBab) }}">
                 <summary class="drill-kepala">
                     <div class="drill-kepala-kiri">
-                        <span class="drill-sublencana" style="background:#111; color:#fff;">BAB · PBI-08</span>
+                        <span class="drill-sublencana" style="background:#111; color:#fff;">BAB</span>
                         <span>{{ $namaBab }}</span>
                         <span class="drill-sublencana">{{ $namaMapelBab }}</span>
                     </div>
@@ -312,7 +303,7 @@
                         <details class="drill-subpanel" open data-drill-topik="{{ strtolower($namaTopik) }}">
                             <summary class="drill-subkepala">
                                 <div class="drill-kepala-kiri">
-                                    <span class="drill-sublencana">TOPIK · PBI-08</span>
+                                    <span class="drill-sublencana">TOPIK</span>
                                     <span>{{ $namaTopik }}</span>
                                 </div>
                                 <div class="drill-kepala-kanan">
@@ -338,7 +329,7 @@
                                 <table>
                                     <thead>
                                         <tr>
-                                            <th>Materi Belajar (PBI-07)</th>
+                                            <th>Materi Belajar</th>
                                             <th>Tipe</th>
                                             <th>Unggah Pada</th>
                                             <th class="kanan">Aksi</th>

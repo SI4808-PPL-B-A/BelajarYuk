@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', ($res['pbi'] ?? 'PBI-17') . ' — ' . ($res['label'] ?? 'Percakapan Pribadi'))
+@section('title', ($res['label'] ?? 'Percakapan Pribadi') . ' · BelajarYuk')
 
 @section('content')
 @php
@@ -28,14 +28,14 @@
     <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:1rem;">
         <div>
             <h1 style="margin:0; font-size:1.5rem; font-weight:800;">
-                {{ $res['pbi'] ?? 'PBI-17' }} — {{ $res['label'] ?? 'Percakapan Pribadi' }}
+                {{ $res['label'] ?? 'Percakapan Pribadi' }}
             </h1>
             <p style="margin:0.25rem 0 0; font-size:0.85rem; color:#555;">
-                {{ $res['pbi'] ?? 'PBI-17' }} &middot; {{ $res['kelompok'] ?? 'Interaksi dan Konsultasi' }} ({{ $res['pbi'] ?? 'PBI-17' }}) &middot; Penanggung Jawab: {{ $res['pic'] ?? 'Ahmad Dzakki Nafiis Naaaifah' }} (Sprint 2)
+                {{ $res['kelompok'] ?? 'Interaksi dan Konsultasi' }}
             </p>
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.75rem; align-items:center;">
                 <span style="background:#fef3c7; border:1.5px solid #111; border-radius:8px; padding:0.3rem 0.75rem; font-size:0.8rem; color:#111;">
-                    Modul: <strong>{{ $res['kelompok'] ?? 'Interaksi dan Konsultasi' }} ({{ $res['pbi'] ?? 'PBI-17' }})</strong> &middot; PIC: <strong>{{ $res['pic'] ?? 'Ahmad Dzakki Nafiis Naaaifah' }}</strong>
+                    <strong>{{ $res['kelompok'] ?? 'Interaksi dan Konsultasi' }}</strong>
                 </span>
                 <span style="background:#fff; border:1.5px solid #111; border-radius:8px; padding:0.3rem 0.75rem; font-size:0.8rem; color:#111;">
                     Menampilkan <strong>{{ $rows->count() }}</strong> percakapan
