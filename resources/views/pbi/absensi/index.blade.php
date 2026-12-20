@@ -1,12 +1,12 @@
 @extends('layouts.pbi')
 
-@section('title', 'PBI-14 Absensi Kelas')
+@section('title', 'Absensi Kelas')
 
 @section('content')
     <section class="panel">
         <div class="panel-header">
             <div>
-                <h1>PBI-14 Absensi Kelas</h1>
+                <h1>Absensi Kelas</h1>
                 <p class="muted">Satu kelas, satu pertemuan, satu pengiriman. Data ganda ditolak.</p>
             </div>
         </div>

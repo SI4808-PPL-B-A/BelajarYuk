@@ -1,6 +1,6 @@
 @extends('layouts.pbi')
 
-@section('title', 'PBI-15 Catatan Perkembangan')
+@section('title', 'Catatan Perkembangan')
 
 @section('content')
     @if($errors->any())
@@ -18,7 +18,7 @@
     <section class="panel">
         <div class="panel-header">
             <div>
-                <h1>PBI-15 Catatan Perkembangan</h1>
+                <h1>Catatan Perkembangan</h1>
                 <p class="muted">Tanggal tercatat otomatis. Hanya pembuat catatan yang bisa mengubah atau menghapus.</p>
             </div>
         </div>

@@ -102,8 +102,8 @@
 <div class="b-wrap">
   <div class="b-header">
     <div>
-      <h1 class="b-title">PBI-18 — Penjadwalan Bimbingan &amp; Konsultasi</h1>
-      <p class="b-sub">PBI-18 · Interaksi dan Konsultasi (PBI-18) · Penanggung Jawab: Ahmad Dzakki Nafiis Naaaifah (Sprint 2)</p>
+      <h1 class="b-title">Penjadwalan Bimbingan &amp; Konsultasi</h1>
+      <p class="b-sub">Interaksi dan Konsultasi</p>
     </div>
     <div class="b-stats">
       <div class="b-stat">
@@ -122,7 +122,7 @@
   </div>
 
     <div class="b-chips">
-    <span class="b-chip b-chip-yellow">Modul: <strong>Interaksi dan Konsultasi (PBI-18)</strong> &middot; PIC: <strong>Ahmad Dzakki Nafiis Naaaifah</strong></span>
+    <span class="b-chip b-chip-yellow">Bimbingan &amp; Konsultasi Akademik</span>
     <span class="b-chip b-chip-white">Menampilkan <strong>{{ $slots->count() }}</strong> slot &middot; <strong>{{ $permintaan->count() }}</strong> permintaan</span>
     <span class="b-chip b-chip-green">Peran Anda dapat mengubah data</span>
   </div>

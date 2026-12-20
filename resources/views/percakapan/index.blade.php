@@ -153,8 +153,8 @@
 <div class="pc-wrap">
   <div class="pc-header">
     <div>
-      <h1 class="pc-title">PBI-17 — Percakapan Pribadi</h1>
-      <p class="pc-sub">PBI-17 · Interaksi dan Konsultasi (PBI-17) · Penanggung Jawab: Ahmad Dzakki Nafiis Naaaifah (Sprint 2)</p>
+      <h1 class="pc-title">Percakapan Pribadi</h1>
+      <p class="pc-sub">Interaksi dan Konsultasi</p>
     </div>
 
     @if($user->peran !== 'admin')
@@ -181,7 +181,7 @@
   </div>
 
   <div class="pc-badges">
-    <span class="pc-badge pc-badge-yellow">Modul: <strong>Interaksi dan Konsultasi (PBI-17)</strong> · PIC: <strong>Ahmad Dzakki Nafiis Naaaifah</strong></span>
+    <span class="pc-badge pc-badge-yellow">Percakapan 1-on-1 Siswa &amp; Pengajar</span>
     <span class="pc-badge">Menampilkan {{ $daftarPercakapan->count() }} percakapan</span>
     @if($user->peran !== 'admin')
       <span class="pc-badge pc-badge-green">Peran Anda dapat mengubah data</span>

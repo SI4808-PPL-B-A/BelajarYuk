@@ -1,6 +1,6 @@
 @extends('layouts.pbi')
 
-@section('title', 'PBI-13 Nilai Siswa')
+@section('title', 'Nilai Siswa')
 
 @section('content')
     @if($errors->any())
@@ -18,7 +18,7 @@
     <section class="panel">
         <div class="panel-header">
             <div>
-                <h1>PBI-13 Nilai Siswa</h1>
+                <h1>Nilai Siswa</h1>
                 <p class="muted">Nilai tugas atau kuis dalam rentang 0 sampai 100. Perubahan wajib disertai alasan.</p>
             </div>
         </div>

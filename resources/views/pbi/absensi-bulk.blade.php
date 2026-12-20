@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('judul', 'PBI-14 · Presensi Satu Kelas')
+@section('judul', 'Presensi Satu Kelas')
 @section('sub', 'Catat atau perbarui kehadiran seluruh anggota kelas untuk satu tanggal pertemuan.')
 @section('kelas-body', 'hal-form')
 
