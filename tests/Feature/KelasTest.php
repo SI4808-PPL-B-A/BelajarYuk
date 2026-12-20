@@ -13,11 +13,17 @@ class KelasTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+    }
+
     private function buatPrasyarat(): array
     {
         $jenjang  = JenjangPendidikan::create(['nama' => 'SD', 'urutan' => 1]);
         $mapel    = MataPelajaran::create(['kode' => 'MTK', 'nama' => 'Matematika', 'id_jenjang' => $jenjang->id_jenjang]);
-        $pengajar = User::factory()->create();
+        $pengajar = User::factory()->create(['role' => 'pengajar']);
 
         return [$mapel, $pengajar];
     }
@@ -172,6 +178,38 @@ class KelasTest extends TestCase
             ->assertJsonFragment(['message' => 'Kelas berhasil dihapus.']);
 
         $this->assertDatabaseMissing('kelas', ['id_kelas' => $kelas->id_kelas]);
+    }
+
+    public function test_pengajar_hanya_melihat_kelas_miliknya(): void
+    {
+        [$mapel, $pengajar] = $this->buatPrasyarat();
+        $pengajarLain = User::factory()->create(['role' => 'pengajar']);
+        $kelasSaya = $this->buatKelas($mapel, $pengajar, ['nama' => 'Kelas Saya']);
+        $this->buatKelas($mapel, $pengajarLain, ['nama' => 'Kelas Orang Lain']);
+
+        $this->actingAs($pengajar)
+            ->getJson('/kelas')
+            ->assertOk()
+            ->assertJsonFragment(['nama' => $kelasSaya->nama])
+            ->assertJsonMissing(['nama' => 'Kelas Orang Lain']);
+    }
+
+    public function test_pengajar_tidak_dapat_mengubah_kelas_milik_pengajar_lain(): void
+    {
+        [$mapel, $pengajar] = $this->buatPrasyarat();
+        $pengajarLain = User::factory()->create(['role' => 'pengajar']);
+        $kelas = $this->buatKelas($mapel, $pengajarLain);
+
+        $this->actingAs($pengajar)
+            ->putJson('/kelas/'.$kelas->id_kelas, [
+                'nama' => 'Diambil alih',
+                'id_mapel' => $mapel->id_mapel,
+                'id_pengajar' => $pengajar->id,
+                'tahun_ajaran' => '2026/2027',
+                'kuota' => 30,
+                'status_aktif' => true,
+            ])
+            ->assertForbidden();
     }
 }
 
