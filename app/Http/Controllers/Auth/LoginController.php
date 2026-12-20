@@ -39,7 +39,7 @@ class LoginController extends Controller
     {
         return match ($role) {
             'admin'    => 'admin.dashboard',
-            'pengajar' => 'pengajar.dashboard',
+            'pengajar' => 'attendance.index',
             default    => 'siswa.dashboard',
         };
     }

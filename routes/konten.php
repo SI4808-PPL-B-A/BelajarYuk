@@ -29,6 +29,8 @@ Route::post('/materi', [MateriController::class, 'store'])->name('materi.store.q
 Route::get('/mapel/{idMapel}/materi', [MateriController::class, 'index'])->whereNumber('idMapel')->name('materi.index');
 Route::get('/mapel/{idMapel}/materi/create', [MateriController::class, 'create'])->whereNumber('idMapel')->name('materi.create');
 Route::post('/mapel/{idMapel}/materi', [MateriController::class, 'store'])->whereNumber('idMapel')->name('materi.store');
+Route::get('/materi/{materi:id_materi}', [MateriController::class, 'show'])->name('materi.show');
+Route::get('/materi/{materi:id_materi}/berkas', [MateriController::class, 'berkas'])->name('materi.berkas');
 Route::get('/materi/{materi:id_materi}/edit', [MateriController::class, 'edit'])->name('materi.edit');
 Route::put('/materi/{materi:id_materi}', [MateriController::class, 'update'])->name('materi.update');
 Route::delete('/materi/{materi:id_materi}', [MateriController::class, 'destroy'])->name('materi.destroy');

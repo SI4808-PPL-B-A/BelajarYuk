@@ -17,6 +17,10 @@ return [
         'label' => 'Data Siswa', 'satu' => 'Siswa',
         'manage' => ['admin'], 'read' => ['admin', 'pengajar'], 'own' => null,
         'columns' => ['nis', 'pengguna.nama', 'jenjang.nama', 'alamat'],
+        'column_labels' => [
+            'pengguna.nama' => 'Nama Siswa',
+            'jenjang.nama' => 'Jenjang Pendidikan',
+        ],
         'fields' => [
             ['name' => 'id_pengguna', 'label' => 'Akun pengguna', 'type' => 'source', 'source' => App\Models\Pengguna::class, 'label_col' => 'nama', 'saring' => ['peran' => 'siswa'], 'rules' => 'required', 'hint' => 'Hanya akun berperan siswa'],
             ['name' => 'nis', 'label' => 'NIS', 'type' => 'text', 'rules' => 'required|digits:10|unique:siswa,nis', 'hint' => '10 digit angka'],
@@ -195,7 +199,39 @@ return [
         ],
     ],
 
+    'PBI-17' => [
+        'pbi' => 'PBI-17', 'cakupan_modul' => 'PBI-17', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah',
+        'slug' => 'percakapan', 'tampilan' => 'chat', 'model' => App\Models\PercakapanPribadi::class, 'kelompok' => 'Interaksi dan Konsultasi',
+        'label' => 'Percakapan Pribadi', 'satu' => 'Percakapan',
+        'manage' => ['siswa', 'pengajar'], 'read' => ['admin', 'pengajar', 'siswa'], 'own' => 'peserta',
+        'columns' => ['siswa.pengguna.nama', 'pengajar.pengguna.nama', 'status', 'terbuka_pada'],
+        'child' => ['model' => App\Models\PesanPribadi::class, 'fk' => 'id_percakapan', 'label' => 'Pesan',
+                    'manage' => ['siswa', 'pengajar'],
+                    'fields' => [['name' => 'id_pengguna_pengirim', 'label' => 'Pengirim', 'type' => 'source', 'source' => App\Models\Pengguna::class, 'label_col' => 'nama', 'rules' => 'required'],
+                                 ['name' => 'isi', 'label' => 'Isi pesan', 'type' => 'textarea', 'rules' => 'required'],
+                                 ['name' => 'dibaca_pada', 'label' => 'Dibaca pada', 'type' => 'datetime', 'rules' => 'nullable']]],
+        'fields' => [
+            ['name' => 'id_siswa', 'label' => 'Siswa', 'type' => 'source', 'source' => App\Models\Siswa::class, 'label_col' => 'pengguna.nama', 'auto' => 'siswa', 'rules' => 'required'],
+            ['name' => 'id_pengajar', 'label' => 'Pengajar', 'type' => 'source', 'source' => App\Models\Pengajar::class, 'label_col' => 'pengguna.nama', 'auto' => 'pengajar', 'rules' => 'required'],
+            ['name' => 'status', 'label' => 'Status', 'type' => 'choice', 'options' => ['terbuka' => 'Terbuka', 'tertutup' => 'Tertutup'], 'rules' => 'required'],
+        ],
+    ],
+
     // ─── M. Zacky Dhaffary (Informasi Publik) ──────────────────────────────
+
+    'PBI-18' => [
+        'pbi' => 'PBI-18', 'cakupan_modul' => 'PBI-16 s/d PBI-18', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah',
+        'slug' => 'bimbingan', 'model' => App\Models\PermintaanBimbingan::class, 'kelompok' => 'Interaksi dan Konsultasi',
+        'label' => 'Penjadwalan Bimbingan', 'satu' => 'Bimbingan',
+        'manage' => ['admin', 'pengajar', 'siswa'], 'read' => ['admin', 'pengajar', 'siswa'],
+        'columns' => ['topik', 'slot_waktu', 'status'],
+        'fields' => [
+            ['name' => 'topik', 'label' => 'Topik', 'type' => 'text', 'rules' => 'required'],
+            ['name' => 'slot_waktu', 'label' => 'Slot waktu', 'type' => 'datetime', 'rules' => 'required|date'],
+            ['name' => 'status', 'label' => 'Status', 'type' => 'choice', 'options' => ['menunggu' => 'Menunggu', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak', 'dibatalkan' => 'Dibatalkan'], 'rules' => 'required'],
+        ],
+    ],
+
     'PBI-19' => [
         'pbi' => 'PBI-19', 'cakupan_modul' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary',
         'slug' => 'pengumuman', 'model' => App\Models\Pengumuman::class, 'kelompok' => 'Informasi Publik',

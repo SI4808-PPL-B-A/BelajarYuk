@@ -21,3 +21,10 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+.env.dusk.local
+
+# Laravel Dusk generated test artifacts
+/tests/Browser/console/
+/tests/Browser/screenshots/
+/tests/Browser/source/
