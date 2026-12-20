@@ -394,7 +394,7 @@
       <div class="pbi-card">
         <div class="card-header">
           <div>
-            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Penugasan dan Evaluasi</span>
+            <span style="display:inline-block; padding:3px 10px; font-size:11px; font-weight:600; background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; border-radius:9999px; margin-bottom:8px;">Penugasan dan Evaluasi</span>
             <h2 class="card-title">Kelola Tugas</h2>
             <p class="card-subtitle">Buat tugas baru, edit informasi, perpanjang batas waktu, duplikat ke kelas lain, atau tutup tugas (Kelas 7A–12D).</p>
           </div>
@@ -408,31 +408,31 @@
           </div>
         </div>
 
-        <!-- Ringkasan Statistik PBI-10 -->
+        <!-- Ringkasan Statistik -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-          <div style="border:2px solid #18181b; border-radius:10px; padding:10px 12px; background:#fff;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Tugas</div>
-            <div style="font-size:22px; font-weight:900;">{{ $daftarTugas->count() }}</div>
+          <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FFFFFF;">
+            <div style="font-size:11.5px; font-weight:500; color:#52525B;">Total Tugas</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#09090B;">{{ $daftarTugas->count() }}</div>
           </div>
-          <div style="border:2px solid #166534; border-radius:10px; padding:10px 12px; background:#dcfce7;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Aktif</div>
-            <div style="font-size:22px; font-weight:900; color:#166534;">{{ $daftarTugas->where('status', 'aktif')->count() }}</div>
+          <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FAFAFA;">
+            <div style="font-size:11.5px; font-weight:500; color:#52525B;">Aktif</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#18181B;">{{ $daftarTugas->where('status', 'aktif')->count() }}</div>
           </div>
-          <div style="border:2px solid #71717a; border-radius:10px; padding:10px 12px; background:#f4f4f5;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Ditutup</div>
-            <div style="font-size:22px; font-weight:900; color:#52525b;">{{ $daftarTugas->where('status', '!=', 'aktif')->count() }}</div>
+          <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FAFAFA;">
+            <div style="font-size:11.5px; font-weight:500; color:#52525B;">Ditutup</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#52525B;">{{ $daftarTugas->where('status', '!=', 'aktif')->count() }}</div>
           </div>
-          <div style="border:2px solid #18181b; border-radius:10px; padding:10px 12px; background:#fafafa;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Pengumpulan</div>
-            <div style="font-size:22px; font-weight:900;">{{ $daftarTugas->sum('pengumpulan_count') }}</div>
+          <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FFFFFF;">
+            <div style="font-size:11.5px; font-weight:500; color:#52525B;">Total Pengumpulan</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#09090B;">{{ $daftarTugas->sum('pengumpulan_count') }}</div>
           </div>
         </div>
 
         <!-- Drill-Down Filter Kelas (7A-12D), Status, Metode & Pencarian Tugas -->
-        <div style="margin-bottom:16px; padding:12px; border:2px solid #18181b; border-radius:10px; background:#fafafa;">
+        <div style="margin-bottom:16px; padding:12px; border:1px solid #E4E4E7; border-radius:10px; background:#FAFAFA;">
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
-            <input type="search" id="cariTugasPengajar" oninput="filterTabelTugasPengajar()" placeholder="Cari judul tugas, deskripsi, atau kelas (mis. 8A, 12D)…" style="flex:1; min-width:220px; padding:7px 11px; font-size:13px; border:2px solid #18181b; border-radius:8px; background:#fff;">
-            <select id="filterKelasTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:190px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+            <input type="search" id="cariTugasPengajar" oninput="filterTabelTugasPengajar()" placeholder="Cari judul tugas, deskripsi, atau kelas (mis. 8A, 12D)…" style="flex:1; min-width:220px; padding:8px 12px; font-size:13px; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF;">
+            <select id="filterKelasTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:190px; padding:8px 12px; font-size:13px; font-weight:500; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF;">
               <option value="">Semua Kelas (7A–12D)</option>
               @foreach([7, 8, 9, 10, 11, 12] as $tk)
                 <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
@@ -443,12 +443,12 @@
                 </optgroup>
               @endforeach
             </select>
-            <select id="filterStatusTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:150px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+            <select id="filterStatusTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:150px; padding:8px 12px; font-size:13px; font-weight:500; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF;">
               <option value="">Semua Status</option>
               <option value="aktif">Aktif</option>
               <option value="ditutup">Ditutup</option>
             </select>
-            <select id="filterMetodeTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:170px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+            <select id="filterMetodeTugasPengajar" onchange="filterTabelTugasPengajar()" style="max-width:170px; padding:8px 12px; font-size:13px; font-weight:500; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF;">
               <option value="">Semua Metode</option>
               <option value="berkas">Unggah Berkas</option>
               <option value="tautan">Tautan</option>
