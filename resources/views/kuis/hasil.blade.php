@@ -14,7 +14,7 @@
       <div class="nb-card">
         <div class="nb-header">
           <div>
-            <span class="nb-chip">PBI-12 Hasil &amp; Penilaian Kuis · PIC: Bayu Samudera</span>
+            <span class="nb-chip">Hasil &amp; Penilaian Kuis</span>
             <h1 class="nb-title">{{ $kuis->judul }}</h1>
             <p class="nb-subtitle">
               Kelas <b>{{ $kuis->kelas?->nama ?? '-' }}</b> · Bobot Maksimal: <b>{{ $totalBobot }} poin</b>

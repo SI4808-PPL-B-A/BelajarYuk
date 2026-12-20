@@ -85,7 +85,7 @@
   <div class="nb-card">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
       <div>
-        <span class="nb-chip">PBI-12 Pengerjaan Kuis &amp; Ujian · PIC: Bayu Samudera</span>
+        <span class="nb-chip">Pengerjaan Kuis &amp; Ujian</span>
         <h1 class="nb-title">{{ $kuis->judul }}</h1>
         <p style="font-size:14px; color:#52525b;">
           Kelas <b>{{ $kuis->kelas?->nama ?? '-' }}</b> ·

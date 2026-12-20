@@ -11,7 +11,7 @@
       <div class="nb-card">
         <div class="nb-header">
           <div>
-            <span class="nb-chip">PBI-12 Kelola Butir Soal · PIC: Bayu Samudera</span>
+            <span class="nb-chip">Kelola Butir Soal Kuis</span>
             <h1 class="nb-title">{{ $kuis->judul }}</h1>
             <p class="nb-subtitle">
               Kelas <b>{{ $kuis->kelas?->nama ?? '-' }}</b> · Status: <b>{{ ucfirst($kuis->status) }}</b> · Total Bobot: <b>{{ $kuis->totalBobot() }} poin</b>

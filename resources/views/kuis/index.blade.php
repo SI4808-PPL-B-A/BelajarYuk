@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'PBI-12 Kuis dan Ujian · BelajarYuk')
+@section('title', 'Kuis dan Ujian · BelajarYuk')
 
 @section('content')
 @php
@@ -13,13 +13,13 @@
       <div class="nb-card">
         <div class="nb-header">
           <div>
-            <span class="nb-chip">Modul Penugasan dan Evaluasi · Sprint 2 (PBI-12) · PIC: Bayu Samudera</span>
-            <h1 class="nb-title">PBI-12 Kuis dan Ujian</h1>
+            <span class="nb-chip">Penugasan dan Evaluasi</span>
+            <h1 class="nb-title">Kuis dan Ujian</h1>
             <p class="nb-subtitle">
               @if($isPengajar)
-                Penanggung Jawab: <b>Bayu Samudera</b> · Buat kuis/ujian per kelas, atur jadwal, pilih butir soal &amp; bobot nilai, serta nilai jawaban uraian siswa.
+                Buat kuis/ujian per kelas, atur jadwal, pilih butir soal &amp; bobot nilai, serta nilai jawaban uraian siswa.
               @else
-                Penanggung Jawab: <b>Bayu Samudera</b> · Kerjakan kuis dan ujian sesuai jadwal kelas serta pantau skor otomatis dan penilaian pengajar.
+                Kerjakan kuis dan ujian sesuai jadwal kelas serta pantau skor otomatis dan penilaian pengajar.
               @endif
             </p>
           </div>
@@ -29,11 +29,11 @@
                 + Buat Kuis
               </button>
             @endif
-            <a href="{{ route('pengumpulan.index') }}" class="nb-btn-white">Pengumpulan (PBI-11)</a>
+            <a href="{{ route('pengumpulan.index') }}" class="nb-btn-white">Pengumpulan Jawaban</a>
           </div>
         </div>
 
-        {{-- Kartu Ringkasan KPI PBI-12 --}}
+        {{-- Kartu Ringkasan KPI Kuis --}}
         @if(isset($ringkasan))
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
             <div style="border:2px solid #18181b; border-radius:10px; padding:10px 12px; background:#fff;">
