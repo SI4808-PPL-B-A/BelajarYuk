@@ -3,10 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kelas;
-use App\Models\LogAudit;
-use App\Models\Notifikasi;
-use App\Models\Pengguna;
 use App\Models\User;
+use App\Services\ResourceAuthorizationService;
+use App\Services\ResourceSideEffectService;
 use App\Support\Tampilan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +16,12 @@ use Illuminate\Validation\ValidationException;
 
 class ResourceController extends Controller
 {
+    public function __construct(
+        protected ResourceAuthorizationService $authorization,
+        protected ResourceSideEffectService $sideEffects,
+    ) {
+    }
+
     protected function res(Request $request): array
     {
         $key = $request->route('pbi');
@@ -42,38 +47,22 @@ class ResourceController extends Controller
 
     protected function canManage(array $res): bool
     {
-        return ! ($res['read_only'] ?? false)
-            && in_array($this->peranPengguna(), $res['manage'], true);
+        return $this->authorization->canManage($res);
     }
 
     protected function canModerate(array $res, $row = null): bool
     {
-        if ($res['read_only'] ?? false) {
-            return false;
-        }
-
-        $roles = $res['moderasi'] ?? $res['manage'];
-        if (in_array($this->peranPengguna(), $roles, true)) {
-            return true;
-        }
-
-        if ($row && $this->canManage($res) && isset($row->id_pembuat)) {
-            return (int) $row->id_pembuat === (int) auth()->id();
-        }
-
-        return false;
+        return $this->authorization->canModerate($res, $row);
     }
 
     protected function canRead(array $res): bool
     {
-        return in_array($this->peranPengguna(), $res['read'], true);
+        return $this->authorization->canRead($res);
     }
 
     protected function peranPengguna(): string
     {
-        $user = auth()->user();
-
-        return (string) ($user?->peran ?? $user?->role ?? '');
+        return $this->authorization->role();
     }
 
     /** Baris yang boleh dilihat peran saat ini. */
@@ -1260,34 +1249,11 @@ class ResourceController extends Controller
     // ─── INF-03: jejak audit dan notifikasi ────────────────────────────────
     protected function audit($row, string $aksi): void
     {
-        LogAudit::create([
-            'id_pengguna' => auth()->id(),
-            'aksi' => $aksi,
-            'tabel_terdampak' => $row->getTable(),
-            'id_baris' => (int) $row->{$row->getKeyName()},
-            'waktu' => now(),
-            'alamat_ip' => request()->ip(),
-        ]);
+        $this->sideEffects->audit($row, $aksi);
     }
 
     protected function notifikasi(array $res, $row): void
     {
-        $pemicu = ['tugas' => 'terbit', 'pengumuman' => 'tayang', 'kuis' => 'aktif'];
-        $slug = $res['slug'];
-
-        if (! isset($pemicu[$slug]) || ($row->status ?? null) !== $pemicu[$slug]) {
-            return;
-        }
-
-        $peran = $slug === 'pengumuman' ? ['siswa', 'pengajar'] : ['siswa'];
-
-        foreach (Pengguna::whereIn('peran', $peran)->pluck('id_pengguna') as $id) {
-            Notifikasi::create([
-                'id_penerima' => $id,
-                'tipe' => $slug,
-                'isi' => $res['label'].' baru: '.Str::limit((string) ($row->judul ?? $row->nama ?? ''), 60),
-                'dikirim_pada' => now(),
-            ]);
-        }
+        $this->sideEffects->notify($res, $row);
     }
 }
