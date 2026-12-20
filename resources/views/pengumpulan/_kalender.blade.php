@@ -2,10 +2,11 @@
 @push('gaya')
 <style>
   .nb-card {
-    border: 1px solid #E4E4E7;
+    border: 1px solid var(--garis);
     border-radius: 12px;
     padding: 24px 28px;
-    background: #FFFFFF;
+    background: var(--putih);
+    color: var(--ink);
   }
   .nb-header {
     display: flex;
@@ -20,9 +21,9 @@
     padding: 3px 10px;
     font-size: 11px;
     font-weight: 600;
-    background: #F4F4F5;
-    color: #18181B;
-    border: 1px solid #E4E4E7;
+    background: var(--surface-subtle);
+    color: var(--primary);
+    border: 1px solid var(--garis);
     border-radius: 9999px;
     margin-bottom: 8px;
   }
@@ -30,19 +31,19 @@
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
     font-size: 22px;
     font-weight: 700;
-    color: #09090B;
+    color: var(--ink);
     margin-bottom: 4px;
     letter-spacing: -0.02em;
   }
   .nb-subtitle {
     font-size: 14px;
-    color: #52525B;
+    color: var(--muted);
     line-height: 1.5;
   }
   .nb-btn-black {
-    background: #18181B;
-    color: #FFFFFF;
-    border: 1px solid #18181B;
+    background: var(--primary);
+    color: var(--putih);
+    border: 1px solid var(--primary);
     border-radius: 8px;
     padding: 8px 16px;
     font-size: 13px;
@@ -56,12 +57,15 @@
     transition: background 150ms ease-out;
   }
   .nb-btn-black:hover {
-    background: #27272A;
+    background: var(--primary-hover);
+  }
+  html[data-theme="dark"] .nb-btn-black {
+    color: #09090B;
   }
   .nb-btn-white {
-    background: #FFFFFF;
-    color: #09090B;
-    border: 1px solid #E4E4E7;
+    background: var(--putih);
+    color: var(--ink);
+    border: 1px solid var(--garis);
     border-radius: 8px;
     padding: 8px 14px;
     font-size: 13px;
@@ -75,14 +79,14 @@
     transition: background 150ms ease-out;
   }
   .nb-btn-white:hover {
-    background: #F4F4F5;
+    background: var(--surface-subtle);
   }
   .nb-filter-box {
     margin-bottom: 16px;
     padding: 12px;
-    border: 1px solid #E4E4E7;
+    border: 1px solid var(--garis);
     border-radius: 10px;
-    background: #FAFAFA;
+    background: var(--latar);
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -91,17 +95,19 @@
   .nb-input {
     padding: 7px 11px;
     font-size: 13px;
-    border: 2px solid #18181b;
+    border: 1px solid var(--garis-kuat);
     border-radius: 8px;
-    background: #fff;
+    background: var(--putih);
+    color: var(--ink);
     font-family: inherit;
     outline: none;
   }
   .nb-table-wrap {
     width: 100%;
     overflow-x: auto;
-    border: 1.5px solid #18181b;
-    border-radius: 8px;
+    border: 1px solid var(--garis);
+    border-radius: 10px;
+    background: var(--putih);
   }
   table.nb-table {
     width: 100%;
@@ -110,26 +116,71 @@
     font-size: 14px;
   }
   table.nb-table th {
-    background: #f4f4f5;
-    font-weight: 800;
+    background: var(--surface-subtle);
+    font-weight: 600;
     padding: 11px 14px;
-    border-bottom: 1.5px solid #18181b;
-    color: #18181b;
+    border-bottom: 1px solid var(--garis);
+    color: var(--muted);
     white-space: nowrap;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
   }
   table.nb-table td {
     padding: 13px 14px;
-    border-bottom: 1px solid #e4e4e7;
-    color: #18181b;
+    border-bottom: 1px solid var(--garis);
+    color: var(--ink);
     vertical-align: middle;
-    background: #fff;
+    background: var(--putih);
   }
   table.nb-table tbody tr:last-child td {
     border-bottom: none;
   }
   table.nb-table tbody tr:hover td {
-    background: #fafafa;
+    background: var(--latar);
   }
+  /* Reusable KPI & helper classes for dark-mode-safe evaluasi views */
+  .nb-kpi {
+    border: 1px solid var(--garis);
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: var(--putih);
+    color: var(--ink);
+  }
+  .nb-kpi-subtle {
+    background: var(--latar);
+  }
+  .nb-kpi-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .nb-kpi-value {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .nb-kpi-ok { border: 1.5px solid #166534; border-radius: 10px; padding: 12px 14px; background: #dcfce7; color: #166534; }
+  .nb-kpi-late { border: 1.5px solid #991b1b; border-radius: 10px; padding: 12px 14px; background: #fee2e2; color: #991b1b; }
+  .nb-kpi-draft { border: 1.5px solid #075985; border-radius: 10px; padding: 12px 14px; background: #e0f2fe; color: #075985; }
+  .nb-kpi-warn { border: 1.5px solid #854d0e; border-radius: 10px; padding: 12px 14px; background: #fef9c3; color: #854d0e; }
+  .nb-kpi-neutral { border: 1.5px solid var(--garis-kuat); border-radius: 10px; padding: 12px 14px; background: var(--surface-subtle); color: var(--ink); }
+  html[data-theme="dark"] .nb-kpi-ok { background: #052e16; border-color: #166534; color: #86efac; }
+  html[data-theme="dark"] .nb-kpi-late { background: #450a0a; border-color: #991b1b; color: #fca5a5; }
+  html[data-theme="dark"] .nb-kpi-draft { background: #082f49; border-color: #0369a1; color: #7dd3fc; }
+  html[data-theme="dark"] .nb-kpi-warn { background: #422006; border-color: #a16207; color: #fde047; }
+  .nb-sub-box { border: 1px solid var(--garis); border-radius: 10px; padding: 16px; background: var(--latar); color: var(--ink); }
+  .nb-sub-box-surface { border: 1px solid var(--garis); border-radius: 8px; padding: 12px; background: var(--putih); color: var(--ink); }
+  .nb-details-box { border: 1px solid var(--garis); border-radius: 10px; padding: 12px 14px; background: var(--latar); color: var(--ink); }
+  .nb-details-warn { border: 1.5px solid #a16207; border-radius: 10px; padding: 14px 16px; background: #fef9c3; color: #854d0e; }
+  html[data-theme="dark"] .nb-details-warn { background: #422006; border-color: #a16207; color: #fde047; }
+  .nb-student-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--garis-kuat); border-radius: 8px; background: var(--putih); color: var(--ink); font-size: 13px; font-weight: 700; }
+  .nb-code-preview { font-size: 12px; color: var(--ink); margin-top: 4px; background: var(--surface-subtle); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--garis); }
+  .nb-mini-input { padding: 4px 6px; font-size: 12px; border: 1px solid var(--garis-kuat); border-radius: 6px; background: var(--putih); color: var(--ink); }
+  .nb-text-warn { color: #854d0e; }
+  html[data-theme="dark"] .nb-text-warn { color: #fde047; }
+  .nb-muted { color: var(--muted); }
   .nb-badge {
     display: inline-block;
     padding: 3px 9px;
@@ -189,13 +240,14 @@
     display: flex;
   }
   .nb-modal-box {
-    background: #fff;
-    border: 2px solid #18181b;
-    border-radius: 12px;
+    background: var(--putih);
+    color: var(--ink);
+    border: 1px solid var(--garis);
+    border-radius: 14px;
     width: 100%;
     max-width: 540px;
     padding: 26px;
-    box-shadow: 6px 6px 0px #18181b;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
     max-height: 90vh;
     overflow-y: auto;
   }
@@ -205,9 +257,9 @@
   .nb-form-group label {
     display: block;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
     margin-bottom: 5px;
-    color: #18181b;
+    color: var(--ink);
   }
   .nb-form-group input,
   .nb-form-group textarea,
@@ -216,17 +268,18 @@
     font: inherit;
     font-size: 14px;
     padding: 9px 12px;
-    border: 1.5px solid #18181b;
+    border: 1px solid var(--garis-kuat);
     border-radius: 8px;
     outline: none;
-    background: #fff;
+    background: var(--putih);
+    color: var(--ink);
   }
   .calendar-card {
-    border: 2px solid #18181b;
+    border: 1px solid var(--garis);
     border-radius: 12px;
     padding: 20px;
-    background: #fff;
-    box-shadow: 4px 4px 0px #18181b;
+    background: var(--putih);
+    color: var(--ink);
   }
   .calendar-top {
     display: flex;
@@ -236,37 +289,39 @@
   }
   .calendar-month-year {
     font-size: 16px;
-    font-weight: 900;
-    color: #18181b;
+    font-weight: 700;
+    color: var(--ink);
   }
   .calendar-nav-btn {
-    background: #fff;
-    border: 1.5px solid #18181b;
-    border-radius: 6px;
+    background: var(--putih);
+    color: var(--ink);
+    border: 1px solid var(--garis);
+    border-radius: 8px;
     width: 30px;
     height: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    font-weight: 900;
+    font-weight: 700;
     font-size: 14px;
   }
   .calendar-nav-btn:hover {
-    background: #18181b;
-    color: #fff;
+    background: var(--surface-subtle);
+    color: var(--ink);
   }
   .calendar-weekdays {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     text-align: center;
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     margin-bottom: 8px;
     padding-bottom: 8px;
-    border-bottom: 1.5px solid #18181b;
+    border-bottom: 1px solid var(--garis);
+    color: var(--muted);
   }
-  .weekday-sunday { color: #dc2626; }
+  .weekday-sunday { color: var(--merah); }
   .calendar-days {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -281,16 +336,19 @@
     justify-content: center;
     font-size: 13px;
     font-weight: 600;
-    border-radius: 6px;
+    border-radius: 8px;
     position: relative;
+    color: var(--ink);
   }
-  .calendar-day.sunday { color: #dc2626; }
-  .calendar-day.holiday { color: #dc2626; font-weight: 800; background: #fee2e2; }
-  .calendar-day.today { background: #18181b; color: #fff !important; font-weight: 800; }
+  .calendar-day.sunday { color: var(--merah); }
+  .calendar-day.holiday { color: var(--merah); font-weight: 800; background: #fee2e2; }
+  .calendar-day.today { background: var(--primary); color: #fff !important; font-weight: 800; }
+  html[data-theme="dark"] .calendar-day.holiday { background: #450a0a; color: #fca5a5; }
+  html[data-theme="dark"] .calendar-day.today { background: var(--primary); color: #09090B !important; }
   .holiday-dot {
     width: 4px;
     height: 4px;
-    background: #dc2626;
+    background: var(--merah);
     border-radius: 50%;
     position: absolute;
     bottom: 2px;
