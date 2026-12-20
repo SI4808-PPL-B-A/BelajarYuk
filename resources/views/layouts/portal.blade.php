@@ -83,8 +83,13 @@
                 'Data Induk Akademik' => ['cakupan' => 'PBI-04 s/d PBI-06', 'pic' => 'Ramdani Cahyo Bagaskara'],
                 'Konten Pembelajaran' => ['cakupan' => 'PBI-08 & PBI-07 (Bab ➔ Topik ➔ Materi)', 'pic' => 'Muhammad Manhal Syariffudin'],
                 'Penugasan dan Evaluasi' => ['cakupan' => 'PBI-10', 'pic' => 'Bayu Samudera'],
+
+                'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-13 s/d PBI-15', 'pic' => 'Hans Dhika Slamet'],
+                'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
+
                 'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-14', 'pic' => 'Hans Dhika Slamet'],
                 'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16 s/d PBI-18', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
+ main
                 'Informasi Publik' => ['cakupan' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary'],
             ];
         @endphp
@@ -141,6 +146,18 @@
                                     <small class="menu-item-pic">PBI-14 · Hans Dhika Slamet</small>
                                 </span>
                             </a>
+                            <a href="{{ route('grades.index') }}" data-menu-teks="nilai siswa pbi-13 hans dhika slamet" class="menu-item {{ request()->routeIs('grades.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Nilai Siswa</b>
+                                    <small class="menu-item-pic">PBI-13 · Hans Dhika Slamet</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('progress-notes.index') }}" data-menu-teks="catatan perkembangan pbi-15 hans dhika slamet" class="menu-item {{ request()->routeIs('progress-notes.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Catatan Perkembangan</b>
+                                    <small class="menu-item-pic">PBI-15 · Hans Dhika Slamet</small>
+                                </span>
+                            </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Forum Kelas</b>
@@ -164,6 +181,18 @@
                                 <span class="menu-label">
                                     <b>Presensi Kehadiran</b>
                                     <small class="menu-item-pic">PBI-14 · Hans Dhika Slamet</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('grades.index') }}" data-menu-teks="nilai siswa pbi-13 hans dhika slamet" class="menu-item {{ request()->routeIs('grades.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Nilai Siswa</b>
+                                    <small class="menu-item-pic">PBI-13 · Hans Dhika Slamet</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('progress-notes.index') }}" data-menu-teks="catatan perkembangan pbi-15 hans dhika slamet" class="menu-item {{ request()->routeIs('progress-notes.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>Catatan Perkembangan</b>
+                                    <small class="menu-item-pic">PBI-15 · Hans Dhika Slamet</small>
                                 </span>
                             </a>
                             <a href="{{ route('pengajar.pengumuman') }}" data-menu-teks="pengumuman pengajar pbi-19 inf-01 zacky dhaffary" class="menu-item {{ request()->routeIs('pengajar.pengumuman') ? 'aktif' : '' }}">
