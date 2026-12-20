@@ -24,21 +24,21 @@
 
         {{-- Kartu Statistik Neo-Brutalism --}}
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-          <div style="border:2px solid #18181b; border-radius:10px; padding:12px 14px; background:#fff;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Pengumpulan</div>
-            <div style="font-size:24px; font-weight:900; color:#18181b;">{{ $statistik['total'] ?? 0 }}</div>
+          <div class="nb-kpi">
+            <div class="nb-kpi-label" style="text-transform:uppercase; font-weight:800;">Total Pengumpulan</div>
+            <div class="nb-kpi-value">{{ $statistik['total'] ?? 0 }}</div>
           </div>
-          <div style="border:2px solid #166534; border-radius:10px; padding:12px 14px; background:#dcfce7;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Tepat Waktu</div>
-            <div style="font-size:24px; font-weight:900; color:#166534;">{{ $statistik['tepat_waktu'] ?? 0 }}</div>
+          <div class="nb-kpi-ok">
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Tepat Waktu</div>
+            <div style="font-size:24px; font-weight:900;">{{ $statistik['tepat_waktu'] ?? 0 }}</div>
           </div>
-          <div style="border:2px solid #991b1b; border-radius:10px; padding:12px 14px; background:#fee2e2;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#991b1b;">Terlambat</div>
-            <div style="font-size:24px; font-weight:900; color:#991b1b;">{{ $statistik['terlambat'] ?? 0 }}</div>
+          <div class="nb-kpi-late">
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Terlambat</div>
+            <div style="font-size:24px; font-weight:900;">{{ $statistik['terlambat'] ?? 0 }}</div>
           </div>
-          <div style="border:2px solid #075985; border-radius:10px; padding:12px 14px; background:#e0f2fe;">
-            <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#075985;">Draf</div>
-            <div style="font-size:24px; font-weight:900; color:#075985;">{{ $statistik['draf'] ?? 0 }}</div>
+          <div class="nb-kpi-draft">
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Draf</div>
+            <div style="font-size:24px; font-weight:900;">{{ $statistik['draf'] ?? 0 }}</div>
           </div>
         </div>
 
@@ -83,7 +83,7 @@
                 <tr>
                   <td>
                     <strong>{{ $item->siswa?->pengguna?->nama ?? 'Siswa' }}</strong>
-                    <div style="font-size:12px; color:#71717a;">NIS: {{ $item->siswa?->nis ?? '-' }}</div>
+                    <div style="font-size:12px; color:var(--muted);">NIS: {{ $item->siswa?->nis ?? '-' }}</div>
                   </td>
                   <td><strong>v{{ $item->versi }}</strong></td>
                   <td>{{ $item->waktu_kirim ? $item->waktu_kirim->translatedFormat('d M Y H.i') : 'Belum dikirim' }}</td>
@@ -103,7 +103,7 @@
                       @endif
                     </div>
                     @if($item->catatan)
-                      <div style="font-size:12px; color:#52525b; margin-top:4px;">Catatan: {{ $item->catatan }}</div>
+                      <div style="font-size:12px; color:var(--muted); margin-top:4px;">Catatan: {{ $item->catatan }}</div>
                     @endif
                   </td>
                   <td>
@@ -113,14 +113,14 @@
                     <form method="POST" action="{{ route('pengumpulan.nilai', $item->id_pengumpulan) }}" style="display:flex; gap:4px; align-items:center;">
                       @csrf
                       @method('PATCH')
-                      <input type="number" name="nilai" min="0" max="100" value="{{ $item->nilai }}" placeholder="0–100" required style="width:70px; padding:4px 6px; font-size:12px; border:1.5px solid #18181b; border-radius:6px;">
+                      <input type="number" name="nilai" min="0" max="100" value="{{ $item->nilai }}" placeholder="0–100" required class="nb-mini-input" style="width:70px;">
                       <button type="submit" class="nb-action">Simpan</button>
                     </form>
                   </td>
                 </tr>
               @empty
                 <tr>
-                  <td colspan="6" style="text-align:center; padding:28px; color:#71717a;">
+                  <td colspan="6" style="text-align:center; padding:28px; color:var(--muted);">
                     Belum ada siswa yang mengumpulkan jawaban untuk tugas ini.
                   </td>
                 </tr>
@@ -131,7 +131,7 @@
 
         {{-- Daftar Siswa Belum Mengumpulkan --}}
         @if(isset($belumMengumpulkan) && $belumMengumpulkan->isNotEmpty())
-          <details style="margin-top:16px; border:2px solid #18181b; border-radius:10px; padding:12px 14px; background:#fafafa;">
+          <details class="nb-details-box" style="margin-top:16px;">
             <summary style="cursor:pointer; font-weight:800; font-size:14px;">
               Siswa Belum Mengumpulkan ({{ $belumMengumpulkan->count() }} siswa)
             </summary>
@@ -155,8 +155,8 @@
 <div id="modalPratinjauKetikan" class="nb-modal-overlay">
   <div class="nb-modal-box">
     <h3 class="nb-title" style="font-size:18px;" id="pratinjauNama">Pratinjau Jawaban</h3>
-    <div id="pratinjauIsi" style="margin-top:12px; padding:12px; border:1.5px solid #18181b; border-radius:8px; background:#fafafa; white-space:pre-wrap; font-size:14px;"></div>
-    <div id="pratinjauCatatan" style="margin-top:10px; font-size:12px; color:#52525b;"></div>
+    <div id="pratinjauIsi" class="nb-sub-box" style="margin-top:12px; padding:12px; border-radius:8px; white-space:pre-wrap; font-size:14px;"></div>
+    <div id="pratinjauCatatan" style="margin-top:10px; font-size:12px; color:var(--muted);"></div>
     <div style="display:flex; justify-content:flex-end; margin-top:16px;">
       <button type="button" class="nb-btn-black" onclick="document.getElementById('modalPratinjauKetikan').classList.remove('active')">Tutup</button>
     </div>

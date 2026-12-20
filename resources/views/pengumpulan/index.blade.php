@@ -115,10 +115,10 @@
                         @endif
                       </div>
                       @if($kumpul?->catatan)
-                        <div style="font-size:12px; color:#52525b; margin-top:4px;">Catatan: {{ Str::limit($kumpul->catatan, 60) }}</div>
+                        <div style="font-size:12px; color:var(--muted); margin-top:4px;">Catatan: {{ Str::limit($kumpul->catatan, 60) }}</div>
                       @endif
                       @if($kumpul?->isi_teks)
-                        <div style="font-size:12px; color:#18181b; margin-top:4px; background:#f4f4f5; padding:6px 8px; border-radius:6px; border:1px solid #d4d4d8;">
+                        <div class="nb-code-preview">
                           {{ Str::limit($kumpul->isi_teks, 90) }}
                         </div>
                       @endif
@@ -127,7 +127,7 @@
                     <td>
                       <div>{{ $tugas->batas_waktu ? $tugas->batas_waktu->translatedFormat('d M Y H.i') : '-' }}</div>
                       @if($kumpul?->waktu_kirim)
-                        <div style="font-size:11px; color:#71717a; margin-top:2px;">Dikirim: {{ $kumpul->waktu_kirim->translatedFormat('d M Y H.i') }}</div>
+                        <div style="font-size:11px; color:var(--muted); margin-top:2px;">Dikirim: {{ $kumpul->waktu_kirim->translatedFormat('d M Y H.i') }}</div>
                       @endif
                     </td>
                     <td>
@@ -138,7 +138,7 @@
                         <div style="font-size:12px; font-weight:700; margin-top:4px;">
                           Versi {{ $kumpul->versi }}
                           @if($riwayatTugas->count() > 1)
-                            <span style="color:#71717a; font-weight:500;">({{ $riwayatTugas->count() }} riwayat)</span>
+                            <span style="color:var(--muted); font-weight:500;">({{ $riwayatTugas->count() }} riwayat)</span>
                           @endif
                         </div>
                         @if($kumpul->nilai !== null)
@@ -185,7 +185,7 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="5" style="text-align:center; padding:28px; color:#71717a;">
+                    <td colspan="5" style="text-align:center; padding:28px; color:var(--muted);">
                       Tidak ada tugas yang sesuai dengan filter saat ini.
                     </td>
                   </tr>
@@ -196,21 +196,21 @@
         @else
           {{-- TAMPILAN PENGAJAR / ADMIN --}}
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-            <div style="border:2px solid #18181b; border-radius:10px; padding:10px 14px; background:#fff;">
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Entri</div>
-              <div style="font-size:22px; font-weight:900; color:#18181b;">{{ $daftarPengumpulan->count() }}</div>
+            <div class="nb-kpi">
+              <div class="nb-kpi-label" style="text-transform:uppercase; font-weight:800;">Total Entri</div>
+              <div class="nb-kpi-value" style="font-size:22px;">{{ $daftarPengumpulan->count() }}</div>
             </div>
-            <div style="border:2px solid #166534; border-radius:10px; padding:10px 14px; background:#dcfce7;">
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Tepat Waktu</div>
-              <div style="font-size:22px; font-weight:900; color:#166534;">{{ $daftarPengumpulan->where('status', 'tepat_waktu')->count() }}</div>
+            <div class="nb-kpi-ok">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Tepat Waktu</div>
+              <div style="font-size:22px; font-weight:900;">{{ $daftarPengumpulan->where('status', 'tepat_waktu')->count() }}</div>
             </div>
-            <div style="border:2px solid #991b1b; border-radius:10px; padding:10px 14px; background:#fee2e2;">
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#991b1b;">Terlambat</div>
-              <div style="font-size:22px; font-weight:900; color:#991b1b;">{{ $daftarPengumpulan->where('status', 'terlambat')->count() }}</div>
+            <div class="nb-kpi-late">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Terlambat</div>
+              <div style="font-size:22px; font-weight:900;">{{ $daftarPengumpulan->where('status', 'terlambat')->count() }}</div>
             </div>
-            <div style="border:2px solid #075985; border-radius:10px; padding:10px 14px; background:#e0f2fe;">
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#075985;">Draf</div>
-              <div style="font-size:22px; font-weight:900; color:#075985;">{{ $daftarPengumpulan->where('status', 'draf')->count() }}</div>
+            <div class="nb-kpi-draft">
+              <div style="font-size:11px; font-weight:800; text-transform:uppercase;">Draf</div>
+              <div style="font-size:22px; font-weight:900;">{{ $daftarPengumpulan->where('status', 'draf')->count() }}</div>
             </div>
           </div>
 
@@ -239,11 +239,11 @@
                   <tr>
                     <td>
                       <strong>{{ $item->siswa?->pengguna?->nama ?? 'Siswa' }}</strong>
-                      <div style="font-size:12px; color:#71717a;">NIS: {{ $item->siswa?->nis ?? '-' }}</div>
+                      <div style="font-size:12px; color:var(--muted);">NIS: {{ $item->siswa?->nis ?? '-' }}</div>
                     </td>
                     <td>
                       <strong>{{ $item->tugas?->judul ?? '-' }}</strong>
-                      <div style="font-size:12px; color:#71717a; margin-top:2px;">
+                      <div style="font-size:12px; color:var(--muted); margin-top:2px;">
                         Kelas {{ $item->tugas?->kelas ?? '-' }} · {{ \App\Support\EvaluasiHelper::labelMetode($item->tugas?->metode_pengumpulan) }}
                       </div>
                     </td>
@@ -255,17 +255,17 @@
                         <a href="{{ $item->tautan }}" target="_blank" rel="noopener noreferrer" class="nb-action">🔗 Buka Tautan</a>
                       @endif
                       @if($item->isi_teks)
-                        <div style="font-size:12px; margin-top:4px; background:#f4f4f5; padding:6px 8px; border-radius:6px; border:1px solid #d4d4d8;">
+                        <div class="nb-code-preview">
                           {{ Str::limit($item->isi_teks, 80) }}
                         </div>
                       @endif
                       @if($item->catatan)
-                        <div style="font-size:11px; color:#71717a; margin-top:3px;">Catatan: {{ Str::limit($item->catatan, 50) }}</div>
+                        <div style="font-size:11px; color:var(--muted); margin-top:3px;">Catatan: {{ Str::limit($item->catatan, 50) }}</div>
                       @endif
                     </td>
                     <td>
                       <strong>v{{ $item->versi }}</strong>
-                      <div style="font-size:12px; color:#71717a;">
+                      <div style="font-size:12px; color:var(--muted);">
                         {{ $item->waktu_kirim ? $item->waktu_kirim->translatedFormat('d M Y H.i') : 'Belum dikirim' }}
                       </div>
                     </td>
@@ -285,7 +285,7 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="6" style="text-align:center; padding:28px; color:#71717a;">
+                    <td colspan="6" style="text-align:center; padding:28px; color:var(--muted);">
                       Belum ada pengumpulan jawaban yang sesuai filter.
                     </td>
                   </tr>
@@ -315,8 +315,8 @@
         <div class="nb-form-group" id="grupBerkas" style="display:none;">
           <label for="kumpulBerkas">Unggah Berkas Jawaban (PDF, Word, Excel, PPT, Gambar, ZIP)</label>
           <input type="file" id="kumpulBerkas" name="berkas" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.zip">
-          <small style="display:block; font-size:11px; color:#52525b; margin-top:4px;">Ukuran maksimal berkas 10 MB. Pastikan nama file jelas sebelum dikirim.</small>
-          <div id="infoBerkasLama" style="font-size:12px; color:#52525b; margin-top:4px;"></div>
+          <small style="display:block; font-size:11px; color:var(--muted); margin-top:4px;">Ukuran maksimal berkas 10 MB. Pastikan nama file jelas sebelum dikirim.</small>
+          <div id="infoBerkasLama" style="font-size:12px; color:var(--muted); margin-top:4px;"></div>
         </div>
 
         <div class="nb-form-group" id="grupTautan" style="display:none;">
