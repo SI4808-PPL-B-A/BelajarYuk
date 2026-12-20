@@ -87,9 +87,7 @@
                 'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-13 s/d PBI-15', 'pic' => 'Hans Dhika Slamet'],
                 'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
 
-                'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-14', 'pic' => 'Hans Dhika Slamet'],
                 'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16 s/d PBI-18', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
- main
                 'Informasi Publik' => ['cakupan' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary'],
             ];
         @endphp

@@ -160,11 +160,16 @@ class AttendancePageTest extends TestCase
     {
         $student = User::factory()->create(['role' => 'siswa']);
 
+        $this->get('/attendance')
+            ->assertOk()
+            ->assertSee('name="return_to" value="attendance"', false);
+
         $response = $this->post('/nilai', [
             'user_id' => $student->id,
             'activity' => 'Kuis 2',
             'score' => 92,
             'reason' => 'Nilai awal hasil koreksi.',
+            'return_to' => 'attendance',
         ]);
 
         $response->assertRedirect('/attendance');
@@ -182,6 +187,7 @@ class AttendancePageTest extends TestCase
             'activity' => 'Kuis 2 Revisi',
             'score' => 95,
             'reason' => 'Koreksi ulang jawaban.',
+            'return_to' => 'attendance',
         ]);
         $updateResponse->assertRedirect('/attendance');
         $this->assertDatabaseHas('grades', [
@@ -191,9 +197,37 @@ class AttendancePageTest extends TestCase
             'score' => 95,
         ]);
 
-        $deleteResponse = $this->delete('/nilai/' . $grade->id);
+        $deleteResponse = $this->delete('/nilai/' . $grade->id, [
+            'return_to' => 'attendance',
+        ]);
         $deleteResponse->assertRedirect('/attendance');
         $this->assertDatabaseMissing('grades', ['id' => $grade->id]);
+    }
+
+    public function test_invalid_grade_submission_reopens_modal_and_shows_validation_error(): void
+    {
+        $student = User::factory()->create(['role' => 'siswa']);
+
+        $this->from('/attendance')
+            ->post('/nilai', [
+                'form_type' => 'nilai',
+                'attendance_id' => '',
+                'return_to' => 'attendance',
+                'user_id' => $student->id,
+                'activity' => 'Kuis revisi',
+                'score' => 101,
+                'reason' => 'Koreksi nilai.',
+            ])
+            ->assertRedirect('/attendance')
+            ->assertSessionHasErrors(['score']);
+
+        $this->get('/attendance')
+            ->assertOk()
+            ->assertSee('score tidak boleh lebih besar dari 100.')
+            ->assertSee("openForm('nilai', {", false)
+            ->assertSee('aktivitas: "Kuis revisi"', false)
+            ->assertSee('nilai: 101', false)
+            ->assertSee('alasan: "Koreksi nilai."', false);
     }
 
     public function test_progress_note_can_be_submitted_and_deleted(): void
