@@ -167,8 +167,11 @@ Route::middleware('auth')->group(function () {
         Route::delete('/nilai/{grade}', [GradeController::class, 'destroy'])->name('grades.destroy');
 
         Route::get('/catatan/ekspor', [ProgressNoteController::class, 'export'])->name('progress-notes.export');
+        Route::get('/catatan/riwayat/ekspor', [ProgressNoteController::class, 'exportHistory'])->name('progress-notes.history.export');
+        Route::get('/catatan/riwayat', [ProgressNoteController::class, 'history'])->name('progress-notes.history');
         Route::get('/catatan', [ProgressNoteController::class, 'index'])->name('progress-notes.index');
         Route::post('/catatan', [ProgressNoteController::class, 'store'])->name('progress-notes.store');
+        Route::patch('/catatan/{progressNote}/tindak-lanjut/selesai', [ProgressNoteController::class, 'completeFollowUp'])->name('progress-notes.follow-up.complete');
         Route::put('/catatan/{progressNote}', [ProgressNoteController::class, 'update'])->name('progress-notes.update');
         Route::delete('/catatan/{progressNote}', [ProgressNoteController::class, 'destroy'])->name('progress-notes.destroy');
     });
