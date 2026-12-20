@@ -42,7 +42,7 @@ class GradeTest extends TestCase
             'activity' => 'Kuis Aljabar',
             'score' => 88,
             'reason' => 'Hasil penilaian kuis.',
-        ])->assertRedirect(route('attendance.index'));
+        ])->assertRedirect(route('grades.index'));
 
         $this->assertDatabaseHas('grades', [
             'user_id' => $siswa->id,
@@ -74,7 +74,7 @@ class GradeTest extends TestCase
             'activity' => 'Latihan Matematika Revisi',
             'score' => 95,
             'reason' => 'Jawaban dikoreksi.',
-        ])->assertRedirect(route('attendance.index'));
+        ])->assertRedirect(route('grades.index'));
 
         $this->assertDatabaseHas('grades', [
             'id' => $nilai->id,
@@ -90,7 +90,7 @@ class GradeTest extends TestCase
         $nilai = $this->buatNilai($siswa);
 
         $this->delete(route('grades.destroy', $nilai))
-            ->assertRedirect(route('attendance.index'));
+            ->assertRedirect(route('grades.index'));
 
         $this->assertDatabaseMissing('grades', ['id' => $nilai->id]);
     }
