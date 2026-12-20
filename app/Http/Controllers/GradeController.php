@@ -30,7 +30,7 @@ class GradeController extends Controller
 
         Grade::create($validated);
 
-        return redirect()->route('attendance.index')->with('success', 'Nilai berhasil disimpan.');
+        return redirect()->route('grades.index')->with('success', 'Nilai berhasil disimpan.');
     }
 
     public function update(Request $request, Grade $grade)
@@ -44,13 +44,13 @@ class GradeController extends Controller
 
         $grade->update($validated);
 
-        return redirect()->route('attendance.index')->with('success', 'Nilai berhasil diperbarui.');
+        return redirect()->route('grades.index')->with('success', 'Nilai berhasil diperbarui.');
     }
 
     public function destroy(Grade $grade)
     {
         $grade->delete();
 
-        return redirect()->route('attendance.index')->with('success', 'Nilai berhasil dihapus.');
+        return redirect()->route('grades.index')->with('success', 'Nilai berhasil dihapus.');
     }
 }
