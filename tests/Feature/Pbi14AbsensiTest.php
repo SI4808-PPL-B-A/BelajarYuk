@@ -60,6 +60,41 @@ class Pbi14AbsensiTest extends TestCase
                 && (float) $rekap->persentase_hadir === 100.0);
     }
 
+    public function test_ekspor_presensi_mengikuti_filter_dan_hanya_tersedia_bagi_pengajar_dan_admin(): void
+    {
+        $kelas = Kelas::with('siswa.pengguna')->firstOrFail();
+        $siswa = $kelas->siswa->take(2);
+        $this->assertCount(2, $siswa);
+
+        foreach (['hadir', 'izin'] as $indeks => $status) {
+            Absensi::create([
+                'id_kelas' => $kelas->id_kelas,
+                'id_siswa' => $siswa[$indeks]->id_siswa,
+                'tanggal_pertemuan' => '2040-04-20',
+                'status' => $status,
+                'keterangan' => 'Laporan filter',
+            ]);
+        }
+
+        $admin = Pengguna::where('peran', 'admin')->firstOrFail();
+        $response = $this->actingAs($admin)->get(route('absensi.export', [
+            'id_kelas' => $kelas->id_kelas,
+            'tanggal_dari' => '2040-04-20',
+            'tanggal_sampai' => '2040-04-20',
+            'status' => 'hadir',
+        ]))
+            ->assertOk()
+            ->assertDownload('laporan-presensi.csv');
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('Kelas;Siswa;"Tanggal Pertemuan";Status;Keterangan', $csv);
+        $this->assertStringContainsString($siswa[0]->pengguna->nama, $csv);
+        $this->assertStringNotContainsString($siswa[1]->pengguna->nama, $csv);
+
+        $siswaLogin = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $this->actingAs($siswaLogin)->get(route('absensi.export'))->assertForbidden();
+    }
+
     public function test_rekap_siswa_hanya_menghitung_absensi_miliknya(): void
     {
         $pengguna = Pengguna::where('peran', 'siswa')->firstOrFail();

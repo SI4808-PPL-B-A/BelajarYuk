@@ -74,9 +74,9 @@ BelajarYuk mengadopsi arsitektur **Monolithic MVC** dengan framework Laravel yan
 
 ### Alur Penilaian dan Pemantauan (PBI-13 s/d PBI-15)
 
-- **PBI-13:** Nilai dapat dicari dan disaring menurut siswa, aktivitas, serta rentang skor; rekap mengikuti filter dan menggunakan paginasi. Perubahan nilai dan penghapusan menyimpan riwayat audit; laporan dapat diunduh sebagai CSV.
-- **PBI-14:** `/absensi` adalah sumber presensi utama berbasis kelas. Pengajar dibatasi ke kelas yang dikelola, siswa harus terdaftar pada kelas, dan satu lembar dapat mengisi atau memperbarui presensi seluruh kelas. Arsip `/attendance` tetap tersedia hanya-baca; datanya tidak dipindahkan karena tidak menyimpan relasi kelas.
-- **PBI-15:** Catatan dapat disaring menurut siswa, pengajar, kata kunci, rentang tanggal, dan status tindak lanjut; daftar memakai paginasi. Tanggal jatuh tempo dan catatan terlambat terlihat pada rekap. Hanya pembuat catatan yang dapat mengubah atau menghapusnya.
+- **PBI-13:** Nilai dapat dicari dan disaring menurut siswa, aktivitas, serta rentang skor; rekap mengikuti filter dan menggunakan paginasi. Pengajar dapat mengimpor nilai secara massal menggunakan template CSV dengan validasi semua-baris. Perubahan dan penghapusan menyimpan riwayat audit; nilai dan riwayat audit dapat diunduh sebagai laporan CSV terpisah.
+- **PBI-14:** `/absensi` adalah sumber presensi utama berbasis kelas. Pengajar dibatasi ke kelas yang dikelola, siswa harus terdaftar pada kelas, dan satu lembar dapat mengisi atau memperbarui presensi seluruh kelas. Rekap yang difilter dapat diunduh; arsip `/attendance` tetap tersedia hanya-baca karena tidak menyimpan relasi kelas.
+- **PBI-15:** Catatan dapat disaring menurut siswa, pengajar, kata kunci, rentang tanggal, dan status tindak lanjut; daftar memakai paginasi. Tanggal jatuh tempo dan catatan terlambat terlihat pada rekap. Hanya pembuat catatan yang dapat mengubah atau menghapusnya; hasil filter dapat diunduh sebagai laporan.
 
 ---
 
