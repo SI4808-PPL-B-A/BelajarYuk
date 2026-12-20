@@ -3,6 +3,17 @@
 @section('judul', $judul)
 
 @section('isi')
+<div class="welcome-banner">
+    <div>
+        <h1>Selamat datang kembali, {{ auth()->user()->nama }}!</h1>
+        <p>Ringkasan sebaran siswa, aktivitas terbaru, dan pengelolaan ekosistem BelajarYuk.</p>
+    </div>
+    <div class="welcome-aksi">
+        <a href="{{ route('admin.pengguna.index') }}" class="tombol tombol-utama">Kelola Pengguna</a>
+        <a href="{{ route('akademik.index') }}" class="tombol">Data Akademik</a>
+    </div>
+</div>
+
 @include('dashboard._kartu', ['kartu' => $kartu])
 
 <div class="grid-2">
