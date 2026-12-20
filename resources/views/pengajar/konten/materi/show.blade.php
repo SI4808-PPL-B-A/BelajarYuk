@@ -4,89 +4,103 @@
 
 @section('content')
 <style>
-  .pbi-card { border: 2px solid #18181b; border-radius: 12px; padding: 20px 24px; background: #fff; box-shadow: 4px 4px 0px #18181b; }
-  .card-title { font-size: 22px; font-weight: 900; color: #18181b; margin-bottom: 4px; letter-spacing: -0.3px; }
-  .btn-black { background: #18181b; color: #fff; border: 2px solid #18181b; border-radius: 8px; padding: 8px 16px; font-size: 13.5px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: transform 0.1s, box-shadow 0.1s; box-shadow: 2px 2px 0px #18181b; }
-  .btn-black:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0px #18181b; }
-  .btn-secondary { background: #fff; color: #18181b; border: 1.5px solid #18181b; border-radius: 8px; padding: 8px 14px; font-weight: 800; font-size: 13.5px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .btn-secondary:hover { background: #f4f4f5; }
-  .badge { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 800; border: 1.5px solid #18181b; background: #f4f4f5; color: #18181b; }
-  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-  .pdf-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; background: #f4f4f5; border: 2px solid #18181b; border-radius: 10px; margin-bottom: 14px; }
-  .pdf-stage { background: #52525b; border: 2px solid #18181b; border-radius: 10px; padding: 20px 12px; max-height: 78vh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-  .pdf-canvas-page { background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.35); max-width: 100%; height: auto !important; display: block; }
-
-  .video-frame-wrap { position: relative; width: 100%; padding-top: 56.25%; border: 2px solid #18181b; border-radius: 10px; overflow: hidden; background: #000; }
+  .pdf-toolbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; padding: 12px 16px; background: #FAFAFA;
+    border: 1px solid #E4E4E7; border-radius: 10px; margin-bottom: 14px;
+  }
+  .pdf-stage {
+    background: #52525B; border: 1px solid #E4E4E7; border-radius: 10px;
+    padding: 20px 12px; max-height: 78vh; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .pdf-canvas-page { background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.28); max-width: 100%; height: auto !important; display: block; }
+  .video-frame-wrap { position: relative; width: 100%; padding-top: 56.25%; border: 1px solid #E4E4E7; border-radius: 10px; overflow: hidden; background: #000; }
   .video-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-
-  .modul-bacaan { font-size: 15.5px; line-height: 1.8; color: #18181b; white-space: pre-line; padding: 8px 4px; }
-
+  .modul-bacaan { font-size: 15px; line-height: 1.75; color: #09090B; white-space: pre-line; max-width: 68ch; }
+  .kurikulum-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 13px; border-radius: 8px; border: 1px solid #E4E4E7;
+    background: #FFFFFF; color: #52525B; font-size: 13.5px; text-decoration: none;
+    transition: background 150ms ease-out, border-color 150ms ease-out;
+  }
+  .kurikulum-item:hover { background: #F4F4F5; color: #09090B; }
+  .kurikulum-item.aktif { border: 2px solid #18181B; background: #F4F4F5; color: #09090B; font-weight: 600; }
   @media print {
-    .topbar, .sidebar, .no-print { display: none !important; }
+    .topbar, .sidebar, .no-print, #curriculum-panel { display: none !important; }
     .isi { padding: 0 !important; }
-    .pbi-card { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+    .panel { border: 0 !important; padding: 0 !important; }
     body { background: #fff !important; }
   }
 </style>
 
+@php
+  $babAktif = $materi->topik?->bab;
+  $topikSaudara = $babAktif
+    ? $babAktif->topik()->with('materi')->orderBy('urutan')->get()
+    : collect();
+@endphp
+
 <div class="space-y-6">
-  <!-- Header Informasi Materi -->
-  <div class="pbi-card">
-    <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:14px; padding-bottom:14px; border-bottom:2px solid #18181b;">
-      <div>
-        <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">
-          Konten Pembelajaran · Materi Belajar · Mode {{ ucfirst($peranKonten) }}
-        </span>
-        <h1 class="card-title" style="margin-top:6px;">{{ $materi->judul }}</h1>
-        <div class="meta-pills">
-          <span class="badge" style="background:#18181b; color:#fff;">{{ $namaMapel }}</span>
-          @if($materi->topik?->bab)
-            <span class="badge">Bab {{ $materi->topik->bab->urutan }}: {{ $materi->topik->bab->judul }}</span>
-          @endif
-          @if($materi->topik)
-            <span class="badge">Topik {{ $materi->topik->urutan }}: {{ $materi->topik->judul }}</span>
-          @endif
-          <span class="badge">Tipe: {{ strtoupper($materi->tipe) }}</span>
-        </div>
+  {{-- Breadcrumb & Header (Screen 6: Materi Pembelajaran Stitch) --}}
+  <section class="stitch-hero no-print" style="margin-bottom:0;">
+    <div>
+      <div style="font-size:12.5px; color:var(--muted); margin-bottom:4px;">
+        {{ $namaMapel }}
+        @if($babAktif) · Bab {{ $babAktif->urutan }}: {{ $babAktif->judul }} @endif
+        @if($materi->topik) · Topik {{ $materi->topik->urutan }} @endif
       </div>
-
-      <div class="actions no-print">
-        <a href="{{ route($prefixRute . '.index') }}" class="btn-secondary">&larr; Daftar Materi</a>
-        @if($peranKonten === 'pengajar')
-          <a href="{{ route('pengajar.konten.materi.edit', $materi) }}" class="btn-secondary">Ubah Materi</a>
-        @endif
-        @if($materi->tipe === 'pdf' && $materi->path_berkas)
-          <a href="{{ route($prefixRute . '.materi.berkas', ['materi' => $materi, 'unduh' => 1]) }}" class="btn-black">
-            Unduh PDF
-          </a>
-        @elseif($materi->tipe === 'teks')
-          <button type="button" onclick="window.print()" class="btn-black">Cetak Modul Bacaan</button>
-        @elseif($materi->tipe === 'video' && $materi->tautan)
-          <a href="{{ $materi->tautan }}" target="_blank" rel="noopener" class="btn-black">Buka Tautan Asli</a>
-        @endif
-      </div>
+      <h1 style="font-size:26px;">{{ $materi->judul }}</h1>
     </div>
+    <div class="stitch-hero-aksi">
+      <button type="button" id="focus-mode-btn" class="tombol" onclick="toggleModeFokus()">
+        <i data-lucide="maximize-2" style="width:15px;height:15px;" aria-hidden="true"></i>
+        <span>Mode Fokus</span>
+      </button>
+      <a href="{{ route($prefixRute . '.index') }}" class="tombol">&larr; Daftar Materi</a>
+      @if($peranKonten === 'pengajar')
+        <a href="{{ route('pengajar.konten.materi.edit', $materi) }}" class="tombol">Ubah</a>
+      @endif
+      @if($materi->tipe === 'pdf' && $materi->path_berkas)
+        <a href="{{ route($prefixRute . '.materi.berkas', ['materi' => $materi, 'unduh' => 1]) }}" class="tombol tombol-utama">
+          <i data-lucide="download" style="width:15px;height:15px;" aria-hidden="true"></i>
+          <span>Unduh PDF</span>
+        </a>
+      @elseif($materi->tipe === 'teks')
+        <button type="button" onclick="window.print()" class="tombol tombol-utama">
+          <i data-lucide="printer" style="width:15px;height:15px;" aria-hidden="true"></i>
+          <span>Cetak Modul</span>
+        </button>
+      @elseif($materi->tipe === 'video' && $materi->tautan)
+        <a href="{{ $materi->tautan }}" target="_blank" rel="noopener" class="tombol tombol-utama">Tonton Asli</a>
+      @endif
+    </div>
+  </section>
 
-    <!-- Konten Pembaca Sesuai Tipe Materi -->
-    <div style="margin-top: 18px;">
+  {{-- Split Course Player (70% Reader + 30% Daftar Bab & Topik) --}}
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <section id="reader-area" class="lg:col-span-8 panel" style="margin-bottom:0;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:14px; border-bottom:1px solid var(--garis); margin-bottom:20px;">
+        <span class="stitch-pil stitch-pil-gelap">{{ strtoupper($materi->tipe) }}</span>
+        <span class="stitch-pil">{{ $namaMapel }}</span>
+        <span style="font-size:12.5px; color:var(--muted);">Mode {{ ucfirst($peranKonten) }}</span>
+      </div>
+
       @if($materi->tipe === 'pdf')
         @if($materi->path_berkas)
           <div class="pdf-toolbar no-print">
-            <div style="font-size: 13.5px; font-weight: 800; color: #18181b;" id="pdfStatusText">
+            <div style="font-size:13.5px; font-weight:600; color:var(--ink);" id="pdfStatusText">
               Memuat dokumen PDF di dalam halaman...
             </div>
-            <div class="actions">
-              <button type="button" class="btn-secondary" onclick="ubahZoomPdf(-0.2)">Zoom &minus;</button>
-              <span class="badge" id="pdfZoomLabel">120%</span>
-              <button type="button" class="btn-secondary" onclick="ubahZoomPdf(0.2)">Zoom +</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button type="button" class="tombol tombol-kecil" onclick="ubahZoomPdf(-0.2)">&minus;</button>
+              <span class="stitch-pil mono" id="pdfZoomLabel">120%</span>
+              <button type="button" class="tombol tombol-kecil" onclick="ubahZoomPdf(0.2)">+</button>
             </div>
           </div>
-
           <div id="pdfStage" class="pdf-stage"></div>
         @else
-          <div style="padding: 24px; text-align: center; color: #71717a;">Berkas PDF belum tersedia pada materi ini.</div>
+          <div style="padding:32px; text-align:center; color:var(--muted);">Berkas PDF belum tersedia pada materi ini.</div>
         @endif
 
       @elseif($materi->tipe === 'video')
@@ -97,22 +111,67 @@
                     allowfullscreen></iframe>
           </div>
         @elseif($materi->tautan && preg_match('/\.(mp4|webm|ogg)(\?.*)?$/i', $materi->tautan))
-          <video controls style="width:100%; border:2px solid #18181b; border-radius:10px; background:#000;">
+          <video controls style="width:100%; border:1px solid var(--garis); border-radius:10px; background:#000;">
             <source src="{{ $materi->tautan }}">
           </video>
         @else
-          <div style="padding: 24px; border: 2px dashed #18181b; border-radius: 10px; text-align: center; background: #fafafa;">
-            <p style="font-weight: 700; margin-bottom: 12px;">Materi video ini menggunakan tautan eksternal:</p>
-            <a href="{{ $materi->tautan }}" target="_blank" rel="noopener" class="btn-black">Tonton Video</a>
+          <div style="padding:28px; border:1px dashed var(--garis-kuat); border-radius:10px; text-align:center; background:var(--latar);">
+            <p style="font-weight:600; margin:0 0 12px;">Materi video ini menggunakan tautan eksternal:</p>
+            <a href="{{ $materi->tautan }}" target="_blank" rel="noopener" class="tombol tombol-utama">Tonton Video</a>
           </div>
         @endif
 
       @else
         <article class="modul-bacaan">{{ $materi->isi_teks ?: 'Belum ada isi teks pada materi ini.' }}</article>
       @endif
-    </div>
+    </section>
+
+    <aside id="curriculum-panel" class="lg:col-span-4 panel no-print" style="margin-bottom:0;">
+      <h2 style="font-size:15.5px; font-weight:600; padding-bottom:12px; border-bottom:1px solid var(--garis); margin:0 0 14px;">
+        Daftar Bab &amp; Topik
+      </h2>
+
+      @if($topikSaudara->isNotEmpty())
+        <div class="space-y-2">
+          @foreach($topikSaudara as $tp)
+            @php
+              $materiPertama = $tp->materi->first();
+              $isAktif = (int) $tp->id_topik === (int) $materi->id_topik;
+            @endphp
+            @if($materiPertama)
+              <a href="{{ route($prefixRute . '.materi.show', $materiPertama) }}" class="kurikulum-item {{ $isAktif ? 'aktif' : '' }}">
+                <span style="display:flex; align-items:center; gap:9px; min-width:0;">
+                  <i data-lucide="{{ $isAktif ? 'play-circle' : 'circle' }}" style="width:16px;height:16px;flex-shrink:0;" aria-hidden="true"></i>
+                  <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ $babAktif->urutan }}.{{ $tp->urutan }} {{ $tp->judul }}</span>
+                </span>
+                <span style="font-size:11.5px; color:var(--muted); flex-shrink:0;">{{ $tp->materi->count() }} item</span>
+              </a>
+            @else
+              <div class="kurikulum-item" style="opacity:.65;">
+                <span>{{ $babAktif->urutan }}.{{ $tp->urutan }} {{ $tp->judul }}</span>
+                <span style="font-size:11px;">Kosong</span>
+              </div>
+            @endif
+          @endforeach
+        </div>
+      @else
+        <p class="kosong">Belum ada topik lain pada bab ini.</p>
+      @endif
+    </aside>
   </div>
 </div>
+
+<script>
+  function toggleModeFokus() {
+    const panel = document.getElementById('curriculum-panel');
+    const reader = document.getElementById('reader-area');
+    if (!panel || !reader) return;
+    const hide = panel.style.display !== 'none';
+    panel.style.display = hide ? 'none' : '';
+    reader.classList.toggle('lg:col-span-12', hide);
+    reader.classList.toggle('lg:col-span-8', !hide);
+  }
+</script>
 
 @if($materi->tipe === 'pdf' && $materi->path_berkas)
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>

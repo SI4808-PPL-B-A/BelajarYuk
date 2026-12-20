@@ -271,14 +271,14 @@
         <h3 class="modal-title">Pilih Metode Penambahan Soal</h3>
         <p class="modal-subtitle">Pilih cara menambahkan butir soal ke dalam <strong>{{ $bankSoal->nama }}</strong>.</p>
       </div>
-      <button type="button" onclick="closeMetodeModal()" style="background:none; border:none; font-size:22px; font-weight:900; cursor:pointer; line-height:1;">&times;</button>
+      <button type="button" onclick="closeMetodeModal()" style="background:none; border:none; font-size:22px; font-weight:900; cursor:pointer; line-height:1; color:var(--ink);">&times;</button>
     </div>
 
     <button type="button" class="method-card" onclick="pilihTambahManual()">
-      <div style="font-size: 15px; font-weight: 900; color: #18181b; margin-bottom: 4px;">
+      <div style="font-size: 15px; font-weight: 900; color: var(--ink); margin-bottom: 4px;">
         + Tambah Soal (Manual)
       </div>
-      <div style="font-size: 13px; color: #52525b;">
+      <div style="font-size: 13px; color: var(--muted);">
         Buat soal Pilihan Ganda, Benar/Salah, Isian Singkat, atau Esai lengkap dengan kunci, bobot, dan penjelasan melalui formulir.
       </div>
     </button>
