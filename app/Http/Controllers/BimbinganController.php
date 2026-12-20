@@ -6,6 +6,7 @@ use App\Models\Pengajar;
 use App\Models\PermintaanBimbingan;
 use App\Models\Siswa;
 use App\Models\SlotBimbingan;
+use App\Services\NotifikasiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,10 @@ use Illuminate\View\View;
 
 class BimbinganController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasi)
+    {
+    }
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -543,25 +548,6 @@ class BimbinganController extends Controller
 
     private function kirimNotifikasiBimbingan(?int $idPenerima, string $isi): void
     {
-        if (! $idPenerima) {
-            return;
-        }
-
-        try {
-            \App\Models\Notifikasi::create([
-                'id_penerima' => $idPenerima,
-                'tipe' => 'bimbingan',
-                'isi' => $isi,
-                'dikirim_pada' => now(),
-                'dibaca_pada' => null,
-            ]);
-        } catch (\Throwable $e) {
-            // Laporkan error notifikasi agar bisa didiagnosis tanpa menghentikan alur utama bimbingan
-            report($e);
-            \Illuminate\Support\Facades\Log::warning('Gagal menyimpan notifikasi bimbingan.', [
-                'id_penerima' => $idPenerima,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        $this->notifikasi->kirim($idPenerima, 'bimbingan', $isi);
     }
 }
