@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BelajarYuk - Dashboard</title>
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('belajaryuk_theme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <style>
         :root {
             --page-bg: #f3f3f3;
@@ -13,6 +22,39 @@
             --muted: #4b4b4b;
             --button-bg: #1a1a1a;
             --button-text: #f4f4f4;
+        }
+        html[data-theme="dark"] {
+            --page-bg: #09090B;
+            --panel-bg: #18181B;
+            --line: #3F3F46;
+            --text: #FAFAFA;
+            --muted: #A1A1AA;
+            --button-bg: #FAFAFA;
+            --button-text: #09090B;
+            color-scheme: dark;
+        }
+        html[data-theme="dark"] .sidebar {
+            background: #18181B;
+            border-right-color: #27272A;
+        }
+        html[data-theme="dark"] .panel,
+        html[data-theme="dark"] .modal {
+            background: #18181B;
+            border-color: #27272A;
+        }
+        html[data-theme="dark"] thead th,
+        html[data-theme="dark"] tbody td {
+            border-bottom-color: #27272A;
+        }
+        html[data-theme="dark"] .action {
+            color: #FAFAFA;
+        }
+        html[data-theme="dark"] .field-box,
+        html[data-theme="dark"] .textarea-box,
+        html[data-theme="dark"] input[type="text"] {
+            background: #09090B;
+            color: #FAFAFA;
+            border-color: #3F3F46;
         }
 
         * { box-sizing: border-box; }

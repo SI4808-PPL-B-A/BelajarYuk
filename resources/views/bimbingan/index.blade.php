@@ -252,7 +252,7 @@
 
             @if ($peran === 'siswa')
               @if ($sudahPesan && $sudahLewat)
-                <span class="b-btn" style="cursor:default; background:#dcfce7; color:#166534; border-color:#16a34a;">Bimbingan Selesai</span>
+                <span class="b-btn b-btn-ok" style="cursor:default;">Bimbingan Selesai</span>
               @elseif ($sudahLewat)
                 <span class="b-btn b-btn-muted" style="cursor:default; opacity:.7;">Jadwal Terlewat</span>
               @elseif ($sudahPesan)
@@ -481,10 +481,10 @@
 </div>
 
 <div id="b-confirm-modal" class="is-hidden" role="dialog" aria-modal="true" aria-labelledby="b-confirm-title" style="position:fixed; inset:0; z-index:9999; background:rgba(24,24,27,0.58); display:none; align-items:center; justify-content:center; padding:16px;">
-  <div style="width:100%; max-width:500px; background:#fff; border:2.5px solid #18181b; border-radius:16px; box-shadow:7px 7px 0 #18181b; padding:26px 28px;">
-    <div style="display:inline-block; padding:2px 8px; font-size:11px; font-weight:800; text-transform:uppercase; background:#fee2e2; color:#991b1b; border:1.5px solid #18181b; border-radius:6px; margin-bottom:10px;">Konfirmasi Tindakan</div>
-    <h3 id="b-confirm-title" style="margin:0 0 10px; font-size:19px; font-weight:800; color:#18181b;">Konfirmasi Hapus</h3>
-    <p id="b-confirm-msg" style="margin:0 0 22px; font-size:14.5px; line-height:1.6; color:#3f3f46;"></p>
+  <div class="modal-box" style="width:100%; max-width:500px; background:var(--putih); border:1px solid var(--garis-kuat); border-radius:14px; padding:26px 28px;">
+    <div class="b-badge-ditolak" style="display:inline-block; padding:2px 8px; font-size:11px; font-weight:800; text-transform:uppercase; border:1px solid var(--garis-kuat); border-radius:6px; margin-bottom:10px;">Konfirmasi Tindakan</div>
+    <h3 id="b-confirm-title" style="margin:0 0 10px; font-size:19px; font-weight:800; color:var(--ink);">Konfirmasi Hapus</h3>
+    <p id="b-confirm-msg" style="margin:0 0 22px; font-size:14.5px; line-height:1.6; color:var(--muted);"></p>
     <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
       <button type="button" id="b-confirm-cancel" class="b-btn">Batal</button>
       <button type="button" id="b-confirm-ok" class="b-btn b-btn-danger">Ya, Lanjutkan</button>
