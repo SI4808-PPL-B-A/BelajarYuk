@@ -11,15 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('mata_pelajaran', function (Blueprint $table) {
-            $table->id('id_mapel');
-            $table->string('kode')->unique();
-            $table->string('nama');
-            $table->foreignId('id_jenjang')
-                ->constrained('jenjang_pendidikan', 'id_jenjang')
-                ->restrictOnDelete();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('mata_pelajaran')) {
+            Schema::create('mata_pelajaran', function (Blueprint $table) {
+                $table->id('id_mapel');
+                $table->string('kode')->unique();
+                $table->string('nama');
+                $table->foreignId('id_jenjang')
+                    ->constrained('jenjang_pendidikan', 'id_jenjang')
+                    ->restrictOnDelete();
+                $table->timestamps();
+            });
+        }
     }
 
     /**

@@ -9,11 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MataPelajaran extends Model
 {
-    /** @use HasFactory<\Database\Factories\MataPelajaranFactory> */
     use HasFactory;
 
-    protected $table = 'mata_pelajaran';
+    public $timestamps = false;
 
+    protected $table = 'mata_pelajaran';
     protected $primaryKey = 'id_mapel';
 
     protected $fillable = [
@@ -37,5 +37,20 @@ class MataPelajaran extends Model
     {
         return $this->hasMany(Kelas::class, 'id_mapel', 'id_mapel');
     }
-}
 
+    /**
+     * Bab pada mata pelajaran ini.
+     */
+    public function bab(): HasMany
+    {
+        return $this->hasMany(Bab::class, 'id_mapel');
+    }
+
+    /**
+     * Bank soal milik mata pelajaran ini.
+     */
+    public function soal(): HasMany
+    {
+        return $this->hasMany(Soal::class, 'id_mapel');
+    }
+}

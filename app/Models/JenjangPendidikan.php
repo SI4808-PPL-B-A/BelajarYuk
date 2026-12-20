@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JenjangPendidikan extends Model
 {
-    /** @use HasFactory<\Database\Factories\JenjangPendidikanFactory> */
     use HasFactory;
 
-    protected $table = 'jenjang_pendidikan';
+    public $timestamps = false;
 
+    protected $table = 'jenjang_pendidikan';
     protected $primaryKey = 'id_jenjang';
 
     protected $fillable = [
@@ -28,5 +28,12 @@ class JenjangPendidikan extends Model
     {
         return $this->hasMany(MataPelajaran::class, 'id_jenjang', 'id_jenjang');
     }
-}
 
+    /**
+     * Siswa yang terdaftar pada jenjang ini.
+     */
+    public function siswa(): HasMany
+    {
+        return $this->hasMany(Siswa::class, 'id_jenjang');
+    }
+}

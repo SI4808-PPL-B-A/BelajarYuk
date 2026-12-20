@@ -5,14 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kelas extends Model
 {
-    /** @use HasFactory<\Database\Factories\KelasFactory> */
     use HasFactory;
 
-    protected $table = 'kelas';
+    public $timestamps = false;
 
+    protected $table = 'kelas';
     protected $primaryKey = 'id_kelas';
 
     protected $fillable = [
@@ -29,6 +31,15 @@ class Kelas extends Model
         'kuota'        => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Kelas $kelas): void {
+            if (! empty($kelas->id_pengajar)) {
+                User::pastikanProfilPengajar((int) $kelas->id_pengajar);
+            }
+        });
+    }
+
     /**
      * Mata pelajaran yang diampu kelas ini.
      */
@@ -42,7 +53,44 @@ class Kelas extends Model
      */
     public function pengajar(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'id_pengajar');
+        return $this->belongsTo(Pengajar::class, 'id_pengajar', 'id_pengajar');
+    }
+
+    /**
+     * Siswa anggota kelas.
+     */
+    public function siswa(): BelongsToMany
+    {
+        return $this->belongsToMany(Siswa::class, 'anggota_kelas', 'id_kelas', 'id_siswa');
+    }
+
+    public function tugas(): HasMany
+    {
+        return $this->hasManyDiKelas(Tugas::class);
+    }
+
+    public function kuis(): HasMany
+    {
+        return $this->hasManyDiKelas(Kuis::class);
+    }
+
+    public function nilai(): HasMany
+    {
+        return $this->hasManyDiKelas(Nilai::class);
+    }
+
+    public function absensi(): HasMany
+    {
+        return $this->hasManyDiKelas(Absensi::class);
+    }
+
+    public function topikDiskusi(): HasMany
+    {
+        return $this->hasManyDiKelas(TopikDiskusi::class);
+    }
+
+    protected function hasManyDiKelas(string $model): HasMany
+    {
+        return $this->hasMany($model, 'id_kelas', 'id_kelas');
     }
 }
-
