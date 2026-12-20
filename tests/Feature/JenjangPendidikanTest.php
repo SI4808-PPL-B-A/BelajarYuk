@@ -67,6 +67,15 @@ class JenjangPendidikanTest extends TestCase
             ->assertJsonValidationErrors(['urutan']);
     }
 
+    public function test_validasi_gagal_jika_nama_jenjang_duplikat(): void
+    {
+        JenjangPendidikan::create(['nama' => 'SD', 'urutan' => 1]);
+
+        $this->postJson('/jenjang', ['nama' => 'SD', 'urutan' => 2])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['nama']);
+    }
+
     // ------------------------------------------------------------------ show
 
     public function test_dapat_melihat_detail_satu_jenjang_pendidikan(): void
