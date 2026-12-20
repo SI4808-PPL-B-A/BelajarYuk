@@ -4,64 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Models\ProgressNote;
 use App\Models\User;
+use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProgressNoteController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->validate([
-            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
-            'search' => ['nullable', 'string', 'max:100'],
-            'created_by' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'pengajar')],
-            'tanggal_dari' => ['nullable', 'date_format:Y-m-d'],
-            'tanggal_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tanggal_dari'],
-            'follow_up_status' => ['nullable', Rule::in(['tidak_perlu', 'menunggu', 'selesai'])],
-            'follow_up_overdue' => ['nullable', 'boolean'],
-        ]);
+        $filters = $this->noteFilters($request);
         $search = trim($filters['search'] ?? '');
         $selectedStudentId = $filters['user_id'] ?? '';
 
-        $progressNotesQuery = ProgressNote::with(['user', 'creator'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
-
-        if ($selectedStudentId !== '') {
-            $progressNotesQuery->where('user_id', $selectedStudentId);
-        }
-
-        if (! empty($filters['created_by'])) {
-            $progressNotesQuery->where('created_by', $filters['created_by']);
-        }
-        if (! empty($filters['tanggal_dari'])) {
-            $progressNotesQuery->whereDate('created_at', '>=', $filters['tanggal_dari']);
-        }
-        if (! empty($filters['tanggal_sampai'])) {
-            $progressNotesQuery->whereDate('created_at', '<=', $filters['tanggal_sampai']);
-        }
-        if (! empty($filters['follow_up_status'])) {
-            $progressNotesQuery->where('follow_up_status', $filters['follow_up_status']);
-        }
-        if ($request->boolean('follow_up_overdue')) {
-            $progressNotesQuery->where('follow_up_status', 'menunggu')
-                ->whereDate('follow_up_at', '<', now()->toDateString());
-        }
-
-        if ($search !== '') {
-            $progressNotesQuery->where(function (Builder $query) use ($search) {
-                $query->where('note', 'like', "%{$search}%")
-                    ->orWhereHas('user', function (Builder $userQuery) use ($search) {
-                        $userQuery->where('name', 'like', "%{$search}%");
-                    });
-            });
-        }
-
-        $progressNotes = $progressNotesQuery->paginate(25)->withQueryString();
+        $progressNotes = $this->filteredProgressNotes($filters, $request->boolean('follow_up_overdue'))
+            ->paginate(25)
+            ->withQueryString();
         $students = User::where('role', 'siswa')
             ->orderBy('name')
             ->get(['id', 'name']);
@@ -87,6 +49,30 @@ class ProgressNoteController extends Controller
             'filters',
             'followUpSummary'
         ));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $filters = $this->noteFilters($request);
+        $rows = $this->filteredProgressNotes($filters, $request->boolean('follow_up_overdue'))
+            ->lazy(500)
+            ->map(fn (ProgressNote $note) => [
+                $note->user?->name ?? 'Siswa',
+                $note->note,
+                $note->creator?->name ?? 'Pengajar',
+                $note->created_at?->format('Y-m-d H:i:s'),
+                $note->follow_up_at?->format('Y-m-d'),
+                $note->follow_up_status,
+            ]);
+
+        return Csv::download('laporan-catatan-perkembangan', [
+            'Siswa',
+            'Catatan',
+            'Pengajar',
+            'Tanggal Dicatat',
+            'Tanggal Tindak Lanjut',
+            'Status Tindak Lanjut',
+        ], $rows);
     }
 
     public function store(Request $request)
@@ -162,6 +148,56 @@ class ProgressNoteController extends Controller
         );
 
         return redirect()->route($route, $filters)->with('success', $message);
+    }
+
+    private function noteFilters(Request $request): array
+    {
+        return $request->validate([
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
+            'search' => ['nullable', 'string', 'max:100'],
+            'created_by' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'pengajar')],
+            'tanggal_dari' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tanggal_dari'],
+            'follow_up_status' => ['nullable', Rule::in(['tidak_perlu', 'menunggu', 'selesai'])],
+            'follow_up_overdue' => ['nullable', 'boolean'],
+        ]);
+    }
+
+    private function filteredProgressNotes(array $filters, bool $overdueOnly): Builder
+    {
+        $query = ProgressNote::with(['user', 'creator'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        if (! empty($filters['user_id'])) {
+            $query->where('user_id', $filters['user_id']);
+        }
+        if (! empty($filters['created_by'])) {
+            $query->where('created_by', $filters['created_by']);
+        }
+        if (! empty($filters['tanggal_dari'])) {
+            $query->whereDate('created_at', '>=', $filters['tanggal_dari']);
+        }
+        if (! empty($filters['tanggal_sampai'])) {
+            $query->whereDate('created_at', '<=', $filters['tanggal_sampai']);
+        }
+        if (! empty($filters['follow_up_status'])) {
+            $query->where('follow_up_status', $filters['follow_up_status']);
+        }
+        if ($overdueOnly) {
+            $query->where('follow_up_status', 'menunggu')
+                ->whereDate('follow_up_at', '<', now()->toDateString());
+        }
+
+        $search = trim($filters['search'] ?? '');
+        if ($search !== '') {
+            $query->where(function (Builder $query) use ($search) {
+                $query->where('note', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn (Builder $userQuery) => $userQuery->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        return $query;
     }
 
     private function followUpValues(array $validated, ?ProgressNote $note = null): array

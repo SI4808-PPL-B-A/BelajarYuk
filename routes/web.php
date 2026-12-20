@@ -107,6 +107,7 @@ Route::middleware('auth')->group(function () {
 
     // PBI-13, PBI-14, PBI-15: Penilaian dan Pemantauan (Hans)
     Route::middleware('role:admin,pengajar')->group(function () {
+        Route::get('/absensi/ekspor', [AbsensiBulkController::class, 'export'])->name('absensi.export');
         Route::get('/absensi/lembar', [AbsensiBulkController::class, 'create'])->name('absensi.bulk.index');
         Route::post('/absensi/lembar', [AbsensiBulkController::class, 'store'])->name('absensi.bulk.store');
 
@@ -116,11 +117,15 @@ Route::middleware('auth')->group(function () {
         Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
 
         Route::get('/nilai/ekspor', [GradeController::class, 'export'])->name('grades.export');
+        Route::get('/nilai/riwayat/ekspor', [GradeController::class, 'exportHistory'])->name('grades.history.export');
+        Route::get('/nilai/template-csv', [GradeController::class, 'template'])->name('grades.template');
+        Route::post('/nilai/impor-csv', [GradeController::class, 'import'])->name('grades.import');
         Route::get('/nilai', [GradeController::class, 'index'])->name('grades.index');
         Route::post('/nilai', [GradeController::class, 'store'])->name('grades.store');
         Route::put('/nilai/{grade}', [GradeController::class, 'update'])->name('grades.update');
         Route::delete('/nilai/{grade}', [GradeController::class, 'destroy'])->name('grades.destroy');
 
+        Route::get('/catatan/ekspor', [ProgressNoteController::class, 'export'])->name('progress-notes.export');
         Route::get('/catatan', [ProgressNoteController::class, 'index'])->name('progress-notes.index');
         Route::post('/catatan', [ProgressNoteController::class, 'store'])->name('progress-notes.store');
         Route::put('/catatan/{progressNote}', [ProgressNoteController::class, 'update'])->name('progress-notes.update');

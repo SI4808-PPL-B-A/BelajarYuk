@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Absensi;
 use App\Models\Kelas;
+use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AbsensiBulkController extends Controller
 {
@@ -134,6 +136,67 @@ class AbsensiBulkController extends Controller
             'tanggal_dari' => $data['tanggal_pertemuan'],
             'tanggal_sampai' => $data['tanggal_pertemuan'],
         ])->with('sukses', 'Lembar presensi kelas berhasil disimpan.');
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $filters = $request->validate([
+            'id_kelas' => ['nullable', 'integer', Rule::exists('kelas', 'id_kelas')],
+            'tanggal_dari' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tanggal_dari'],
+            'status' => ['nullable', Rule::in(self::STATUSES)],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $kelasQuery = $this->kelasYangBisaDikelola();
+        if (! empty($filters['id_kelas'])) {
+            $kelasQuery->findOrFail($filters['id_kelas']);
+        }
+
+        $query = Absensi::query()
+            ->with(['kelas', 'siswa.pengguna'])
+            ->whereIn('id_kelas', $kelasQuery->select('id_kelas'))
+            ->when(
+                ! empty($filters['id_kelas']),
+                fn (Builder $query) => $query->where('id_kelas', $filters['id_kelas'])
+            )
+            ->when(
+                ! empty($filters['tanggal_dari']),
+                fn (Builder $query) => $query->where('tanggal_pertemuan', '>=', $filters['tanggal_dari'])
+            )
+            ->when(
+                ! empty($filters['tanggal_sampai']),
+                fn (Builder $query) => $query->where('tanggal_pertemuan', '<=', $filters['tanggal_sampai'])
+            )
+            ->when(! empty($filters['status']), fn (Builder $query) => $query->where('status', $filters['status']));
+
+        $search = trim($filters['q'] ?? '');
+        if ($search !== '') {
+            $query->where(function (Builder $query) use ($search) {
+                $query->where('status', 'like', "%{$search}%")
+                    ->orWhere('keterangan', 'like', "%{$search}%")
+                    ->orWhereHas('siswa.pengguna', fn (Builder $student) => $student->where('nama', 'like', "%{$search}%"));
+            });
+        }
+
+        $rows = $query->orderBy('tanggal_pertemuan')
+            ->orderBy('id_kelas')
+            ->orderBy('id_absensi')
+            ->lazy(500)
+            ->map(fn (Absensi $absensi) => [
+                $absensi->kelas?->nama ?? 'Kelas',
+                $absensi->siswa?->pengguna?->nama ?? 'Siswa',
+                $absensi->tanggal_pertemuan,
+                $absensi->status,
+                $absensi->keterangan,
+            ]);
+
+        return Csv::download('laporan-presensi', [
+            'Kelas',
+            'Siswa',
+            'Tanggal Pertemuan',
+            'Status',
+            'Keterangan',
+        ], $rows);
     }
 
     private function kelasYangBisaDikelola(): Builder

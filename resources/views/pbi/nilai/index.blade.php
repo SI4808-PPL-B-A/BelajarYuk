@@ -1,31 +1,22 @@
-@extends('layouts.pbi')
+@extends('layouts.app')
 
-@section('title', 'PBI-13 Nilai Siswa')
+@section('judul', 'PBI-13 · Nilai Siswa')
+@section('sub', 'Kelola nilai, rekap hasil belajar, impor CSV, dan riwayat perubahan.')
+@section('kelas-body', 'hal-daftar')
+@section('aksi')
+    <a class="tombol tombol-halus" href="{{ route('grades.export', request()->query()) }}">Ekspor CSV</a>
+    <a class="tombol tombol-utama" href="{{ route('grades.template') }}">Unduh Template CSV</a>
+@endsection
 
-@section('content')
-    @if($errors->any())
-        <div class="alert" role="alert">
-            <ul>
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
+@section('isi')
     @php($editingGrade = old('grade_id') !== null)
 
     <section class="panel">
-        <div class="panel-header">
-            <div>
-                <h1>PBI-13 Nilai Siswa</h1>
-                <p class="muted">Nilai tugas atau kuis dalam rentang 0 sampai 100. Perubahan wajib disertai alasan.</p>
-            </div>
-        </div>
+        <h2 class="sub-panel">Filter Nilai</h2>
 
         <form method="GET" action="{{ route('grades.index') }}">
             <div class="form-grid">
-                <label class="field">Siswa
+                <label class="medan">Siswa
                     <select name="user_id">
                         <option value="">Semua siswa</option>
                         @foreach($students as $student)
@@ -33,23 +24,43 @@
                         @endforeach
                     </select>
                 </label>
-                <label class="field">Cari siswa atau aktivitas
+                <label class="medan">Cari siswa atau aktivitas
                     <input type="search" name="search" maxlength="100" value="{{ $filters['search'] ?? '' }}">
                 </label>
-                <label class="field">Nilai minimum
+                <label class="medan">Nilai minimum
                     <input type="number" name="score_min" min="0" max="100" value="{{ $filters['score_min'] ?? '' }}">
                 </label>
-                <label class="field">Nilai maksimum
+                <label class="medan">Nilai maksimum
                     <input type="number" name="score_max" min="0" max="100" value="{{ $filters['score_max'] ?? '' }}">
                 </label>
             </div>
-            <div style="display:flex; gap:12px; margin:14px 0;">
-                <button class="btn" type="submit">Filter Nilai</button>
-                <a class="action" href="{{ route('grades.index') }}">Reset Filter</a>
-                <a class="action" href="{{ route('grades.export', request()->query()) }}">Ekspor CSV</a>
+            <div class="baris-tombol" style="margin-top:14px;">
+                <button class="tombol tombol-utama" type="submit">Terapkan Filter</button>
+                <a class="tombol tombol-halus" href="{{ route('grades.index') }}">Reset</a>
             </div>
         </form>
 
+    </section>
+
+    <section class="panel">
+        <h2 class="sub-panel">Impor Nilai Massal</h2>
+        <p class="lesak">Gunakan email siswa, aktivitas, nilai 0–100, dan alasan pada setiap baris. Impor dibatasi 500 baris dan dibatalkan seluruhnya jika ada baris tidak valid.</p>
+        <form class="form-sebaris" method="POST" action="{{ route('grades.import') }}" enctype="multipart/form-data">
+            @csrf
+            <label class="medan">
+                Pilih file CSV (pemisah titik koma)
+                <input type="file" name="file" accept=".csv,text/csv" required>
+                @error('file')
+                    <small class="salah" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <button class="tombol tombol-utama" type="submit">Impor Nilai</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2 class="sub-panel">Tambah Nilai</h2>
+        <p class="lesak">Nilai tugas atau kuis harus berada pada rentang 0 sampai 100. Perubahan wajib disertai alasan.</p>
         <form method="POST" action="{{ route('grades.store') }}">
             @csrf
             <input type="hidden" name="return_to" value="grades">
@@ -57,7 +68,7 @@
                 <input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">
             @endforeach
             <div class="form-grid">
-                <label class="field">
+                <label class="medan">
                     Siswa
                     <select name="user_id" required aria-invalid="{{ !$editingGrade && $errors->has('user_id') ? 'true' : 'false' }}">
                         <option value="">Pilih siswa</option>
@@ -67,41 +78,46 @@
                     </select>
                     @if(!$editingGrade)
                         @error('user_id')
-                            <small class="muted" role="alert">{{ $message }}</small>
+                            <small class="salah" role="alert">{{ $message }}</small>
                         @enderror
                     @endif
                 </label>
-                <label class="field">
+                <label class="medan">
                     Aktivitas
                     <input name="activity" value="{{ $editingGrade ? '' : old('activity') }}" required aria-invalid="{{ !$editingGrade && $errors->has('activity') ? 'true' : 'false' }}">
                     @if(!$editingGrade)
                         @error('activity')
-                            <small class="muted" role="alert">{{ $message }}</small>
+                            <small class="salah" role="alert">{{ $message }}</small>
                         @enderror
                     @endif
                 </label>
-                <label class="field">
+                <label class="medan">
                     Nilai
                     <input type="number" name="score" min="0" max="100" value="{{ $editingGrade ? '' : old('score') }}" required aria-invalid="{{ !$editingGrade && $errors->has('score') ? 'true' : 'false' }}">
                     @if(!$editingGrade)
                         @error('score')
-                            <small class="muted" role="alert">{{ $message }}</small>
+                            <small class="salah" role="alert">{{ $message }}</small>
                         @enderror
                     @endif
                 </label>
-                <label class="field full">
+                <label class="medan medan-textarea">
                     Alasan perubahan
                     <textarea name="reason" required aria-invalid="{{ !$editingGrade && $errors->has('reason') ? 'true' : 'false' }}">{{ $editingGrade ? '' : old('reason') }}</textarea>
                     @if(!$editingGrade)
                         @error('reason')
-                            <small class="muted" role="alert">{{ $message }}</small>
+                            <small class="salah" role="alert">{{ $message }}</small>
                         @enderror
                     @endif
                 </label>
             </div>
-            <button class="btn" type="submit" style="margin-top:14px;">Simpan Nilai</button>
+            <div class="form-kaki">
+                <button class="tombol tombol-utama" type="submit">Simpan Nilai</button>
+            </div>
         </form>
+    </section>
 
+    <section class="panel panel-tabel">
+        <h2 class="sub-panel" style="padding:18px 18px 0;">Daftar Nilai</h2>
         <table>
             <thead><tr><th>Siswa</th><th>Aktivitas</th><th>Nilai</th><th>Alasan</th><th>Aksi</th></tr></thead>
             <tbody>
@@ -114,7 +130,7 @@
                         <td>
                             @php($editFailed = (string) old('grade_id') === (string) $grade->id)
                             <details{{ $editFailed ? ' open' : '' }}>
-                                <summary class="action">Ubah</summary>
+                                <summary class="tautan-aksi">Ubah</summary>
                                 <form method="POST" action="{{ route('grades.update', $grade) }}">
                                     @csrf
                                     @method('PUT')
@@ -123,7 +139,7 @@
                                     @foreach($filters as $filter => $value)
                                         <input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">
                                     @endforeach
-                                    <label class="field">Siswa
+                                    <label class="medan">Siswa
                                         <select name="user_id" required aria-invalid="{{ $editFailed && $errors->has('user_id') ? 'true' : 'false' }}">
                                             @foreach($students as $student)
                                                 <option value="{{ $student->id }}" {{ (string) ($editFailed ? old('user_id') : $grade->user_id) === (string) $student->id ? 'selected' : '' }}>{{ $student->name }}</option>
@@ -131,35 +147,35 @@
                                         </select>
                                         @if($editFailed)
                                             @error('user_id')
-                                                <small class="muted" role="alert">{{ $message }}</small>
+                                                <small class="salah" role="alert">{{ $message }}</small>
                                             @enderror
                                         @endif
                                     </label>
-                                    <label class="field">Aktivitas
+                                    <label class="medan">Aktivitas
                                         <input name="activity" value="{{ $editFailed ? old('activity') : $grade->activity }}" required aria-invalid="{{ $editFailed && $errors->has('activity') ? 'true' : 'false' }}">
                                         @if($editFailed)
                                             @error('activity')
-                                                <small class="muted" role="alert">{{ $message }}</small>
+                                                <small class="salah" role="alert">{{ $message }}</small>
                                             @enderror
                                         @endif
                                     </label>
-                                    <label class="field">Nilai
+                                    <label class="medan">Nilai
                                         <input type="number" name="score" min="0" max="100" value="{{ $editFailed ? old('score') : $grade->score }}" required aria-invalid="{{ $editFailed && $errors->has('score') ? 'true' : 'false' }}">
                                         @if($editFailed)
                                             @error('score')
-                                                <small class="muted" role="alert">{{ $message }}</small>
+                                                <small class="salah" role="alert">{{ $message }}</small>
                                             @enderror
                                         @endif
                                     </label>
-                                    <label class="field">Alasan
+                                    <label class="medan">Alasan
                                         <textarea name="reason" required aria-invalid="{{ $editFailed && $errors->has('reason') ? 'true' : 'false' }}">{{ $editFailed ? old('reason') : $grade->reason }}</textarea>
                                         @if($editFailed)
                                             @error('reason')
-                                                <small class="muted" role="alert">{{ $message }}</small>
+                                                <small class="salah" role="alert">{{ $message }}</small>
                                             @enderror
                                         @endif
                                     </label>
-                                    <button class="btn" type="submit">Update</button>
+                                    <button class="tombol tombol-utama" type="submit">Update</button>
                                 </form>
                             </details>
                             <form method="POST" action="{{ route('grades.destroy', $grade) }}" style="display:inline;" onsubmit="return confirm('Yakin ingin menghapus nilai ini? Tindakan ini tidak dapat dibatalkan.')">
@@ -168,10 +184,10 @@
                                 @foreach($filters as $filter => $value)
                                     <input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">
                                 @endforeach
-                                <label class="field">Alasan penghapusan
+                                <label class="medan">Alasan penghapusan
                                     <input name="reason" maxlength="255" required>
                                 </label>
-                                <button type="submit" class="action">Hapus</button>
+                                <button type="submit" class="tautan-aksi tautan-bahaya">Hapus</button>
                             </form>
                         </td>
                     </tr>
@@ -180,14 +196,12 @@
                 @endforelse
             </tbody>
         </table>
-        <div>{{ $grades->links() }}</div>
+        <div class="paging" style="padding:0 18px;">{{ $grades->links() }}</div>
     </section>
 
     <section class="panel">
-        <div class="panel-header">
-            <h2>Rekapitulasi Nilai</h2>
-        </div>
-        <p class="muted">Jumlah nilai dan rata-rata mengikuti filter yang sedang dipakai.</p>
+        <h2 class="sub-panel">Rekapitulasi Nilai</h2>
+        <p class="lesak">Jumlah nilai dan rata-rata mengikuti filter yang sedang dipakai.</p>
         <table>
             <thead>
                 <tr><th>Siswa</th><th>Jumlah Nilai</th><th>Rata-rata</th></tr>
@@ -207,10 +221,11 @@
     </section>
 
     <section class="panel">
-        <div class="panel-header">
-            <h2>Riwayat Perubahan Nilai</h2>
+        <h2 class="sub-panel">Riwayat Perubahan Nilai</h2>
+        <p class="lesak">Perubahan dan penghapusan tersimpan sebagai jejak audit yang tidak ikut terhapus bersama nilai.</p>
+        <div class="baris-tombol">
+            <a class="tombol tombol-halus" href="{{ route('grades.history.export', request()->query()) }}">Ekspor Riwayat</a>
         </div>
-        <p class="muted">Perubahan dan penghapusan tersimpan sebagai jejak audit yang tidak ikut terhapus bersama nilai.</p>
         <table>
             <thead>
                 <tr><th>Waktu</th><th>Siswa</th><th>Perubahan</th><th>Nilai</th><th>Alasan</th><th>Pengajar</th></tr>
@@ -233,6 +248,6 @@
                 @endforelse
             </tbody>
         </table>
-        <div>{{ $history->links() }}</div>
+        <div class="paging">{{ $history->links() }}</div>
     </section>
 @endsection

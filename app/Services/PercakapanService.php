@@ -8,6 +8,9 @@ use App\Models\PercakapanPribadi;
 use App\Models\PesanPribadi;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Support\Csv;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -32,34 +35,23 @@ class PercakapanService
 
     public function apakahPeserta(Pengguna|User $user, PercakapanPribadi $percakapan): bool
     {
-        if ($user->peran === 'siswa') {
-            $siswa = $this->ambilProfilSiswa($user);
+        $pasangan = match ($user->peran) {
+            'siswa' => [$this->ambilProfilSiswa($user)?->id_siswa, $percakapan->id_siswa],
+            'pengajar' => [$this->ambilProfilPengajar($user)?->id_pengajar, $percakapan->id_pengajar],
+            default => [null, null],
+        };
 
-            return $siswa !== null && (int) $percakapan->id_siswa === (int) $siswa->id_siswa;
-        }
-
-        if ($user->peran === 'pengajar') {
-            $pengajar = $this->ambilProfilPengajar($user);
-
-            return $pengajar !== null && (int) $percakapan->id_pengajar === (int) $pengajar->id_pengajar;
-        }
-
-        // Admin dan peran di luar dua peserta selalu ditolak demi privasi percakapan
-        return false;
+        return $pasangan[0] !== null && (int) $pasangan[0] === (int) $pasangan[1];
     }
 
     public function pastikanPeserta(Pengguna|User $user, PercakapanPribadi $percakapan): void
     {
-        if (! $this->apakahPeserta($user, $percakapan)) {
-            abort(403, 'Anda tidak memiliki akses ke percakapan pribadi ini.');
-        }
+        abort_unless($this->apakahPeserta($user, $percakapan), 403, 'Anda tidak memiliki akses ke percakapan pribadi ini.');
     }
 
     public function pastikanPesanMilikPercakapan(PercakapanPribadi $percakapan, PesanPribadi $pesan): void
     {
-        if ((int) $pesan->id_percakapan !== (int) $percakapan->id_percakapan) {
-            abort(404, 'Pesan tidak ditemukan pada percakapan ini.');
-        }
+        abort_if((int) $pesan->id_percakapan !== (int) $percakapan->id_percakapan, 404, 'Pesan tidak ditemukan pada percakapan ini.');
     }
 
     public function daftarPercakapanUntukPengguna(
@@ -67,46 +59,38 @@ class PercakapanService
         ?string $kataKunci = null,
         ?string $status = null
     ): Collection {
-        $query = PercakapanPribadi::with([
-            'siswa.pengguna',
-            'pengajar.pengguna',
-            'pesan' => fn ($q) => $q->orderByDesc('waktu_kirim')->orderByDesc('id_pesan'),
-        ]);
+        $kolomId = match ($user->peran) {
+            'siswa' => ['id_siswa', $this->ambilProfilSiswa($user)?->id_siswa],
+            'pengajar' => ['id_pengajar', $this->ambilProfilPengajar($user)?->id_pengajar],
+            default => [null, null],
+        };
 
-        if ($user->peran === 'siswa') {
-            $siswa = $this->ambilProfilSiswa($user);
-            if (! $siswa) {
-                return collect();
-            }
-            $query->where('id_siswa', $siswa->id_siswa);
-        } elseif ($user->peran === 'pengajar') {
-            $pengajar = $this->ambilProfilPengajar($user);
-            if (! $pengajar) {
-                return collect();
-            }
-            $query->where('id_pengajar', $pengajar->id_pengajar);
-        } else {
+        if (! $kolomId[0] || ! $kolomId[1]) {
             return collect();
         }
 
-        if ($status !== null && in_array($status, ['terbuka', 'tertutup'], true)) {
+        $query = PercakapanPribadi::with([
+            'siswa.pengguna',
+            'pengajar.pengguna',
+            'pesan' => fn ($relasi) => $relasi->orderByDesc('waktu_kirim')->orderByDesc('id_pesan'),
+        ])->where($kolomId[0], $kolomId[1]);
+
+        if (in_array($status, ['terbuka', 'tertutup'], true)) {
             $query->where('status', $status);
         }
 
         $kataKunci = trim((string) $kataKunci);
         if ($kataKunci !== '') {
-            $query->where(function ($sub) use ($kataKunci) {
-                $sub->whereHas('siswa.pengguna', fn ($q) => $q->where('nama', 'like', "%{$kataKunci}%"))
-                    ->orWhereHas('pengajar.pengguna', fn ($q) => $q->where('nama', 'like', "%{$kataKunci}%"))
-                    ->orWhereHas('pesan', fn ($q) => $q->where('isi', 'like', "%{$kataKunci}%"));
+            $query->where(function ($subQuery) use ($kataKunci) {
+                $subQuery->whereHas('siswa.pengguna', fn ($relasi) => $relasi->where('nama', 'like', "%{$kataKunci}%"))
+                    ->orWhereHas('pengajar.pengguna', fn ($relasi) => $relasi->where('nama', 'like', "%{$kataKunci}%"))
+                    ->orWhereHas('pesan', fn ($relasi) => $relasi->where('isi', 'like', "%{$kataKunci}%"));
             });
         }
 
-        return $query->get()->sortByDesc(function (PercakapanPribadi $item) {
-            $pesanTerakhir = $item->pesan->first();
-
-            return $pesanTerakhir?->waktu_kirim ?? $item->terbuka_pada ?? '1970-01-01 00:00:00';
-        })->values();
+        return $query->get()->sortByDesc(
+            fn (PercakapanPribadi $item) => $item->pesan->first()?->waktu_kirim ?? $item->terbuka_pada ?? '1970-01-01 00:00:00'
+        )->values();
     }
 
     public function hitungBelumDibaca(PercakapanPribadi $percakapan, Pengguna|User $user): int
@@ -122,25 +106,29 @@ class PercakapanService
         int $idPengajar,
         ?string $pesanPertama = null
     ): PercakapanPribadi {
-        if ($user->peran !== 'siswa') {
-            abort(403, 'Hanya siswa yang dapat memulai percakapan pribadi baru.');
-        }
+        abort_if($user->peran !== 'siswa', 403, 'Hanya siswa yang dapat memulai percakapan pribadi baru.');
 
         $siswa = $this->ambilProfilSiswa($user);
-        if (! $siswa) {
-            abort(403, 'Profil siswa belum tersedia pada akun Anda.');
-        }
+        abort_unless($siswa, 403, 'Profil siswa belum tersedia pada akun Anda.');
 
         $pengajar = Pengajar::findOrFail($idPengajar);
 
         return DB::transaction(function () use ($user, $siswa, $pengajar, $pesanPertama) {
-            $percakapan = PercakapanPribadi::create([
-                'id_siswa' => $siswa->id_siswa,
-                'id_pengajar' => $pengajar->id_pengajar,
-                'status' => 'terbuka',
-                'terbuka_pada' => now(),
-                'tertutup_pada' => null,
-            ]);
+            $percakapan = PercakapanPribadi::where('id_siswa', $siswa->id_siswa)
+                ->where('id_pengajar', $pengajar->id_pengajar)
+                ->where('status', 'terbuka')
+                ->latest('id_percakapan')
+                ->first();
+
+            if (! $percakapan) {
+                $percakapan = PercakapanPribadi::create([
+                    'id_siswa' => $siswa->id_siswa,
+                    'id_pengajar' => $pengajar->id_pengajar,
+                    'status' => 'terbuka',
+                    'terbuka_pada' => now(),
+                    'tertutup_pada' => null,
+                ]);
+            }
 
             $teks = trim((string) $pesanPertama);
             if ($teks !== '') {
@@ -186,20 +174,17 @@ class PercakapanService
         string $status
     ): PercakapanPribadi {
         $this->pastikanPeserta($user, $percakapan);
+        abort_unless(in_array($status, ['terbuka', 'tertutup'], true), 422, 'Status percakapan tidak valid.');
 
-        if (! in_array($status, ['terbuka', 'tertutup'], true)) {
-            abort(422, 'Status percakapan tidak valid.');
-        }
-
+        $tertutup = $status === 'tertutup';
         $percakapan->update([
             'status' => $status,
-            'tertutup_pada' => $status === 'tertutup' ? now() : null,
+            'tertutup_pada' => $tertutup ? now() : null,
         ]);
 
-        $idPenerima = $this->ambilIdPenerimaLawan($percakapan, $user);
-        $aksi = $status === 'tertutup' ? 'menutup' : 'membuka kembali';
+        $aksi = $tertutup ? 'menutup' : 'membuka kembali';
         $this->kirimNotifikasiPesan(
-            $idPenerima,
+            $this->ambilIdPenerimaLawan($percakapan, $user),
             "{$user->nama} {$aksi} percakapan pribadi."
         );
 
@@ -219,10 +204,7 @@ class PercakapanService
     public function kirimPesan(PercakapanPribadi $percakapan, Pengguna|User $user, string $isi): PesanPribadi
     {
         $this->pastikanPeserta($user, $percakapan);
-
-        if ($percakapan->status !== 'terbuka') {
-            abort(403, 'Percakapan sudah ditutup. Buka kembali percakapan untuk mengirim pesan.');
-        }
+        abort_if($percakapan->status !== 'terbuka', 403, 'Percakapan sudah ditutup. Buka kembali percakapan untuk mengirim pesan.');
 
         return $this->simpanPesanBaru($percakapan, $user, trim($isi));
     }
@@ -235,15 +217,9 @@ class PercakapanService
     ): PesanPribadi {
         $this->pastikanPeserta($user, $percakapan);
         $this->pastikanPesanMilikPercakapan($percakapan, $pesan);
+        abort_if((int) $pesan->id_pengguna_pengirim !== (int) $user->id_pengguna, 403, 'Anda hanya dapat mengubah pesan milik sendiri.');
 
-        if ((int) $pesan->id_pengguna_pengirim !== (int) $user->id_pengguna) {
-            abort(403, 'Anda hanya dapat mengubah pesan milik sendiri.');
-        }
-
-        // Hanya kolom isi yang boleh berubah agar pengirim & status dibaca tidak bisa dipalsukan
-        $pesan->update([
-            'isi' => trim($isi),
-        ]);
+        $pesan->update(['isi' => trim($isi)]);
 
         return $pesan->fresh();
     }
@@ -252,10 +228,7 @@ class PercakapanService
     {
         $this->pastikanPeserta($user, $percakapan);
         $this->pastikanPesanMilikPercakapan($percakapan, $pesan);
-
-        if ((int) $pesan->id_pengguna_pengirim !== (int) $user->id_pengguna) {
-            abort(403, 'Anda hanya dapat menghapus pesan milik sendiri.');
-        }
+        abort_if((int) $pesan->id_pengguna_pengirim !== (int) $user->id_pengguna, 403, 'Anda hanya dapat menghapus pesan milik sendiri.');
 
         $pesan->delete();
     }
@@ -274,15 +247,32 @@ class PercakapanService
     {
         $percakapan->loadMissing(['siswa', 'pengajar']);
 
-        if ($pengirim->peran === 'siswa') {
-            return $percakapan->pengajar?->id_pengguna;
-        }
+        return match ($pengirim->peran) {
+            'siswa' => $percakapan->pengajar?->id_pengguna,
+            'pengajar' => $percakapan->siswa?->id_pengguna,
+            default => null,
+        };
+    }
 
-        if ($pengirim->peran === 'pengajar') {
-            return $percakapan->siswa?->id_pengguna;
-        }
+    private function formatBarisPesanCsv(int $nomor, PesanPribadi $pesan): array
+    {
+        $atribut = $pesan->toArray();
+        $dibaca = Arr::get($atribut, 'dibaca_pada');
 
-        return null;
+        return [
+            (string) $nomor,
+            $this->formatWaktuCsv(Arr::get($atribut, 'waktu_kirim')),
+            $this->sanitasiNilaiCsv((string) Arr::get($atribut, 'pengirim.nama', 'Pengguna')),
+            $this->sanitasiNilaiCsv((string) Arr::get($atribut, 'pengirim.peran', '-')),
+            $this->sanitasiNilaiCsv((string) Arr::get($atribut, 'isi', '')),
+            $dibaca ? 'Dibaca' : 'Terkirim',
+            $this->formatWaktuCsv($dibaca),
+        ];
+    }
+
+    private function formatWaktuCsv(mixed $waktu): string
+    {
+        return $this->sanitasiNilaiCsv($waktu ? Carbon::parse($waktu)->format('d/m/Y H:i') . ' WIB' : '-');
     }
 
     private function simpanPesanBaru(PercakapanPribadi $percakapan, Pengguna|User $user, string $isi): PesanPribadi
@@ -295,10 +285,9 @@ class PercakapanService
             'dibaca_pada' => null,
         ]);
 
-        $idPenerima = $this->ambilIdPenerimaLawan($percakapan, $user);
         $cuplikan = Str::limit($isi, 80);
         $this->kirimNotifikasiPesan(
-            $idPenerima,
+            $this->ambilIdPenerimaLawan($percakapan, $user),
             "Pesan pribadi baru dari {$user->nama}: \"{$cuplikan}\""
         );
 
