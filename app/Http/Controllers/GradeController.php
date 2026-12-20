@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Grade;
 use App\Models\GradeHistory;
 use App\Models\User;
+use App\Services\GradeCsvImportService;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -120,6 +121,27 @@ class GradeController extends Controller
             'Alasan',
             'Terakhir Diperbarui',
         ], $grades);
+    }
+
+    public function import(Request $request, GradeCsvImportService $importer): RedirectResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ]);
+        $count = $importer->import($validated['file'], (int) $request->user()->getAuthIdentifier());
+
+        return redirect()->route('grades.index')
+            ->with('success', "{$count} nilai berhasil diimpor.");
+    }
+
+    public function template(): StreamedResponse
+    {
+        return Csv::download('template-impor-nilai', [
+            'email_siswa',
+            'activity',
+            'score',
+            'reason',
+        ], []);
     }
 
     private function gradeValidationRules(): array

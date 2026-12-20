@@ -157,6 +157,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
 
         Route::get('/nilai/ekspor', [GradeController::class, 'export'])->name('grades.export');
+        Route::get('/nilai/template-csv', [GradeController::class, 'template'])->name('grades.template');
+        Route::post('/nilai/impor-csv', [GradeController::class, 'import'])->name('grades.import');
         Route::get('/nilai', [GradeController::class, 'index'])->name('grades.index');
         Route::post('/nilai', [GradeController::class, 'store'])->name('grades.store');
         Route::put('/nilai/{grade}', [GradeController::class, 'update'])->name('grades.update');

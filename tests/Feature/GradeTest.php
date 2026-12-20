@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Grade;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class GradeTest extends TestCase
@@ -28,7 +29,7 @@ class GradeTest extends TestCase
 
         $this->get('/nilai')
             ->assertOk()
-            ->assertSee('PBI-13 Nilai Siswa')
+            ->assertSee('PBI-13 · Nilai Siswa')
             ->assertSee($siswa->name)
             ->assertSee('Latihan Matematika');
     }
@@ -134,6 +135,87 @@ class GradeTest extends TestCase
         $this->assertStringContainsString('Siswa;Aktivitas;Nilai', $csv);
         $this->assertStringContainsString("'=HYPERLINK", $csv);
         $this->assertStringNotContainsString('Aktivitas tidak dipilih', $csv);
+    }
+
+    public function test_template_csv_impor_nilai_dapat_diunduh(): void
+    {
+        $response = $this->get(route('grades.template'))
+            ->assertOk()
+            ->assertDownload('template-impor-nilai.csv');
+
+        $this->assertStringContainsString('email_siswa;activity;score;reason', $response->streamedContent());
+    }
+
+    public function test_pengajar_dapat_mengimpor_csv_nilai_dan_membuat_riwayat(): void
+    {
+        $siswaPertama = $this->buatSiswa();
+        $siswaKedua = User::factory()->create(['role' => 'siswa']);
+        $csv = "email_siswa;activity;score;reason\n"
+            ."{$siswaPertama->email};Kuis Aljabar;88;Hasil penilaian\n"
+            ."{$siswaKedua->email};Latihan Pecahan;91;Tugas susulan\n";
+
+        $this->post(route('grades.import'), [
+            'file' => UploadedFile::fake()->createWithContent('nilai.csv', "\xEF\xBB\xBF".$csv),
+        ])->assertRedirect(route('grades.index'))
+            ->assertSessionHas('success', '2 nilai berhasil diimpor.');
+
+        $this->assertDatabaseCount('grades', 2);
+        $this->assertDatabaseCount('grade_histories', 2);
+        $this->assertDatabaseHas('grades', [
+            'user_id' => $siswaPertama->id,
+            'activity' => 'Kuis Aljabar',
+            'score' => 88,
+        ]);
+        $this->assertDatabaseHas('grade_histories', [
+            'student_after_id' => $siswaKedua->id,
+            'action' => 'created',
+            'changed_by' => $this->pengajar->id,
+        ]);
+    }
+
+    public function test_impor_csv_membatalkan_semua_baris_jika_ada_nilai_tidak_valid(): void
+    {
+        $siswa = $this->buatSiswa();
+        $csv = "email_siswa;activity;score;reason\n"
+            ."{$siswa->email};Nilai Valid;88;Alasan valid\n"
+            ."{$siswa->email};Nilai Invalid;101;Alasan tidak valid\n";
+
+        $this->from(route('grades.index'))
+            ->post(route('grades.import'), [
+                'file' => UploadedFile::fake()->createWithContent('nilai.csv', $csv),
+            ])
+            ->assertRedirect(route('grades.index'))
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('grades', 0);
+        $this->assertDatabaseCount('grade_histories', 0);
+    }
+
+    public function test_impor_csv_menolak_email_yang_bukan_milik_siswa(): void
+    {
+        $csv = "email_siswa;activity;score;reason\n"
+            ."{$this->pengajar->email};Kuis Aljabar;88;Nilai salah sasaran\n";
+
+        $this->from(route('grades.index'))
+            ->post(route('grades.import'), [
+                'file' => UploadedFile::fake()->createWithContent('nilai.csv', $csv),
+            ])
+            ->assertRedirect(route('grades.index'))
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('grades', 0);
+    }
+
+    public function test_siswa_tidak_dapat_mengimpor_csv_nilai(): void
+    {
+        $this->actingAs($this->buatSiswa())
+            ->post(route('grades.import'), [
+                'file' => UploadedFile::fake()->createWithContent(
+                    'nilai.csv',
+                    "email_siswa;activity;score;reason\n"
+                ),
+            ])
+            ->assertForbidden();
     }
 
     public function test_pengajar_dapat_menyimpan_nilai_siswa(): void
