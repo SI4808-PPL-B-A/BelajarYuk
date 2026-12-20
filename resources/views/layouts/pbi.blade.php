@@ -7,8 +7,17 @@
     <link rel="icon" href="{{ asset('logo-belajaryuk.png') }}" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://unpkg.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('belajaryuk_theme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <style>
         :root {
             --bg: #FAFAFA;
@@ -21,6 +30,55 @@
             --primary: #18181B;
             --primary-hover: #27272A;
         }
+        html[data-theme="dark"] {
+            --bg: #09090B;
+            --surface: #18181B;
+            --subtle: #27272A;
+            --line: #27272A;
+            --line-strong: #52525B;
+            --text: #FAFAFA;
+            --muted: #A1A1AA;
+            --primary: #FAFAFA;
+            --primary-hover: #E4E4E7;
+            color-scheme: dark;
+        }
+        html[data-theme="dark"] .btn,
+        html[data-theme="dark"] button.btn {
+            color: #09090B;
+        }
+        html[data-theme="dark"] .brand-logo {
+            background: #FFFFFF;
+            padding: 2px;
+        }
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+        .tombol-tema-pbi {
+            margin-top: auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--bg);
+            color: var(--text);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 150ms ease-out, border-color 150ms ease-out;
+        }
+        .tombol-tema-pbi:hover { background: var(--subtle); }
+        .tombol-tema-pbi .ikon-tema-terang { display: none; }
+        html[data-theme="dark"] .tombol-tema-pbi .ikon-tema-gelap { display: none; }
+        html[data-theme="dark"] .tombol-tema-pbi .ikon-tema-terang { display: inline-flex; }
         * { box-sizing: border-box; }
         body {
             margin: 0;
@@ -192,7 +250,7 @@
     @endphp
     <aside class="sidebar">
         <a class="brand-link" href="{{ route('beranda') }}">
-            <span class="brand-box"><i data-lucide="graduation-cap"></i></span>
+            <img src="{{ asset('logo-belajaryuk.png') }}" alt="Logo BelajarYuk" class="brand-logo">
             <span>
                 <span class="brand">BelajarYuk</span>
                 <span class="brand-sub">Platform Pembelajaran</span>
@@ -208,6 +266,11 @@
             <a href="{{ route('progress-notes.index') }}" class="{{ request()->routeIs('progress-notes.*') ? 'active' : '' }}"><i data-lucide="notebook-pen"></i>Catatan Perkembangan</a>
             <a href="{{ route('forum.index') }}"><i data-lucide="message-square"></i>Forum Kelas</a>
         </nav>
+        <button type="button" id="btn-toggle-tema" class="tombol-tema-pbi" title="Aktifkan mode gelap" aria-label="Ubah mode gelap atau terang" aria-pressed="false">
+            <i data-lucide="moon" class="ikon-tema-gelap" style="width:16px;height:16px;"></i>
+            <i data-lucide="sun" class="ikon-tema-terang" style="width:16px;height:16px;"></i>
+            <span id="label-toggle-tema">Mode Gelap</span>
+        </button>
     </aside>
     <main>
         @if(session('success'))
@@ -218,6 +281,32 @@
         @endif
         @yield('content')
     </main>
+    <script>
+        (function () {
+            const btn = document.getElementById('btn-toggle-tema');
+            const label = document.getElementById('label-toggle-tema');
+            if (!btn) return;
+            function sinkron() {
+                const gelap = document.documentElement.getAttribute('data-theme') === 'dark';
+                btn.setAttribute('aria-pressed', gelap ? 'true' : 'false');
+                btn.setAttribute('title', gelap ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
+                if (label) label.textContent = gelap ? 'Mode Terang' : 'Mode Gelap';
+            }
+            btn.addEventListener('click', function () {
+                const gelap = document.documentElement.getAttribute('data-theme') === 'dark';
+                if (gelap) {
+                    document.documentElement.removeAttribute('data-theme');
+                    try { localStorage.setItem('belajaryuk_theme', 'light'); } catch (e) {}
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    try { localStorage.setItem('belajaryuk_theme', 'dark'); } catch (e) {}
+                }
+                sinkron();
+            });
+            sinkron();
+        })();
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     <script>if (window.lucide) { window.lucide.createIcons(); }</script>
 </body>
 </html>
