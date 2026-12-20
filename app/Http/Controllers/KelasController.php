@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Kelas;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\Rule;
 
 class KelasController extends Controller
 {
@@ -17,7 +18,12 @@ class KelasController extends Controller
      */
     public function index(): JsonResponse
     {
-        $kelas = Kelas::with(self::RELATIONS)->orderBy('nama')->get();
+        $query = Kelas::with(self::RELATIONS)->orderBy('nama');
+        if (auth()->user()->isPengajar()) {
+            $query->where('id_pengajar', auth()->id());
+        }
+
+        $kelas = $query->get();
 
         return response()->json($kelas);
     }
@@ -29,7 +35,12 @@ class KelasController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $kelas = Kelas::create($this->validateKelas($request));
+        $data = $this->validateKelas($request);
+        if ($request->user()->isPengajar()) {
+            $data['id_pengajar'] = $request->user()->id;
+        }
+
+        $kelas = Kelas::create($data);
         $kelas->load(self::RELATIONS);
 
         return response()->json($kelas, 201);
@@ -43,6 +54,7 @@ class KelasController extends Controller
     public function show(int $id): JsonResponse
     {
         $kelas = Kelas::with(self::RELATIONS)->findOrFail($id);
+        $this->pastikanBolehKelola($kelas);
 
         return response()->json($kelas);
     }
@@ -55,7 +67,13 @@ class KelasController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         $kelas = Kelas::findOrFail($id);
-        $kelas->update($this->validateKelas($request));
+        $this->pastikanBolehKelola($kelas);
+        $data = $this->validateKelas($request);
+        if ($request->user()->isPengajar()) {
+            $data['id_pengajar'] = $request->user()->id;
+        }
+
+        $kelas->update($data);
         $kelas->load(self::RELATIONS);
 
         return response()->json($kelas);
@@ -69,6 +87,7 @@ class KelasController extends Controller
     public function toggleStatus(int $id): JsonResponse
     {
         $kelas = Kelas::findOrFail($id);
+        $this->pastikanBolehKelola($kelas);
         $kelas->update(['status_aktif' => !$kelas->status_aktif]);
         $statusText = $kelas->status_aktif ? 'diaktifkan' : 'dinonaktifkan';
 
@@ -87,6 +106,7 @@ class KelasController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $kelas = Kelas::findOrFail($id);
+        $this->pastikanBolehKelola($kelas);
 
         if ($kelas->status_aktif) {
             $kelas->update(['status_aktif' => false]);
@@ -110,11 +130,21 @@ class KelasController extends Controller
         return $request->validate([
             'nama'         => ['required', 'string', 'max:255'],
             'id_mapel'     => ['required', 'integer', 'exists:mata_pelajaran,id_mapel'],
-            'id_pengajar'  => ['required', 'integer', 'exists:users,id'],
+            'id_pengajar'  => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'pengajar')],
             'tahun_ajaran' => ['required', 'string', 'max:20'],
             'kuota'        => ['nullable', 'integer', 'min:1'],
             'status_aktif' => ['boolean'],
         ]);
+    }
+
+    private function pastikanBolehKelola(Kelas $kelas): void
+    {
+        $user = auth()->user();
+        if ($user->isAdmin()) {
+            return;
+        }
+
+        abort_unless($user->isPengajar() && (int) $kelas->id_pengajar === (int) $user->id, 403);
     }
 }
 

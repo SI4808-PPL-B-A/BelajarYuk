@@ -55,7 +55,8 @@ Route::middleware('guest')->group(function () {
 
 // PBI-04, PBI-05, PBI-06: Data Induk Akademik (Bagas) + Dual-Mode JSON API / ResourceController HTML
 Route::get('/akademik', [AkademikController::class, 'index'])->name('akademik.index');
-Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus'])->whereNumber('id');
+Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus'])
+    ->middleware(['auth', 'role:admin,pengajar'])->whereNumber('id');
 
 $dualModules = [
     'PBI-04' => ['slug' => 'jenjang', 'api' => JenjangPendidikanController::class],
