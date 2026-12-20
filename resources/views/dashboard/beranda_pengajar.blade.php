@@ -3,6 +3,17 @@
 @section('judul', $judul)
 
 @section('isi')
+<div class="welcome-banner">
+    <div>
+        <h1>Selamat datang kembali, {{ auth()->user()->nama }}!</h1>
+        <p>Kelola kelas yang Anda ampu, pantau tenggat tugas terdekat, dan ikuti diskusi siswa.</p>
+    </div>
+    <div class="welcome-aksi">
+        <a href="{{ route('pengajar.dashboard') }}" class="tombol tombol-utama">Kelola Tugas</a>
+        <a href="{{ route('kuis.index') }}" class="tombol">Kuis &amp; Ujian</a>
+    </div>
+</div>
+
 @include('dashboard._kartu', ['kartu' => $kartu])
 
 <div class="grid-2">
