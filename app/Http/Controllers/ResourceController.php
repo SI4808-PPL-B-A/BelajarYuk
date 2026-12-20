@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kelas;
+use App\Models\User;
+use App\Services\ResourceAuthorizationService;
+use App\Services\ResourceSideEffectService;
 use App\Models\LogAudit;
 use App\Models\Notifikasi;
 use App\Models\Pengajar;
@@ -18,6 +21,12 @@ use Illuminate\Validation\ValidationException;
 
 class ResourceController extends Controller
 {
+    public function __construct(
+        protected ResourceAuthorizationService $authorization,
+        protected ResourceSideEffectService $sideEffects,
+    ) {
+    }
+
     protected function res(Request $request): array
     {
         $key = $request->route('pbi');
@@ -30,6 +39,122 @@ class ResourceController extends Controller
     protected function pk(array $res): string
     {
         return (new ($res['model']))->getKeyName();
+    }
+
+    protected function tbl(array $res): string
+    {
+        return (new ($res['model']))->getTable();
+    }
+
+    protected function punyaKolom(array $res, string $col): bool
+    {
+        return Schema::hasColumn($this->tbl($res), $col);
+    }
+
+    protected function canManage(array $res): bool
+    {
+        return $this->authorization->canManage($res);
+    }
+
+    protected function canModerate(array $res, $row = null): bool
+    {
+        return $this->authorization->canModerate($res, $row);
+    }
+
+    protected function canRead(array $res): bool
+    {
+        return $this->authorization->canRead($res);
+    }
+
+    protected function peranPengguna(): string
+    {
+        return $this->authorization->role();
+    }
+
+    /** Baris yang boleh dilihat peran saat ini. */
+    protected function scoped(array $res)
+    {
+        $query = ($res['model'])::query();
+        $user = auth()->user();
+
+        // Profil dibaca sesuai peran akun. Baris profil yang tertinggal dari peran
+        // lain tidak boleh mengubah cara pengguna ini melihat datanya.
+        $siswaId = $user->isSiswa() ? optional($user->siswa)->id_siswa : null;
+        $pengajarId = $user->isPengajar() ? optional($user->pengajar)->id_pengajar : null;
+
+        if ($user->isAdmin() && $res['own'] !== 'penerima') {
+            return $query;
+        }
+
+        // Modul yang dibaca bersama (misalnya slot bimbingan) tidak dipotong ke
+        // baris milik pengguna bagi peran yang hanya membaca.
+        if (($res['baca_semua'] ?? false) && ! in_array($user->peran, $res['manage'], true)) {
+            return $query;
+        }
+
+        switch ($res['own'] ?? null) {
+            case 'siswa':
+                if (($res['slug'] ?? '') === 'absensi' && $pengajarId) {
+                    $kelasPengajar = DB::table('kelas')
+                        ->where('id_pengajar', $pengajarId)
+                        ->pluck('id_kelas')
+                        ->all();
+
+                    return $query->whereIn('id_kelas', $kelasPengajar ?: [0]);
+                }
+                if ($pengajarId) {
+                    $murid = DB::table('anggota_kelas')
+                        ->whereIn('id_kelas', DB::table('kelas')->where('id_pengajar', $pengajarId)->pluck('id_kelas'))
+                        ->pluck('id_siswa')->all();
+
+                    return $query->whereIn('id_siswa', $murid ?: [0]);
+                }
+
+                return $query->where('id_siswa', $siswaId ?? 0);
+            case 'pengajar':
+                return $query->where('id_pengajar', $pengajarId ?? 0);
+            case 'pembuat':
+                return $query->where('id_pembuat', $user->id_pengguna);
+            case 'pengguna':
+                return $query->where('id_pengguna', $user->id_pengguna);
+            case 'penerima':
+                return $query->where('id_penerima', $user->id_pengguna);
+            case 'peserta':
+            case 'bimbingan':
+                return $query->where(function ($q) use ($siswaId, $pengajarId) {
+                    $q->where('id_siswa', $siswaId ?? 0)->orWhere('id_pengajar', $pengajarId ?? 0);
+                });
+            case 'anggota':
+                $anggota = DB::table('anggota_kelas')->where('id_siswa', $siswaId ?? 0)->pluck('id_kelas')->all();
+
+                return $query->where(function ($q) use ($pengajarId, $anggota) {
+                    $q->where('id_pengajar', $pengajarId ?? 0);
+                    if ($anggota) {
+                        $q->orWhereIn('id_kelas', $anggota);
+                    }
+                });
+            case 'kelas':
+                if ($pengajarId) {
+                    return $query->where('id_pengajar', $pengajarId);
+                }
+                $kelas = DB::table('anggota_kelas')->where('id_siswa', $siswaId ?? 0)->pluck('id_kelas')->all();
+
+                if (Schema::hasColumn($this->tbl($res), 'id_kelas')) {
+                    return $query->whereIn('id_kelas', $kelas ?: [0]);
+                }
+
+                // Modul tanpa kolom kelas (misalnya materi) disaring lewat mata pelajaran
+                // yang diampu pada kelas tempat siswa ini terdaftar.
+                if ($jalur = $res['lewat_kelas'] ?? null) {
+                    $mapel = DB::table('kelas')->whereIn('id_kelas', $kelas ?: [0])->pluck('id_mapel')->all();
+
+                    return $query->whereHas($jalur[0], fn ($q) => $q->whereIn($jalur[1], $mapel ?: [0]));
+                }
+
+                return $query;
+        }
+
+        return $query;
     }
 
     protected function item(array $res, $id)
@@ -721,4 +846,25 @@ class ResourceController extends Controller
         return back()->with('sukses', $definisiAnak['label'].' berhasil dihapus.');
     }
 
+    protected function anakSaatIni(array $res, $row)
+    {
+        $c = $res['child'] ?? null;
+        if (! $c) {
+            return collect();
+        }
+
+        return ($c['model'])::where($c['fk'], $row->{$this->pk($res)})
+            ->orderBy((new ($c['model']))->getKeyName())->get();
+    }
+
+    // ─── INF-03: jejak audit dan notifikasi ────────────────────────────────
+    protected function audit($row, string $aksi): void
+    {
+        $this->sideEffects->audit($row, $aksi);
+    }
+
+    protected function notifikasi(array $res, $row): void
+    {
+        $this->sideEffects->notify($res, $row);
+    }
 }

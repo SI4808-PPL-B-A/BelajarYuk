@@ -8,6 +8,7 @@ use App\Models\PercakapanPribadi;
 use App\Models\PermintaanBimbingan;
 use App\Models\Siswa;
 use App\Models\SlotBimbingan;
+use App\Services\NotifikasiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,6 +18,9 @@ use Illuminate\View\View;
 
 class BimbinganController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasi)
+    {
+    }
     private const STATUS_AKTIF = ['menunggu', 'disetujui'];
     private const STATUS_VALID = ['menunggu', 'disetujui', 'ditolak', 'dibatalkan'];
 
@@ -461,14 +465,6 @@ class BimbinganController extends Controller
 
     private function kirimNotifikasiBimbingan(?int $idPenerima, string $isi): void
     {
-        if (! $idPenerima) {
-            return;
-        }
-        try {
-            Notifikasi::create(['id_penerima' => $idPenerima, 'tipe' => 'bimbingan', 'isi' => $isi, 'dikirim_pada' => now(), 'dibaca_pada' => null]);
-        } catch (\Throwable $error) {
-            report($error);
-            Log::warning('Gagal menyimpan notifikasi bimbingan.', ['id_penerima' => $idPenerima, 'error' => $error->getMessage()]);
-        }
+        $this->notifikasi->kirim($idPenerima, 'bimbingan', $isi);
     }
 }

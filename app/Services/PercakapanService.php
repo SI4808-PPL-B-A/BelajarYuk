@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Notifikasi;
 use App\Models\Pengajar;
 use App\Models\Pengguna;
 use App\Models\PercakapanPribadi;
@@ -14,11 +13,16 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class PercakapanService
 {
+    public function __construct(
+        private readonly NotifikasiService $notifikasi,
+        private readonly PercakapanCsvService $csv,
+    ) {
+    }
+
     public function ambilProfilSiswa(Pengguna|User $user): ?Siswa
     {
         return Siswa::where('id_pengguna', $user->id_pengguna)->first();
@@ -231,21 +235,12 @@ class PercakapanService
 
     public function sanitasiNilaiCsv(?string $nilai): string
     {
-        return Csv::safeCell($nilai);
+        return $this->csv->sanitasiNilai($nilai);
     }
 
     public function bangunBarisCsv(PercakapanPribadi $percakapan): array
     {
-        $percakapan->loadMissing([
-            'pesan' => fn ($relasi) => $relasi->with('pengirim')->orderBy('waktu_kirim')->orderBy('id_pesan'),
-        ]);
-
-        $baris = [['No', 'Waktu Kirim', 'Pengirim', 'Peran', 'Isi Pesan', 'Status Dibaca', 'Waktu Dibaca']];
-        foreach ($percakapan->pesan as $indeks => $pesan) {
-            $baris[] = $this->formatBarisPesanCsv($indeks + 1, $pesan);
-        }
-
-        return $baris;
+        return $this->csv->bangunBaris($percakapan);
     }
 
     public function ambilIdPenerimaLawan(PercakapanPribadi $percakapan, Pengguna|User $pengirim): ?int
@@ -301,26 +296,6 @@ class PercakapanService
 
     private function kirimNotifikasiPesan(?int $idPenerima, string $isi): void
     {
-        if (! $idPenerima) {
-            return;
-        }
-
-        $payload = [
-            'id_penerima' => $idPenerima,
-            'tipe' => 'percakapan',
-            'isi' => $isi,
-            'dikirim_pada' => now(),
-            'dibaca_pada' => null,
-        ];
-
-        try {
-            Notifikasi::query()->create($payload);
-        } catch (\Throwable $error) {
-            report($error);
-            Log::warning('Gagal menyimpan notifikasi percakapan pribadi.', [
-                'id_penerima' => $idPenerima,
-                'error' => $error->getMessage(),
-            ]);
-        }
+        $this->notifikasi->kirim($idPenerima, 'percakapan', $isi);
     }
 }
