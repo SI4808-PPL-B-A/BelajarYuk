@@ -378,4 +378,51 @@ class Pbi11PengumpulanTugasTest extends TestCase
             ->assertSee('Tugas Filter 9B')
             ->assertDontSee('Tugas Filter 8A');
     }
+
+    public function test_pengajar_lain_ditolak_mengakses_menilai_mengunduh_dan_mengekspor_pengumpulan_bukan_miliknya(): void
+    {
+        Storage::fake('public');
+
+        $pengajarLain = User::factory()->create(['role' => 'pengajar', 'name' => 'Pengajar Lain']);
+        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Admin Evaluasi']);
+
+        $tugas = Tugas::create([
+            'user_id'            => $this->pengajar->id,
+            'judul'              => 'Tugas Khusus Pak Bayu',
+            'kelas'              => '11B',
+            'batas_waktu'        => now()->addDays(2),
+            'metode_pengumpulan' => 'berkas',
+            'status'             => 'aktif',
+        ]);
+
+        $siswaModelA = EvaluasiHelper::resolveSiswa($this->siswaA);
+        $path = UploadedFile::fake()->create('jawaban-privat.pdf', 50, 'application/pdf')->store('pengumpulan_tugas', 'public');
+
+        $kumpul = PengumpulanTugas::create([
+            'id_tugas'    => $tugas->id_tugas,
+            'id_siswa'    => $siswaModelA->id_siswa,
+            'path_berkas' => $path,
+            'versi'       => 1,
+            'status'      => 'tepat_waktu',
+        ]);
+
+        $this->actingAs($pengajarLain)->get(route('pengumpulan.index'))
+            ->assertOk()
+            ->assertDontSee('Tugas Khusus Pak Bayu');
+        $this->actingAs($pengajarLain)->get(route('tugas.pengumpulan.index', $tugas))
+            ->assertStatus(403);
+        $this->actingAs($pengajarLain)->patch(route('pengumpulan.nilai', $kumpul), ['nilai' => 80])
+            ->assertStatus(403);
+        $this->actingAs($pengajarLain)->get(route('tugas.pengumpulan.ekspor', $tugas))
+            ->assertStatus(403);
+        $this->actingAs($pengajarLain)->get(route('pengumpulan.download', $kumpul))
+            ->assertStatus(403);
+
+        $this->actingAs($admin)->get(route('tugas.pengumpulan.index', $tugas))
+            ->assertOk();
+        $this->actingAs($admin)->get(route('tugas.pengumpulan.ekspor', $tugas))
+            ->assertOk();
+        $this->actingAs($admin)->get(route('pengumpulan.download', $kumpul))
+            ->assertOk();
+    }
 }

@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\PengumpulanTugas;
 use App\Models\Siswa;
 use App\Models\Tugas;
+use App\Support\EvaluasiHelper;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Collection;
 
 /**
@@ -12,6 +14,10 @@ use Illuminate\Support\Collection;
  */
 class PengumpulanQueryService
 {
+    public function __construct(
+        private readonly TugasService $tugasService,
+    ) {
+    }
     /**
      * @param  array{q: string, kelas: string, status: string, tugas: int}  $filter
      * @return array<string, mixed>
@@ -44,11 +50,20 @@ class PengumpulanQueryService
      * @param  array{q: string, kelas: string, status: string, tugas: int}  $filter
      * @return array<string, mixed>
      */
-    public function dataIndexPengelola(array $filter): array
+    public function dataIndexPengelola(array $filter, ?Authenticatable $user = null): array
     {
         $query = PengumpulanTugas::with(['tugas.kelasRelasi', 'siswa.pengguna'])
             ->orderByDesc('waktu_kirim')
             ->orderByDesc('id_pengumpulan');
+
+        if ($user !== null && EvaluasiHelper::peran($user) === 'pengajar') {
+            $daftarTugasOpsi = $this->tugasService->daftarTugasUntukPengelola($user, 'judul')
+                ->sortBy('judul')
+                ->values();
+            $query->whereIn('id_tugas', $daftarTugasOpsi->pluck('id_tugas'));
+        } else {
+            $daftarTugasOpsi = Tugas::orderBy('judul')->get();
+        }
 
         if ($filter['tugas'] > 0) {
             $query->where('id_tugas', $filter['tugas']);
@@ -70,7 +85,7 @@ class PengumpulanQueryService
 
         return [
             'daftarPengumpulan' => $query->get(),
-            'daftarTugasOpsi'   => Tugas::orderBy('judul')->get(),
+            'daftarTugasOpsi'   => $daftarTugasOpsi,
             'filterTugas'       => $filter['tugas'],
         ];
     }

@@ -8,6 +8,7 @@ use App\Models\Tugas;
 use App\Services\EvaluasiAktivitasService;
 use App\Services\PengumpulanQueryService;
 use App\Services\PengumpulanService;
+use App\Services\TugasService;
 use App\Support\CsvExporter;
 use App\Support\EvaluasiHelper;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class PengumpulanTugasController extends Controller
         private readonly PengumpulanService $pengumpulanService,
         private readonly PengumpulanQueryService $queryService,
         private readonly EvaluasiAktivitasService $aktivitas,
+        private readonly TugasService $tugasService,
     ) {
     }
 
@@ -38,7 +40,7 @@ class PengumpulanTugasController extends Controller
 
         $dataPeran = $peran === 'siswa'
             ? $this->queryService->dataIndexSiswa(EvaluasiHelper::resolveSiswa($user), $filter)
-            : $this->queryService->dataIndexPengelola($filter);
+            : $this->queryService->dataIndexPengelola($filter, $user);
 
         return view('pengumpulan.index', array_merge($dataPeran, [
             'peran'        => $peran,
@@ -54,7 +56,7 @@ class PengumpulanTugasController extends Controller
         if ($peran === 'siswa') {
             return redirect()->route('pengumpulan.index', ['tugas' => $tugas->id_tugas]);
         }
-        $this->pastikanPengelola();
+        $this->pastikanPengelolaPemilikTugas($tugas);
 
         $q = trim((string) $request->query('q', ''));
         $filterStatus = trim((string) $request->query('status', ''));
@@ -145,8 +147,8 @@ class PengumpulanTugasController extends Controller
 
         if ($peran === 'siswa') {
             $this->pastikanPemilikSiswa($pengumpulan, 'mengunduh berkas');
-        } elseif (! in_array($peran, ['pengajar', 'admin'], true)) {
-            abort(403, 'Akses ditolak.');
+        } else {
+            $this->pastikanPengelolaPemilikTugas($pengumpulan->tugas, 'Akses ditolak.');
         }
 
         $path = $pengumpulan->resolvedFilePath();
@@ -159,7 +161,7 @@ class PengumpulanTugasController extends Controller
 
     public function nilai(Request $request, PengumpulanTugas $pengumpulan)
     {
-        $this->pastikanPengelola('Hanya pengajar atau admin yang berhak memberi nilai pengumpulan.');
+        $this->pastikanPengelolaPemilikTugas($pengumpulan->tugas, 'Hanya pengajar atau admin yang berhak memberi nilai pengumpulan.');
 
         $validated = $request->validate([
             'nilai'   => ['required', 'integer', 'min:0', 'max:100'],
@@ -186,7 +188,7 @@ class PengumpulanTugasController extends Controller
 
     public function exportCsv(Tugas $tugas)
     {
-        $this->pastikanPengelola('Hanya pengajar atau admin yang dapat mengekspor rekap pengumpulan.');
+        $this->pastikanPengelolaPemilikTugas($tugas, 'Hanya pengajar atau admin yang dapat mengekspor rekap pengumpulan.');
 
         return CsvExporter::toResponse(
             ['NIS', 'Nama Siswa', 'Versi', 'Status', 'Waktu Kirim', 'Nilai', 'Catatan'],
@@ -213,10 +215,16 @@ class PengumpulanTugasController extends Controller
         }
     }
 
-    private function pastikanPengelola(string $pesan = 'Akses ditolak.'): void
+    private function pastikanPengelolaPemilikTugas(?Tugas $tugas, string $pesan = 'Akses ditolak.'): void
     {
-        if (! in_array(EvaluasiHelper::peran(auth()->user()), ['pengajar', 'admin'], true)) {
+        $user = auth()->user();
+        $peran = EvaluasiHelper::peran($user);
+        if (! in_array($peran, ['pengajar', 'admin'], true)) {
             abort(403, $pesan);
+        }
+
+        if ($peran === 'pengajar' && (! $tugas || ! $this->tugasService->adalahPemilikTugas($tugas, $user))) {
+            abort(403, 'Anda tidak berhak mengakses pengumpulan tugas milik pengajar lain.');
         }
     }
 
