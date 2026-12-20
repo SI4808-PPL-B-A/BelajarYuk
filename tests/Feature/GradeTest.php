@@ -164,6 +164,45 @@ class GradeTest extends TestCase
         $this->assertStringContainsString('Nilai untuk audit.', $csv);
     }
 
+    public function test_riwayat_nilai_mengikuti_filter_aktivitas_dan_rentang_skor(): void
+    {
+        $siswa = $this->buatSiswa();
+        $this->post(route('grades.store'), [
+            'user_id' => $siswa->id,
+            'activity' => 'Aljabar Dasar',
+            'score' => 40,
+            'reason' => 'Nilai awal.',
+        ])->assertRedirect(route('grades.index'));
+
+        $nilai = Grade::where('activity', 'Aljabar Dasar')->firstOrFail();
+        $this->put(route('grades.update', $nilai), [
+            'user_id' => $siswa->id,
+            'activity' => 'Geometri Dasar',
+            'score' => 90,
+            'reason' => 'Nilai dikoreksi.',
+        ])->assertRedirect(route('grades.index'));
+
+        $filters = [
+            'search' => 'Aljabar',
+            'score_min' => 85,
+            'score_max' => 95,
+        ];
+        $this->get(route('grades.index', $filters))
+            ->assertOk()
+            ->assertViewHas('history', fn ($history) => $history->total() === 1
+                && $history->first()->action === 'updated'
+                && (int) $history->first()->score_after === 90);
+
+        $response = $this->get(route('grades.history.export', $filters))
+            ->assertOk()
+            ->assertDownload('riwayat-perubahan-nilai.csv');
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('Aljabar Dasar', $csv);
+        $this->assertStringContainsString('Geometri Dasar', $csv);
+        $this->assertStringNotContainsString('Nilai awal.', $csv);
+    }
+
     public function test_template_csv_impor_nilai_dapat_diunduh(): void
     {
         $response = $this->get(route('grades.template'))

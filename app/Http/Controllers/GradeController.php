@@ -118,9 +118,7 @@ class GradeController extends Controller
 
     public function exportHistory(Request $request): StreamedResponse
     {
-        $filters = $request->validate([
-            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
-        ]);
+        $filters = $this->gradeFilters($request);
         $rows = $this->filteredHistory($filters)
             ->lazy(500)
             ->map(fn (GradeHistory $event) => [
@@ -217,15 +215,44 @@ class GradeController extends Controller
 
     private function filteredHistory(array $filters): Builder
     {
-        return GradeHistory::with('editor')
+        $query = GradeHistory::with('editor')
             ->when(isset($filters['user_id']), function (Builder $query) use ($filters) {
                 $query->where(function (Builder $query) use ($filters) {
                     $query->where('student_before_id', $filters['user_id'])
                         ->orWhere('student_after_id', $filters['user_id']);
                 });
-            })
-            ->orderByDesc('changed_at')
-            ->orderByDesc('id');
+            });
+
+        $search = trim($filters['search'] ?? '');
+        if ($search !== '') {
+            $query->where(function (Builder $query) use ($search) {
+                foreach ([
+                    'student_before_name',
+                    'student_after_name',
+                    'activity_before',
+                    'activity_after',
+                ] as $column) {
+                    $query->orWhere($column, 'like', "%{$search}%");
+                }
+            });
+        }
+
+        if (isset($filters['score_min']) || isset($filters['score_max'])) {
+            $query->where(function (Builder $query) use ($filters) {
+                foreach (['score_before', 'score_after'] as $column) {
+                    $query->orWhere(function (Builder $snapshot) use ($filters, $column) {
+                        if (isset($filters['score_min'])) {
+                            $snapshot->where($column, '>=', $filters['score_min']);
+                        }
+                        if (isset($filters['score_max'])) {
+                            $snapshot->where($column, '<=', $filters['score_max']);
+                        }
+                    });
+                }
+            });
+        }
+
+        return $query->orderByDesc('changed_at')->orderByDesc('id');
     }
 
     private function gradeFilters(Request $request): array

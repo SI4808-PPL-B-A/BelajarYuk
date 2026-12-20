@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ProgressNote;
+use App\Models\ProgressNoteHistory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -254,11 +255,11 @@ class CatatanPerkembanganTest extends TestCase
             'action' => 'updated',
             'reason_change' => 'Perbaikan ejaan.',
         ]);
-        $perubahan = \App\Models\ProgressNoteHistory::where('action', 'updated')->firstOrFail();
+        $perubahan = ProgressNoteHistory::where('action', 'updated')->firstOrFail();
         $this->assertSame('Catatan awal.', $perubahan->before['note']);
         $this->assertSame('Catatan setelah revisi.', $perubahan->after['note']);
 
-        $penghapusan = \App\Models\ProgressNoteHistory::where('action', 'deleted')->firstOrFail();
+        $penghapusan = ProgressNoteHistory::where('action', 'deleted')->firstOrFail();
         $this->assertSame($catatan->id, $penghapusan->progress_note_id);
         $this->assertSame('Catatan setelah revisi.', $penghapusan->before['note']);
         $this->assertNull($penghapusan->after);
@@ -356,6 +357,7 @@ class CatatanPerkembanganTest extends TestCase
             ['Tenggat sepekan lagi.', now()->addDays(7)->toDateString()],
             ['Tenggat hari ini.', now()->toDateString()],
             ['Tenggat kemarin.', now()->subDay()->toDateString()],
+            ['Tenggat terlewat saat scheduler mati.', now()->subDays(10)->toDateString()],
             ['Tenggat masih jauh.', now()->addDays(3)->toDateString()],
         ] as [$note, $dueDate]) {
             ProgressNote::create([
@@ -368,13 +370,13 @@ class CatatanPerkembanganTest extends TestCase
         }
 
         $this->assertSame('2040-04-20', now()->toDateString());
-        $this->assertSame(4, ProgressNote::where('follow_up_status', 'menunggu')->count());
+        $this->assertSame(5, ProgressNote::where('follow_up_status', 'menunggu')->count());
         $this->artisan('progress-notes:send-follow-up-reminders')->assertExitCode(0);
-        $this->assertDatabaseCount('progress_note_reminders', 3);
+        $this->assertDatabaseCount('progress_note_reminders', 4);
         $this->artisan('progress-notes:send-follow-up-reminders')->assertExitCode(0);
 
-        $this->assertDatabaseCount('progress_note_reminders', 3);
-        $this->assertDatabaseCount('notifikasi', 3);
+        $this->assertDatabaseCount('progress_note_reminders', 4);
+        $this->assertDatabaseCount('notifikasi', 4);
         $this->assertDatabaseHas('notifikasi', [
             'id_penerima' => $this->pengajar->id,
             'tipe' => 'catatan_tindak_lanjut',

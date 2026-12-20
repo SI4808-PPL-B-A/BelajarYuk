@@ -14,26 +14,23 @@ class ProgressNoteReminderService
         $today = today();
         $dueToday = $today->toDateString();
         $upcomingDate = $today->copy()->addDays(7)->toDateString();
-        $overdueDate = $today->copy()->subDay()->toDateString();
         $sent = 0;
 
         ProgressNote::query()
             ->with('user')
             ->where('follow_up_status', 'menunggu')
-            ->where(function ($query) use ($dueToday, $upcomingDate, $overdueDate): void {
+            ->where(function ($query) use ($dueToday, $upcomingDate): void {
                 $query->whereDate('follow_up_at', $dueToday)
                     ->orWhereDate('follow_up_at', $upcomingDate)
-                    ->orWhereDate('follow_up_at', $overdueDate);
+                    ->orWhereDate('follow_up_at', '<', $dueToday);
             })
             ->orderBy('id')
-            ->chunkById(100, function ($notes) use ($dueToday, $upcomingDate, $overdueDate, &$sent): void {
+            ->chunkById(100, function ($notes) use ($dueToday, $upcomingDate, &$sent): void {
                 foreach ($notes as $note) {
                     $dueDate = $note->follow_up_at->format('Y-m-d');
-                    $type = match ($dueDate) {
-                        $upcomingDate => 'upcoming',
-                        $dueToday => 'due_today',
-                        $overdueDate => 'overdue',
-                    };
+                    $type = $dueDate === $upcomingDate
+                        ? 'upcoming'
+                        : ($dueDate === $dueToday ? 'due_today' : 'overdue');
                     $sent += $this->sendReminder($note, $dueDate, $type) ? 1 : 0;
                 }
             });
@@ -58,7 +55,7 @@ class ProgressNoteReminderService
             $label = match ($type) {
                 'upcoming' => 'akan jatuh tempo dalam 7 hari',
                 'due_today' => 'jatuh tempo hari ini',
-                'overdue' => 'terlambat sejak kemarin',
+                'overdue' => 'sudah melewati tenggat',
             };
             $namaSiswa = $note->user?->name ?? 'Siswa';
 
