@@ -88,6 +88,13 @@ class MataPelajaranTest extends TestCase
             ->assertJsonValidationErrors(['id_jenjang']);
     }
 
+    public function test_filter_jenjang_menolak_id_yang_tidak_ada(): void
+    {
+        $this->getJson('/mapel?id_jenjang=999')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['id_jenjang']);
+    }
+
     // ------------------------------------------------------------------ show
 
     public function test_dapat_melihat_detail_satu_mata_pelajaran(): void
