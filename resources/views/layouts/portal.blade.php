@@ -280,7 +280,7 @@
                                     <small class="menu-item-pic">Hans Dhika Slamet</small>
                                 </span>
                             </a>
-                            <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 penilaian dan pemantauan hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('absensi.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 penilaian dan pemantauan hans dhika slamet" class="menu-item {{ request()->routeIs('absensi.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>PBI-14 · Presensi Kehadiran</b>
                                     <small class="menu-item-pic">Hans Dhika Slamet</small>

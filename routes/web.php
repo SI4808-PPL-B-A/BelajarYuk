@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\KeahlianController;
+use App\Http\Controllers\AbsensiBulkController;
 use App\Http\Controllers\AkademikController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\GoogleController;
@@ -147,11 +148,15 @@ Route::middleware('auth')->group(function () {
 
     // PBI-13, PBI-14, PBI-15: Penilaian dan Pemantauan (Hans)
     Route::middleware('role:admin,pengajar')->group(function () {
+        Route::get('/absensi/lembar', [AbsensiBulkController::class, 'create'])->name('absensi.bulk.index');
+        Route::post('/absensi/lembar', [AbsensiBulkController::class, 'store'])->name('absensi.bulk.store');
+
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
         Route::post('/attendance/store', [AttendanceController::class, 'store'])->name('attendance.store');
         Route::put('/attendance/{attendance}', [AttendanceController::class, 'update'])->name('attendance.update');
         Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
 
+        Route::get('/nilai/ekspor', [GradeController::class, 'export'])->name('grades.export');
         Route::get('/nilai', [GradeController::class, 'index'])->name('grades.index');
         Route::post('/nilai', [GradeController::class, 'store'])->name('grades.store');
         Route::put('/nilai/{grade}', [GradeController::class, 'update'])->name('grades.update');

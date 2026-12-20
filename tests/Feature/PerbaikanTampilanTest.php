@@ -109,7 +109,7 @@ class PerbaikanTampilanTest extends TestCase
         $html = $this->actingAs($this->akun('sari@belajaryuk.test'))->get('/beranda')->content();
 
         $this->assertStringContainsString('href="'.route('grades.index').'"', $html);
-        $this->assertStringContainsString('href="'.route('attendance.index').'"', $html);
+        $this->assertStringContainsString('href="'.route('absensi.index').'"', $html);
         $this->assertStringContainsString('href="'.route('progress-notes.index').'"', $html);
     }
 

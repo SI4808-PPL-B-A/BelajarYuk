@@ -3,38 +3,67 @@
 namespace App\Http\Controllers;
 
 use App\Models\Grade;
+use App\Models\GradeHistory;
 use App\Models\User;
+use App\Support\Csv;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GradeController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $grades = Grade::with('user')->orderByDesc('updated_at')->get();
+        $filters = $this->gradeFilters($request);
+
+        $grades = $this->filteredGrades($filters)
+            ->with('user')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->paginate(25)
+            ->withQueryString();
         $students = User::where('role', 'siswa')
             ->orderBy('name')
             ->get(['id', 'name']);
+
+        $gradesForRecap = $this->filteredGrades($filters)
+            ->selectRaw('user_id, COUNT(*) as total_nilai, AVG(score) as rata_rata')
+            ->groupBy('user_id');
         $recapitulasi = User::query()
             ->where('role', 'siswa')
-            ->leftJoin('grades', 'users.id', '=', 'grades.user_id')
-            ->select('users.id', 'users.name')
-            ->selectRaw('COUNT(grades.id) as total_nilai')
-            ->selectRaw('AVG(grades.score) as rata_rata')
-            ->groupBy('users.id', 'users.name')
+            ->leftJoinSub($gradesForRecap, 'grade_recap', 'users.id', '=', 'grade_recap.user_id')
+            ->select('users.id', 'users.name', 'grade_recap.rata_rata')
+            ->selectRaw('COALESCE(grade_recap.total_nilai, 0) as total_nilai')
+            ->when(isset($filters['user_id']), fn ($query) => $query->where('users.id', $filters['user_id']))
             ->orderBy('users.name')
             ->get();
+        $historyQuery = GradeHistory::with('editor')
+            ->orderByDesc('changed_at')
+            ->orderByDesc('id');
+        if (isset($filters['user_id'])) {
+            $historyQuery->where(function (Builder $query) use ($filters) {
+                $query->where('student_before_id', $filters['user_id'])
+                    ->orWhere('student_after_id', $filters['user_id']);
+            });
+        }
+        $history = $historyQuery->paginate(20, ['*'], 'history_page')->withQueryString();
 
-        return view('pbi.nilai.index', compact('grades', 'students', 'recapitulasi'));
+        return view('pbi.nilai.index', compact('grades', 'students', 'recapitulasi', 'filters', 'history'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate($this->gradeValidationRules());
 
-        Grade::create($validated);
+        DB::transaction(function () use ($validated) {
+            $grade = Grade::create($validated);
+            $this->recordHistory($grade, 'created', null, $this->snapshot($grade), $validated['reason']);
+        });
 
         return $this->redirectAfterMutation($request, 'Nilai berhasil disimpan.');
     }
@@ -43,16 +72,54 @@ class GradeController extends Controller
     {
         $validated = $request->validate($this->gradeValidationRules());
 
-        $grade->update($validated);
+        DB::transaction(function () use ($grade, $validated) {
+            $lockedGrade = Grade::query()->lockForUpdate()->findOrFail($grade->getKey());
+            $before = $this->snapshot($lockedGrade);
+            $lockedGrade->update($validated);
+            $after = $this->snapshot($lockedGrade);
+            $this->recordHistory($lockedGrade, 'updated', $before, $after, $validated['reason']);
+        });
 
         return $this->redirectAfterMutation($request, 'Nilai berhasil diperbarui.');
     }
 
     public function destroy(Request $request, Grade $grade): RedirectResponse
     {
-        $grade->delete();
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+        DB::transaction(function () use ($grade, $validated) {
+            $lockedGrade = Grade::query()->lockForUpdate()->findOrFail($grade->getKey());
+            $before = $this->snapshot($lockedGrade);
+            $this->recordHistory($lockedGrade, 'deleted', $before, null, $validated['reason']);
+            $lockedGrade->delete();
+        });
 
         return $this->redirectAfterMutation($request, 'Nilai berhasil dihapus.');
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $filters = $this->gradeFilters($request);
+        $grades = $this->filteredGrades($filters)
+            ->with('user')
+            ->orderBy('id')
+            ->lazy(500)
+            ->map(fn (Grade $grade) => [
+                $grade->user?->name ?? 'Siswa',
+                $grade->activity,
+                $grade->score,
+                $grade->reason,
+                $grade->updated_at?->format('Y-m-d H:i:s'),
+            ]);
+
+        return Csv::download('laporan-nilai', [
+            'Siswa',
+            'Aktivitas',
+            'Nilai',
+            'Alasan',
+            'Terakhir Diperbarui',
+        ], $grades);
     }
 
     private function gradeValidationRules(): array
@@ -70,7 +137,86 @@ class GradeController extends Controller
         $route = $request->input('return_to') === 'attendance'
             ? 'attendance.index'
             : 'grades.index';
+        $returnFilters = $request->input('return_filters', []);
+        $filters = array_filter(
+            is_array($returnFilters) ? array_intersect_key(
+                $returnFilters,
+                array_flip(['user_id', 'search', 'score_min', 'score_max'])
+            ) : [],
+            fn ($value) => $value !== null && $value !== ''
+        );
 
-        return redirect()->route($route)->with('success', $message);
+        return redirect()->route($route, $filters)->with('success', $message);
+    }
+
+    private function filteredGrades(array $filters): Builder
+    {
+        return Grade::query()
+            ->when(isset($filters['user_id']), fn (Builder $query) => $query->where('user_id', $filters['user_id']))
+            ->when(isset($filters['search']), function (Builder $query) use ($filters) {
+                $search = trim($filters['search']);
+                if ($search !== '') {
+                    $query->where(function (Builder $query) use ($search) {
+                        $query->where('activity', 'like', "%{$search}%")
+                            ->orWhereHas('user', fn (Builder $student) => $student->where('name', 'like', "%{$search}%"));
+                    });
+                }
+            })
+            ->when(isset($filters['score_min']), fn (Builder $query) => $query->where('score', '>=', $filters['score_min']))
+            ->when(isset($filters['score_max']), fn (Builder $query) => $query->where('score', '<=', $filters['score_max']));
+    }
+
+    private function gradeFilters(Request $request): array
+    {
+        $filters = $request->validate([
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
+            'search' => ['nullable', 'string', 'max:100'],
+            'score_min' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'score_max' => ['nullable', 'integer', 'min:0', 'max:100'],
+        ]);
+        if (isset($filters['score_min'], $filters['score_max'])
+            && $filters['score_min'] > $filters['score_max']) {
+            throw ValidationException::withMessages([
+                'score_max' => 'Nilai maksimum harus sama dengan atau lebih besar dari nilai minimum.',
+            ]);
+        }
+
+        return $filters;
+    }
+
+    private function snapshot(Grade $grade): array
+    {
+        $grade->load('user');
+
+        return [
+            'student_id' => $grade->user_id,
+            'student_name' => $grade->user?->name,
+            'activity' => $grade->activity,
+            'score' => $grade->score,
+        ];
+    }
+
+    private function recordHistory(
+        Grade $grade,
+        string $action,
+        ?array $before,
+        ?array $after,
+        string $reason
+    ): void {
+        GradeHistory::create([
+            'grade_id' => $grade->getKey(),
+            'student_before_id' => $before['student_id'] ?? null,
+            'student_before_name' => $before['student_name'] ?? null,
+            'student_after_id' => $after['student_id'] ?? null,
+            'student_after_name' => $after['student_name'] ?? null,
+            'activity_before' => $before['activity'] ?? null,
+            'activity_after' => $after['activity'] ?? null,
+            'score_before' => $before['score'] ?? null,
+            'score_after' => $after['score'] ?? null,
+            'reason_change' => $reason,
+            'action' => $action,
+            'changed_by' => auth()->id(),
+            'changed_at' => now(),
+        ]);
     }
 }

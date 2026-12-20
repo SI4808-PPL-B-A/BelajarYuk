@@ -13,6 +13,8 @@ class ProgressNote extends Model
         'user_id',
         'created_by',
         'note',
+        'follow_up_at',
+        'follow_up_status',
     ];
 
     protected function casts(): array
@@ -20,6 +22,7 @@ class ProgressNote extends Model
         return [
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
+            'follow_up_at' => 'date',
         ];
     }
 

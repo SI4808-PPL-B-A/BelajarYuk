@@ -72,6 +72,12 @@ BelajarYuk mengadopsi arsitektur **Monolithic MVC** dengan framework Laravel yan
    - **Storage & Upload:** Laravel Filesystem untuk manajemen dokumen (PDF, Word, Gambar, ZIP) batas 10MB.
 4. **Data Layer:** Relational Database Engine (MySQL 8.x / SQLite) yang mengelola 32 entitas basis data terstruktur.
 
+### Alur Penilaian dan Pemantauan (PBI-13 s/d PBI-15)
+
+- **PBI-13:** Nilai dapat dicari dan disaring menurut siswa, aktivitas, serta rentang skor; rekap mengikuti filter dan menggunakan paginasi. Perubahan nilai dan penghapusan menyimpan riwayat audit; laporan dapat diunduh sebagai CSV.
+- **PBI-14:** `/absensi` adalah sumber presensi utama berbasis kelas. Pengajar dibatasi ke kelas yang dikelola, siswa harus terdaftar pada kelas, dan satu lembar dapat mengisi atau memperbarui presensi seluruh kelas. Arsip `/attendance` tetap tersedia hanya-baca; datanya tidak dipindahkan karena tidak menyimpan relasi kelas.
+- **PBI-15:** Catatan dapat disaring menurut siswa, pengajar, kata kunci, rentang tanggal, dan status tindak lanjut; daftar memakai paginasi. Tanggal jatuh tempo dan catatan terlambat terlihat pada rekap. Hanya pembuat catatan yang dapat mengubah atau menghapusnya.
+
 ---
 
 ##  Panduan Instalasi & Menjalankan Proyek
