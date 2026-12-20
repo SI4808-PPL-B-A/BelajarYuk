@@ -13,6 +13,12 @@ class MataPelajaranTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+    }
+
     private function buatJenjang(string $nama = 'SD', int $urutan = 1): JenjangPendidikan
     {
         return JenjangPendidikan::create(['nama' => $nama, 'urutan' => $urutan]);
@@ -79,6 +85,13 @@ class MataPelajaranTest extends TestCase
         ]);
 
         $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['id_jenjang']);
+    }
+
+    public function test_filter_jenjang_menolak_id_yang_tidak_ada(): void
+    {
+        $this->getJson('/mapel?id_jenjang=999')
+            ->assertUnprocessable()
             ->assertJsonValidationErrors(['id_jenjang']);
     }
 
@@ -157,6 +170,17 @@ class MataPelajaranTest extends TestCase
             ->assertJsonFragment(['message' => 'Mata pelajaran tidak dapat dihapus karena masih memiliki kelas terkait.']);
 
         $this->assertDatabaseHas('mata_pelajaran', ['id_mapel' => $mapel->id_mapel]);
+    }
+
+    public function test_siswa_tidak_dapat_mengelola_mata_pelajaran(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'siswa']))
+            ->postJson('/mapel', [
+                'kode' => 'IPA',
+                'nama' => 'Ilmu Pengetahuan Alam',
+                'id_jenjang' => 1,
+            ])
+            ->assertForbidden();
     }
 }
 

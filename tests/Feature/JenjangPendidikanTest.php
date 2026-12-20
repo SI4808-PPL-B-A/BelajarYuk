@@ -4,12 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\JenjangPendidikan;
 use App\Models\MataPelajaran;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class JenjangPendidikanTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+    }
 
     // ------------------------------------------------------------------ index
 
@@ -58,6 +65,15 @@ class JenjangPendidikanTest extends TestCase
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors(['urutan']);
+    }
+
+    public function test_validasi_gagal_jika_nama_jenjang_duplikat(): void
+    {
+        JenjangPendidikan::create(['nama' => 'SD', 'urutan' => 1]);
+
+        $this->postJson('/jenjang', ['nama' => 'SD', 'urutan' => 2])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['nama']);
     }
 
     // ------------------------------------------------------------------ show
@@ -124,6 +140,13 @@ class JenjangPendidikanTest extends TestCase
             ->assertJsonFragment(['message' => 'Jenjang pendidikan tidak dapat dihapus karena masih memiliki mata pelajaran terkait.']);
 
         $this->assertDatabaseHas('jenjang_pendidikan', ['id_jenjang' => $jenjang->id_jenjang]);
+    }
+
+    public function test_siswa_tidak_dapat_mengelola_jenjang_pendidikan(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'siswa']))
+            ->postJson('/jenjang', ['nama' => 'SMA', 'urutan' => 3])
+            ->assertForbidden();
     }
 }
 

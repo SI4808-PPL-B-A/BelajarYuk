@@ -84,6 +84,11 @@ class Kelas extends Model
         return $this->hasManyDiKelas(Absensi::class);
     }
 
+    public function sesiAbsensi(): HasMany
+    {
+        return $this->hasMany(SesiAbsensi::class, 'id_kelas', 'id_kelas');
+    }
+
     public function topikDiskusi(): HasMany
     {
         return $this->hasManyDiKelas(TopikDiskusi::class);

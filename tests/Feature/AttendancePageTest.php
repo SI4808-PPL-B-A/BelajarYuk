@@ -134,7 +134,10 @@ class AttendancePageTest extends TestCase
             ['PUT', '/nilai/' . $grade->id],
             ['DELETE', '/nilai/' . $grade->id],
             ['GET', '/catatan'],
+            ['GET', '/catatan/riwayat'],
+            ['GET', '/catatan/riwayat/ekspor'],
             ['POST', '/catatan'],
+            ['PATCH', '/catatan/' . $progressNote->id . '/tindak-lanjut/selesai'],
             ['PUT', '/catatan/' . $progressNote->id],
             ['DELETE', '/catatan/' . $progressNote->id],
         ];
