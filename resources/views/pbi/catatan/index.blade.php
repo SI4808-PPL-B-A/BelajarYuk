@@ -5,6 +5,7 @@
 @section('kelas-body', 'hal-daftar')
 @section('aksi')
     <a class="tombol tombol-utama" href="{{ route('progress-notes.export', request()->query()) }}">Ekspor Catatan</a>
+    <a class="tombol tombol-halus" href="{{ route('progress-notes.history') }}">Riwayat Perubahan</a>
 @endsection
 
 @section('isi')
@@ -58,6 +59,13 @@
                     <span>Pengingat</span>
                     <span><input type="checkbox" name="follow_up_overdue" value="1" @checked(!empty($filters['follow_up_overdue']))> Hanya yang terlambat</span>
                 </label>
+                <label class="medan">
+                    Jatuh tempo
+                    <select name="follow_up_due">
+                        <option value="">Semua tanggal</option>
+                        <option value="soon" @selected(($filters['follow_up_due'] ?? '') === 'soon')>Hari ini hingga 7 hari ke depan</option>
+                    </select>
+                </label>
             </div>
             <div class="baris-tombol" style="margin-top:14px;">
                 <button class="tombol tombol-utama" type="submit">Terapkan Filter</button>
@@ -74,6 +82,10 @@
         <div class="panel p-3">
             <div class="kecil" style="margin-top:0;">Terlambat</div>
             <strong>{{ $followUpSummary->terlambat }}</strong>
+        </div>
+        <div class="panel p-3">
+            <div class="kecil" style="margin-top:0;">Jatuh tempo 7 hari ke depan</div>
+            <strong>{{ $followUpSummary->segera }}</strong>
         </div>
     </section>
 
@@ -156,6 +168,17 @@
                             @else
                                 Tidak diperlukan
                             @endif
+                            @if($progressNote->created_by === $ownerId && $progressNote->follow_up_status === 'menunggu')
+                                <form method="POST" action="{{ route('progress-notes.follow-up.complete', $progressNote) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="return_to" value="catatan">
+                                    @foreach($filters as $filter => $value)
+                                        <input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">
+                                    @endforeach
+                                    <button type="submit" class="tautan-aksi">Tandai selesai</button>
+                                </form>
+                            @endif
                         </td>
                         <td>{{ $progressNote->creator?->name ?? 'Pengajar' }}</td>
                         <td>
@@ -207,6 +230,9 @@
                                                 @error('follow_up_status')<small class="salah" role="alert">{{ $message }}</small>@enderror
                                             @endif
                                         </label>
+                                        <label class="medan">Alasan perubahan (opsional)
+                                            <input name="reason_change" maxlength="255" value="{{ $editFailed ? old('reason_change') : '' }}">
+                                        </label>
                                         <button class="tombol tombol-utama" type="submit">Update</button>
                                     </form>
                                 </details>
@@ -217,6 +243,9 @@
                                     @foreach($filters as $filter => $value)
                                         <input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">
                                     @endforeach
+                                    <label class="medan">Alasan penghapusan (opsional)
+                                        <input name="reason_change" maxlength="255">
+                                    </label>
                                     <button type="submit" class="tautan-aksi tautan-bahaya">Hapus</button>
                                 </form>
                             @else

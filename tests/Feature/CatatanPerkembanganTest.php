@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ProgressNote;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class CatatanPerkembanganTest extends TestCase
@@ -184,6 +185,200 @@ class CatatanPerkembanganTest extends TestCase
             ->assertSee('Tindak lanjut selesai.')
             ->assertDontSee('Tindak lanjut yang terlambat.');
 
+    }
+
+    public function test_filter_tenggat_menampilkan_tindak_lanjut_tujuh_hari_ke_depan(): void
+    {
+        $siswa = $this->buatSiswa();
+        ProgressNote::create([
+            'user_id' => $siswa->id,
+            'created_by' => $this->pengajar->id,
+            'note' => 'Tenggat masih dekat.',
+            'follow_up_at' => now()->addDays(3)->toDateString(),
+            'follow_up_status' => 'menunggu',
+        ]);
+        ProgressNote::create([
+            'user_id' => $siswa->id,
+            'created_by' => $this->pengajar->id,
+            'note' => 'Tenggat tepat tujuh hari lagi.',
+            'follow_up_at' => now()->addDays(7)->toDateString(),
+            'follow_up_status' => 'menunggu',
+        ]);
+        ProgressNote::create([
+            'user_id' => $siswa->id,
+            'created_by' => $this->pengajar->id,
+            'note' => 'Tenggat masih lama.',
+            'follow_up_at' => now()->addDays(8)->toDateString(),
+            'follow_up_status' => 'menunggu',
+        ]);
+
+        $this->get(route('progress-notes.index', ['follow_up_due' => 'soon']))
+            ->assertOk()
+            ->assertSee('Tenggat masih dekat.')
+            ->assertSee('Tenggat tepat tujuh hari lagi.')
+            ->assertDontSee('Tenggat masih lama.')
+            ->assertViewHas('followUpSummary', fn ($summary) => (int) $summary->segera === 2)
+            ->assertSee('Jatuh tempo 7 hari ke depan');
+    }
+
+    public function test_perubahan_dan_penghapusan_catatan_menyimpan_snapshot_audit(): void
+    {
+        $siswa = $this->buatSiswa();
+
+        $this->post(route('progress-notes.store'), [
+            'user_id' => $siswa->id,
+            'note' => 'Catatan awal.',
+        ])->assertRedirect(route('progress-notes.index'));
+
+        $catatan = ProgressNote::where('note', 'Catatan awal.')->firstOrFail();
+        $this->put(route('progress-notes.update', $catatan), [
+            'user_id' => $siswa->id,
+            'note' => 'Catatan setelah revisi.',
+            'reason_change' => 'Perbaikan ejaan.',
+        ])->assertRedirect(route('progress-notes.index'));
+
+        $this->delete(route('progress-notes.destroy', $catatan), [
+            'reason_change' => 'Catatan duplikat.',
+        ])
+            ->assertRedirect(route('progress-notes.index'));
+
+        $this->assertDatabaseCount('progress_note_histories', 3);
+        $this->assertDatabaseHas('progress_note_histories', [
+            'progress_note_id' => $catatan->id,
+            'action' => 'created',
+            'student_id' => $siswa->id,
+            'student_name' => $siswa->name,
+            'changed_by' => $this->pengajar->id,
+        ]);
+        $this->assertDatabaseHas('progress_note_histories', [
+            'action' => 'updated',
+            'reason_change' => 'Perbaikan ejaan.',
+        ]);
+        $perubahan = \App\Models\ProgressNoteHistory::where('action', 'updated')->firstOrFail();
+        $this->assertSame('Catatan awal.', $perubahan->before['note']);
+        $this->assertSame('Catatan setelah revisi.', $perubahan->after['note']);
+
+        $penghapusan = \App\Models\ProgressNoteHistory::where('action', 'deleted')->firstOrFail();
+        $this->assertSame($catatan->id, $penghapusan->progress_note_id);
+        $this->assertSame('Catatan setelah revisi.', $penghapusan->before['note']);
+        $this->assertNull($penghapusan->after);
+        $this->assertSame($siswa->name, $penghapusan->student_name);
+        $this->assertSame('Catatan duplikat.', $penghapusan->reason_change);
+    }
+
+    public function test_pengajar_dapat_menandai_tindak_lanjut_selesai_dan_aksi_idempoten(): void
+    {
+        $catatan = ProgressNote::create([
+            'user_id' => $this->buatSiswa()->id,
+            'created_by' => $this->pengajar->id,
+            'note' => 'Perlu tindak lanjut.',
+            'follow_up_at' => now()->toDateString(),
+            'follow_up_status' => 'menunggu',
+        ]);
+
+        $this->patch(route('progress-notes.follow-up.complete', $catatan))
+            ->assertRedirect(route('progress-notes.index'))
+            ->assertSessionHas('success');
+        $this->patch(route('progress-notes.follow-up.complete', $catatan))
+            ->assertRedirect(route('progress-notes.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('progress_notes', [
+            'id' => $catatan->id,
+            'follow_up_status' => 'selesai',
+        ]);
+        $this->assertDatabaseCount('progress_note_histories', 1);
+        $this->assertDatabaseHas('progress_note_histories', [
+            'progress_note_id' => $catatan->id,
+            'action' => 'follow_up_completed',
+            'reason_change' => 'Tindak lanjut ditandai selesai.',
+        ]);
+    }
+
+    public function test_pengajar_tidak_dapat_menyelesaikan_tindak_lanjut_milik_pengajar_lain(): void
+    {
+        $pengajarLain = User::factory()->create(['role' => 'pengajar']);
+        $catatan = ProgressNote::create([
+            'user_id' => $this->buatSiswa()->id,
+            'created_by' => $pengajarLain->id,
+            'note' => 'Tindak lanjut privat.',
+            'follow_up_at' => now()->toDateString(),
+            'follow_up_status' => 'menunggu',
+        ]);
+
+        $this->patch(route('progress-notes.follow-up.complete', $catatan))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('progress_notes', [
+            'id' => $catatan->id,
+            'follow_up_status' => 'menunggu',
+        ]);
+        $this->assertDatabaseCount('progress_note_histories', 0);
+    }
+
+    public function test_riwayat_catatan_dapat_difilter_dan_diekspor(): void
+    {
+        $siswaTerpilih = $this->buatSiswa();
+        $siswaLain = $this->buatSiswa();
+        foreach ([$siswaTerpilih, $siswaLain] as $siswa) {
+            $this->post(route('progress-notes.store'), [
+                'user_id' => $siswa->id,
+                'note' => "Riwayat untuk {$siswa->name}.",
+            ])->assertRedirect(route('progress-notes.index'));
+        }
+
+        $this->get(route('progress-notes.history', [
+            'student_id' => $siswaTerpilih->id,
+            'action' => 'created',
+        ]))
+            ->assertOk()
+            ->assertSee($siswaTerpilih->name)
+            ->assertSee("Riwayat untuk {$siswaTerpilih->name}")
+            ->assertDontSee("Riwayat untuk {$siswaLain->name}");
+
+        $response = $this->get(route('progress-notes.history.export', [
+            'student_id' => $siswaTerpilih->id,
+        ]))
+            ->assertOk()
+            ->assertDownload('riwayat-catatan-perkembangan.csv');
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('Catatan Sesudah', $csv);
+        $this->assertStringContainsString("Riwayat untuk {$siswaTerpilih->name}", $csv);
+        $this->assertStringNotContainsString("Riwayat untuk {$siswaLain->name}", $csv);
+    }
+
+    public function test_perintah_pengingat_mengirim_notifikasi_sekali_per_tenggat(): void
+    {
+        $this->travelTo(Carbon::parse('2040-04-20 08:00:00'));
+        $siswa = $this->buatSiswa();
+        foreach ([
+            ['Tenggat sepekan lagi.', now()->addDays(7)->toDateString()],
+            ['Tenggat hari ini.', now()->toDateString()],
+            ['Tenggat kemarin.', now()->subDay()->toDateString()],
+            ['Tenggat masih jauh.', now()->addDays(3)->toDateString()],
+        ] as [$note, $dueDate]) {
+            ProgressNote::create([
+                'user_id' => $siswa->id,
+                'created_by' => $this->pengajar->id,
+                'note' => $note,
+                'follow_up_at' => $dueDate,
+                'follow_up_status' => 'menunggu',
+            ]);
+        }
+
+        $this->assertSame('2040-04-20', now()->toDateString());
+        $this->assertSame(4, ProgressNote::where('follow_up_status', 'menunggu')->count());
+        $this->artisan('progress-notes:send-follow-up-reminders')->assertExitCode(0);
+        $this->assertDatabaseCount('progress_note_reminders', 3);
+        $this->artisan('progress-notes:send-follow-up-reminders')->assertExitCode(0);
+
+        $this->assertDatabaseCount('progress_note_reminders', 3);
+        $this->assertDatabaseCount('notifikasi', 3);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_penerima' => $this->pengajar->id,
+            'tipe' => 'catatan_tindak_lanjut',
+        ]);
     }
 
     public function test_tindak_lanjut_menunggu_wajib_memiliki_tanggal(): void
