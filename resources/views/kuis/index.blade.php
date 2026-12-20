@@ -36,31 +36,31 @@
         {{-- Kartu Ringkasan KPI Kuis --}}
         @if(isset($ringkasan))
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-            <div style="border:2px solid #18181b; border-radius:10px; padding:10px 12px; background:#fff;">
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#71717a;">Total Kuis</div>
-              <div style="font-size:22px; font-weight:900;">{{ $ringkasan['total'] ?? 0 }}</div>
+            <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FFFFFF;">
+              <div style="font-size:11.5px; font-weight:500; color:#52525B;">Total Kuis</div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#09090B;">{{ $ringkasan['total'] ?? 0 }}</div>
             </div>
-            <div style="border:2px solid #166534; border-radius:10px; padding:10px 12px; background:#dcfce7;">
-              <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Kuis Aktif</div>
-              <div style="font-size:22px; font-weight:900; color:#166534;">{{ $ringkasan['aktif'] ?? 0 }}</div>
+            <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FAFAFA;">
+              <div style="font-size:11.5px; font-weight:500; color:#52525B;">Kuis Aktif</div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#18181B;">{{ $ringkasan['aktif'] ?? 0 }}</div>
             </div>
             @if($isPengajar)
-              <div style="border:2px solid #854d0e; border-radius:10px; padding:10px 12px; background:#fef9c3;">
-                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#854d0e;">Draf</div>
-                <div style="font-size:22px; font-weight:900; color:#854d0e;">{{ $ringkasan['draf'] ?? 0 }}</div>
+              <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FAFAFA;">
+                <div style="font-size:11.5px; font-weight:500; color:#52525B;">Draf</div>
+                <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#52525B;">{{ $ringkasan['draf'] ?? 0 }}</div>
               </div>
-              <div style="border:2px solid #075985; border-radius:10px; padding:10px 12px; background:#e0f2fe;">
-                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#075985;">Total Peserta</div>
-                <div style="font-size:22px; font-weight:900; color:#075985;">{{ $ringkasan['total_peserta'] ?? 0 }}</div>
+              <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FFFFFF;">
+                <div style="font-size:11.5px; font-weight:500; color:#52525B;">Total Peserta</div>
+                <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#09090B;">{{ $ringkasan['total_peserta'] ?? 0 }}</div>
               </div>
             @else
-              <div style="border:2px solid #075985; border-radius:10px; padding:10px 12px; background:#e0f2fe;">
-                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#075985;">Sudah Dikerjakan</div>
-                <div style="font-size:22px; font-weight:900; color:#075985;">{{ $ringkasan['sudah_dikerjakan'] ?? 0 }}</div>
+              <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FFFFFF;">
+                <div style="font-size:11.5px; font-weight:500; color:#52525B;">Sudah Dikerjakan</div>
+                <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#18181B;">{{ $ringkasan['sudah_dikerjakan'] ?? 0 }}</div>
               </div>
-              <div style="border:2px solid #71717a; border-radius:10px; padding:10px 12px; background:#f4f4f5;">
-                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#52525b;">Belum Dikerjakan</div>
-                <div style="font-size:22px; font-weight:900; color:#52525b;">{{ $ringkasan['belum_dikerjakan'] ?? 0 }}</div>
+              <div style="border:1px solid #E4E4E7; border-radius:10px; padding:12px 14px; background:#FAFAFA;">
+                <div style="font-size:11.5px; font-weight:500; color:#52525B;">Belum Dikerjakan</div>
+                <div style="font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:#52525B;">{{ $ringkasan['belum_dikerjakan'] ?? 0 }}</div>
               </div>
             @endif
           </div>
