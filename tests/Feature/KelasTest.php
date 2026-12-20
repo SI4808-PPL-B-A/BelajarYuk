@@ -211,5 +211,16 @@ class KelasTest extends TestCase
             ])
             ->assertForbidden();
     }
+
+    public function test_siswa_dapat_melihat_detail_kelas(): void
+    {
+        [$mapel, $pengajar] = $this->buatPrasyarat();
+        $kelas = $this->buatKelas($mapel, $pengajar);
+
+        $this->actingAs(User::factory()->create(['role' => 'siswa']))
+            ->getJson('/kelas/'.$kelas->id_kelas)
+            ->assertOk()
+            ->assertJsonFragment(['nama' => $kelas->nama]);
+    }
 }
 

@@ -54,7 +54,7 @@ class KelasController extends Controller
     public function show(int $id): JsonResponse
     {
         $kelas = Kelas::with(self::RELATIONS)->findOrFail($id);
-        $this->pastikanBolehKelola($kelas);
+        $this->pastikanBolehLihat($kelas);
 
         return response()->json($kelas);
     }
@@ -141,6 +141,16 @@ class KelasController extends Controller
     {
         $user = auth()->user();
         if ($user->isAdmin()) {
+            return;
+        }
+
+        abort_unless($user->isPengajar() && (int) $kelas->id_pengajar === (int) $user->id, 403);
+    }
+
+    private function pastikanBolehLihat(Kelas $kelas): void
+    {
+        $user = auth()->user();
+        if ($user->isAdmin() || $user->isSiswa()) {
             return;
         }
 
