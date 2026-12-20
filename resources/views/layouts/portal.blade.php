@@ -79,22 +79,10 @@
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-cari-bungkus">
             <div class="sidebar-cari-kotak">
-                <input type="search" id="cari-menu-sidebar" class="sidebar-cari" placeholder="Cari menu / PBI / PIC / kelas (7A–12D)…" autocomplete="off" aria-label="Cari menu atau kelas">
+                <input type="search" id="cari-menu-sidebar" class="sidebar-cari" placeholder="Cari menu atau kelas (7A–12D)…" autocomplete="off" aria-label="Cari menu atau kelas">
             </div>
         </div>
         <p id="sidebar-cari-kosong" class="sidebar-kosong" style="display:none;">Menu atau kelas tidak ditemukan.</p>
-
-        @php
-            $infoKelompokSprint1 = [
-                'Manajemen Pengguna' => ['cakupan' => 'PBI-01, PBI-02 & INF-02', 'pic' => 'Tiara Nurul Islami'],
-                'Data Induk Akademik' => ['cakupan' => 'PBI-04 s/d PBI-06', 'pic' => 'Ramdani Cahyo Bagaskara'],
-                'Konten Pembelajaran' => ['cakupan' => 'PBI-08 & PBI-07 (Bab ➔ Topik ➔ Materi)', 'pic' => 'Muhammad Manhal Syariffudin'],
-                'Penugasan dan Evaluasi' => ['cakupan' => 'PBI-10 s/d PBI-12', 'pic' => 'Bayu Samudera'],
-                'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-13 s/d PBI-15', 'pic' => 'Hans Dhika Slamet'],
-                'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16 s/d PBI-18', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
-                'Informasi Publik' => ['cakupan' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary'],
-            ];
-        @endphp
 
         <nav id="sidebar-nav">
             @if($user)
@@ -105,121 +93,103 @@
                 <details class="menu-grup menu-drilldown" data-grup-id="ruang-cepat" open>
                     <summary class="menu-grup-kepala">
                         <span class="menu-grup-info">
-                            <span class="menu-grup-judul">Ruang Cepat (Sprint 1)</span>
-                            <small class="menu-grup-meta">Pintasan Modul &amp; Penanggung Jawab</small>
+                            <span class="menu-grup-judul">Ruang Cepat</span>
+                            <small class="menu-grup-meta">Pintasan Menu Utama</small>
                         </span>
                         <span class="menu-grup-panah" aria-hidden="true">▾</span>
                     </summary>
                     <div class="menu-grup-isi">
                         @if($peran === 'admin')
-                            <a href="{{ route('admin.dashboard') }}" data-menu-teks="ringkasan admin dashboard statistik inf-02 tiara nurul islami" class="menu-item {{ request()->routeIs('admin.dashboard') ? 'aktif' : '' }}">
+                            <a href="{{ route('admin.dashboard') }}" data-menu-teks="ringkasan admin dashboard statistik" class="menu-item {{ request()->routeIs('admin.dashboard') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Ringkasan Admin</b>
-                                    <small class="menu-item-pic">INF-02 · Tiara Nurul Islami</small>
                                 </span>
                             </a>
-                            <a href="{{ route('admin.pengguna.index') }}" data-menu-teks="kelola pengguna siswa pengajar pbi-01 pbi-02 inf-02 tiara nurul islami" class="menu-item {{ request()->routeIs('admin.pengguna.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('admin.pengguna.index') }}" data-menu-teks="kelola pengguna siswa pengajar" class="menu-item {{ request()->routeIs('admin.pengguna.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Kelola Pengguna</b>
-                                    <small class="menu-item-pic">PBI-01, PBI-02, INF-02 · Tiara Nurul Islami</small>
                                 </span>
                             </a>
-                            <a href="{{ route('admin.keahlian.index') }}" data-menu-teks="manajemen keahlian pengajar ba-12 pbi-03 tiara nurul islami" class="menu-item {{ request()->routeIs('admin.keahlian.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('admin.keahlian.index') }}" data-menu-teks="manajemen keahlian pengajar" class="menu-item {{ request()->routeIs('admin.keahlian.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Manajemen Keahlian Pengajar</b>
-                                    <small class="menu-item-pic">PBI-03 · Tiara Nurul Islami</small>
                                 </span>
                             </a>
-                            <a href="{{ route('akademik.index') }}" data-menu-teks="dashboard akademik jenjang mapel kelas pbi-04 pbi-05 pbi-06 ramdani cahyo bagaskara" class="menu-item {{ request()->routeIs('akademik.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('akademik.index') }}" data-menu-teks="dashboard akademik jenjang mapel kelas" class="menu-item {{ request()->routeIs('akademik.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Dashboard Akademik</b>
-                                    <small class="menu-item-pic">PBI-04 s/d PBI-06 · Ramdani Cahyo Bagaskara</small>
                                 </span>
                             </a>
-                            <a href="{{ route('admin.pengumuman.index') }}" data-menu-teks="kelola pengumuman informasi publik pbi-19 inf-01 zacky dhaffary" class="menu-item {{ request()->routeIs('admin.pengumuman.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('admin.pengumuman.index') }}" data-menu-teks="kelola pengumuman informasi publik" class="menu-item {{ request()->routeIs('admin.pengumuman.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Kelola Pengumuman</b>
-                                    <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
                                 </span>
                             </a>
-                            <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Forum Kelas</b>
-                                    <small class="menu-item-pic">PBI-16 · Ahmad Dzakki Nafiis Naaaifah</small>
                                 </span>
                             </a>
-                            <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian evaluasi admin pbi-12 bayu samudera" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
+                            <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian evaluasi admin" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Kuis dan Ujian</b>
-                                    <small class="menu-item-pic">PBI-12 · Bayu Samudera</small>
                                 </span>
                             </a>
                         @elseif($peran === 'pengajar')
-                            <a href="{{ route('pengajar.dashboard') }}" data-menu-teks="dashboard tugas pengajar pbi-10 bayu samudera" class="menu-item {{ request()->routeIs('pengajar.dashboard', 'dashboard.pengajar') ? 'aktif' : '' }}">
+                            <a href="{{ route('pengajar.dashboard') }}" data-menu-teks="dashboard tugas pengajar" class="menu-item {{ request()->routeIs('pengajar.dashboard', 'dashboard.pengajar') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Dashboard Tugas</b>
-                                    <small class="menu-item-pic">PBI-10 · Bayu Samudera</small>
                                 </span>
                             </a>
-                            <a href="{{ route('pengumpulan.index') }}" data-menu-teks="pengumpulan jawaban tugas pengajar pbi-11 bayu samudera" class="menu-item {{ request()->is('pengumpulan*', 'tugas/*/pengumpulan*') ? 'aktif' : '' }}">
+                            <a href="{{ route('pengumpulan.index') }}" data-menu-teks="pengumpulan jawaban tugas pengajar" class="menu-item {{ request()->is('pengumpulan*', 'tugas/*/pengumpulan*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Pengumpulan Jawaban</b>
-                                    <small class="menu-item-pic">PBI-11 · Bayu Samudera</small>
                                 </span>
                             </a>
-                            <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian evaluasi pengajar pbi-12 bayu samudera" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
+                            <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian evaluasi pengajar" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Kuis dan Ujian</b>
-                                    <small class="menu-item-pic">PBI-12 · Bayu Samudera</small>
                                 </span>
                             </a>
-                            <a href="{{ route('materi.index') }}" data-menu-teks="kelola konten materi bab topik pbi-07 pbi-08 muhammad manhal syariffudin" class="menu-item {{ request()->is('materi*', 'bab*', 'topik*') ? 'aktif' : '' }}">
+                            <a href="{{ route('materi.index') }}" data-menu-teks="kelola konten materi bab topik" class="menu-item {{ request()->is('materi*', 'bab*', 'topik*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Bab, Topik &amp; Materi Belajar</b>
-                                    <small class="menu-item-pic">PBI-08 &amp; PBI-07 · Muhammad Manhal Syariffudin</small>
                                 </span>
                             </a>
-                            <a href="{{ route('pengajar.pengumuman') }}" data-menu-teks="pengumuman pengajar pbi-19 inf-01 zacky dhaffary" class="menu-item {{ request()->routeIs('pengajar.pengumuman') ? 'aktif' : '' }}">
+                            <a href="{{ route('pengajar.pengumuman') }}" data-menu-teks="pengumuman pengajar" class="menu-item {{ request()->routeIs('pengajar.pengumuman') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Pengumuman</b>
-                                    <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
                                 </span>
                             </a>
-                            <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Forum Kelas</b>
-                                    <small class="menu-item-pic">PBI-16 · Ahmad Dzakki Nafiis Naaaifah</small>
                                 </span>
                             </a>
                         @else
-                            <a href="{{ route('siswa.dashboard') }}" data-menu-teks="dashboard tugas siswa pbi-10 bayu samudera" class="menu-item {{ request()->routeIs('siswa.dashboard', 'dashboard.siswa') ? 'aktif' : '' }}">
+                            <a href="{{ route('siswa.dashboard') }}" data-menu-teks="dashboard tugas siswa" class="menu-item {{ request()->routeIs('siswa.dashboard', 'dashboard.siswa') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Dashboard Tugas</b>
-                                    <small class="menu-item-pic">PBI-10 · Bayu Samudera</small>
                                 </span>
                             </a>
-                            <a href="{{ route('pengumpulan.index') }}" data-menu-teks="pengumpulan jawaban tugas siswa pbi-11 bayu samudera" class="menu-item {{ request()->is('pengumpulan*', 'tugas/*/pengumpulan*') ? 'aktif' : '' }}">
+                            <a href="{{ route('pengumpulan.index') }}" data-menu-teks="pengumpulan jawaban tugas siswa" class="menu-item {{ request()->is('pengumpulan*', 'tugas/*/pengumpulan*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Pengumpulan Jawaban</b>
-                                    <small class="menu-item-pic">PBI-11 · Bayu Samudera</small>
                                 </span>
                             </a>
-                            <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian evaluasi siswa pbi-12 bayu samudera" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
+                            <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian evaluasi siswa" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Kuis dan Ujian</b>
-                                    <small class="menu-item-pic">PBI-12 · Bayu Samudera</small>
                                 </span>
                             </a>
-                            <a href="{{ route('siswa.pengumuman') }}" data-menu-teks="pengumuman siswa pbi-19 inf-01 zacky dhaffary" class="menu-item {{ request()->routeIs('siswa.pengumuman') ? 'aktif' : '' }}">
+                            <a href="{{ route('siswa.pengumuman') }}" data-menu-teks="pengumuman siswa" class="menu-item {{ request()->routeIs('siswa.pengumuman') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Pengumuman</b>
-                                    <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
                                 </span>
                             </a>
-                            <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Forum Kelas</b>
-                                    <small class="menu-item-pic">PBI-16 · Ahmad Dzakki Nafiis Naaaifah</small>
                                 </span>
                             </a>
                         @endif
@@ -229,27 +199,21 @@
                 @foreach($menu as $kelompok => $items)
                     @php
                         $grupSlug = Str::slug($kelompok);
-                        $infoKlp = $infoKelompokSprint1[$kelompok] ?? [
-                            'cakupan' => collect($items)->pluck('pbi')->filter()->unique()->implode(', '),
-                            'pic' => collect($items)->pluck('pic')->filter()->first() ?? 'Tim BelajarYuk',
-                        ];
                     @endphp
                     <details class="menu-grup menu-drilldown" data-grup-id="{{ $grupSlug }}" open>
                         <summary class="menu-grup-kepala">
                             <span class="menu-grup-info">
                                 <span class="menu-grup-judul">{{ $kelompok }}</span>
-                                <small class="menu-grup-meta">{{ $infoKlp['cakupan'] }} · {{ $infoKlp['pic'] }}</small>
                             </span>
                             <span class="menu-grup-panah" aria-hidden="true">▾</span>
                         </summary>
                         <div class="menu-grup-isi">
                             @foreach($items as $kunci => $r)
                                 <a href="{{ route(($r['route_prefix'] ?? $r['slug']).'.index') }}"
-                                   data-menu-teks="{{ strtolower(($r['pbi'] ?? $kunci).' '.$r['label'].' '.$kelompok.' '.($r['pic'] ?? '').' '.$r['slug']) }}"
+                                   data-menu-teks="{{ strtolower($r['label'].' '.$kelompok.' '.$r['slug']) }}"
                                    class="menu-item {{ request()->is($r['slug'], $r['slug'].'/*') ? 'aktif' : '' }}">
                                     <span class="menu-label">
-                                        <b>{{ $r['pbi'] ?? $kunci }} · {{ $r['label'] }}</b>
-                                        <small class="menu-item-pic">PIC: {{ $r['pic'] ?? $infoKlp['pic'] }}</small>
+                                        <b>{{ $r['label'] }}</b>
                                     </span>
                                 </a>
 
@@ -289,19 +253,17 @@
 
                                 @if($r['slug'] === 'tugas')
                                     <a href="{{ route('pengumpulan.index') }}"
-                                       data-menu-teks="pbi-11 pengumpulan jawaban penugasan dan evaluasi bayu samudera tugas"
+                                       data-menu-teks="pengumpulan jawaban penugasan dan evaluasi tugas"
                                        class="menu-item {{ request()->is('pengumpulan*', 'tugas/*/pengumpulan*') ? 'aktif' : '' }}">
                                         <span class="menu-label">
-                                            <b>PBI-11 · Pengumpulan Jawaban</b>
-                                            <small class="menu-item-pic">PIC: Bayu Samudera</small>
+                                            <b>Pengumpulan Jawaban</b>
                                         </span>
                                     </a>
                                     <a href="{{ route('kuis.index') }}"
-                                       data-menu-teks="pbi-12 kuis dan ujian penugasan dan evaluasi bayu samudera"
+                                       data-menu-teks="kuis dan ujian penugasan dan evaluasi"
                                        class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
                                         <span class="menu-label">
-                                            <b>PBI-12 · Kuis dan Ujian</b>
-                                            <small class="menu-item-pic">PIC: Bayu Samudera</small>
+                                            <b>Kuis dan Ujian</b>
                                         </span>
                                     </a>
                                 @endif
@@ -315,27 +277,23 @@
                         <summary class="menu-grup-kepala">
                             <span class="menu-grup-info">
                                 <span class="menu-grup-judul">Penilaian dan Pemantauan</span>
-                                <small class="menu-grup-meta">PBI-13 s/d PBI-15 · Hans Dhika Slamet</small>
                             </span>
                             <span class="menu-grup-panah" aria-hidden="true">▾</span>
                         </summary>
                         <div class="menu-grup-isi">
-                            <a href="{{ route('grades.index') }}" data-menu-teks="nilai siswa pbi-13 penilaian dan pemantauan hans dhika slamet" class="menu-item {{ request()->routeIs('grades.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('grades.index') }}" data-menu-teks="nilai siswa penilaian dan pemantauan" class="menu-item {{ request()->routeIs('grades.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
-                                    <b>PBI-13 · Nilai Siswa</b>
-                                    <small class="menu-item-pic">Hans Dhika Slamet</small>
+                                    <b>Nilai Siswa</b>
                                 </span>
                             </a>
-                            <a href="{{ route('absensi.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 penilaian dan pemantauan hans dhika slamet" class="menu-item {{ request()->routeIs('absensi.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('absensi.index') }}" data-menu-teks="presensi kehadiran absensi penilaian dan pemantauan" class="menu-item {{ request()->routeIs('absensi.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
-                                    <b>PBI-14 · Presensi Kehadiran</b>
-                                    <small class="menu-item-pic">Hans Dhika Slamet</small>
+                                    <b>Presensi Kehadiran</b>
                                 </span>
                             </a>
-                            <a href="{{ route('progress-notes.index') }}" data-menu-teks="catatan perkembangan pbi-15 penilaian dan pemantauan hans dhika slamet" class="menu-item {{ request()->routeIs('progress-notes.*') ? 'aktif' : '' }}">
+                            <a href="{{ route('progress-notes.index') }}" data-menu-teks="catatan perkembangan penilaian dan pemantauan" class="menu-item {{ request()->routeIs('progress-notes.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
-                                    <b>PBI-15 · Catatan Perkembangan</b>
-                                    <small class="menu-item-pic">Hans Dhika Slamet</small>
+                                    <b>Catatan Perkembangan</b>
                                 </span>
                             </a>
                         </div>
@@ -345,22 +303,20 @@
                 <details class="menu-grup menu-drilldown" open>
                     <summary class="menu-grup-kepala">
                         <span class="menu-grup-info">
-                            <span class="menu-grup-judul">Navigasi (Sprint 1)</span>
-                            <small class="menu-grup-meta">Akses Cepat Modul</small>
+                            <span class="menu-grup-judul">Navigasi</span>
+                            <small class="menu-grup-meta">Akses Cepat</small>
                         </span>
                         <span class="menu-grup-panah" aria-hidden="true">▾</span>
                     </summary>
                     <div class="menu-grup-isi">
-                        <a href="{{ route('login') }}" data-menu-teks="masuk login inf-01 zacky dhaffary" class="menu-item">
+                        <a href="{{ route('login') }}" data-menu-teks="masuk login" class="menu-item">
                             <span class="menu-label">
                                 <b>Masuk</b>
-                                <small class="menu-item-pic">INF-01 · Zacky Dhaffary</small>
                             </span>
                         </a>
-                        <a href="{{ route('akademik.index') }}" data-menu-teks="data induk akademik pbi-04 pbi-05 pbi-06 ramdani cahyo bagaskara" class="menu-item {{ request()->routeIs('akademik.*') ? 'aktif' : '' }}">
+                        <a href="{{ route('akademik.index') }}" data-menu-teks="data induk akademik" class="menu-item {{ request()->routeIs('akademik.*') ? 'aktif' : '' }}">
                             <span class="menu-label">
                                 <b>Data Induk Akademik</b>
-                                <small class="menu-item-pic">PBI-04 s/d PBI-06 · Ramdani Cahyo Bagaskara</small>
                             </span>
                         </a>
                     </div>
@@ -370,11 +326,11 @@
         @if($user)
             <div class="menu-grup menu-bawah">
                 <a href="{{ route('profil.edit') }}"
-                   data-menu-teks="profil saya akun kata sandi foto inf-01 zacky dhaffary"
+                   data-menu-teks="profil saya akun kata sandi foto"
                    class="menu-item {{ request()->routeIs('profil.*') ? 'aktif' : '' }}">
                     <span class="menu-label">
                         <b>Profil Saya</b>
-                        <small class="menu-item-pic">INF-01 · Autentikasi &amp; Sesi</small>
+                        <small class="menu-item-pic">Pengaturan Akun</small>
                     </span>
                 </a>
             </div>
