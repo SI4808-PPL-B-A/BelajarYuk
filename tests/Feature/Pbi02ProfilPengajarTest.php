@@ -337,4 +337,32 @@ class Pbi02ProfilPengajarTest extends TestCase
             'status_aktif' => false,
         ]);
     }
+
+    // BA-11 - REGRESSION: PATCH tanpa field valid tidak boleh dianggap berhasil.
+    public function test_patch_profil_pengajar_tanpa_data_ditolak(): void
+    {
+        $pengajar = $this->buatPengajar();
+
+        $dataAwal = $pengajar->getAttributes();
+        $penggunaAwal = $pengajar->pengguna->getAttributes();
+
+        $response = $this->patch(
+            '/pengajar/'.$pengajar->getKey(),
+            []
+        );
+
+        $response->assertSessionHasErrors('data');
+
+        $pengajar->refresh();
+
+        $this->assertEquals(
+            $dataAwal,
+            $pengajar->getAttributes()
+        );
+
+        $this->assertEquals(
+            $penggunaAwal,
+            $pengajar->pengguna->getAttributes()
+        );
+    }
 }

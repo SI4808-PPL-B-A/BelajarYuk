@@ -628,6 +628,14 @@ class ResourceController extends Controller
             unset($rules);
         }
         $data = $request->validate($aturan);
+
+        // BA-11: PATCH harus mengandung minimal satu field yang valid.
+        if ($sebagian && empty($data)) {
+            return back()->withErrors([
+                'data' => 'Minimal satu kolom profil pengajar harus diperbarui.',
+            ]);
+        }
+
         $baru = $row === null;
 
         $row = DB::transaction(function () use ($data, $row, $user, $pengguna, $res, $sebagian, $baru) {

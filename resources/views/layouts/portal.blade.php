@@ -83,8 +83,13 @@
                 'Data Induk Akademik' => ['cakupan' => 'PBI-04 s/d PBI-06', 'pic' => 'Ramdani Cahyo Bagaskara'],
                 'Konten Pembelajaran' => ['cakupan' => 'PBI-08 & PBI-07 (Bab ➔ Topik ➔ Materi)', 'pic' => 'Muhammad Manhal Syariffudin'],
                 'Penugasan dan Evaluasi' => ['cakupan' => 'PBI-10', 'pic' => 'Bayu Samudera'],
+
                 'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-13 s/d PBI-15', 'pic' => 'Hans Dhika Slamet'],
                 'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
+
+                'Penilaian dan Pemantauan' => ['cakupan' => 'PBI-14', 'pic' => 'Hans Dhika Slamet'],
+                'Interaksi dan Konsultasi' => ['cakupan' => 'PBI-16 s/d PBI-18', 'pic' => 'Ahmad Dzakki Nafiis Naaaifah'],
+ main
                 'Informasi Publik' => ['cakupan' => 'PBI-19 & INF-01', 'pic' => 'Zacky Dhaffary'],
             ];
         @endphp
