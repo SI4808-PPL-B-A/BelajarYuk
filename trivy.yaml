@@ -1,0 +1,7 @@
+scan:
+  skip-dirs:
+    - vendor
+    - node_modules
+    - .git
+    - storage
+    - BelajarYuk/vendor

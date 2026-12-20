@@ -90,18 +90,17 @@ class PerbaikanTampilanTest extends TestCase
             'PBI-01', 'PBI-02', 'INF-02', 'Tiara Nurul Islami',
             'PBI-04', 'PBI-05', 'PBI-06', 'Ramdani Cahyo Bagaskara',
             'PBI-07', 'PBI-08', 'Muhammad Manhal Syariffudin',
-            'PBI-10', 'Bayu Samudera',
+            'PBI-10', 'PBI-11', 'PBI-12', 'Bayu Samudera',
             'PBI-13', 'Nilai Siswa',
             'PBI-14', 'Presensi Kehadiran',
             'PBI-15', 'Catatan Perkembangan',
             'Hans Dhika Slamet',
             'PBI-16', 'Ahmad Dzakki Nafiis Naaaifah',
             'PBI-19', 'INF-01', 'Zacky Dhaffary',
-        ] as $teksSprint1) {
-            $this->assertStringContainsString($teksSprint1, $html);
+        ] as $teksAktif) {
+            $this->assertStringContainsString($teksAktif, $html);
         }
         $this->assertStringContainsString('PBI-13 s/d PBI-15', $html);
-
     }
 
     public function test_menu_penilaian_menampilkan_tautan_pbi_13_sampai_15_untuk_pengajar(): void

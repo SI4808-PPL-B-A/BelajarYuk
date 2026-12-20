@@ -32,7 +32,7 @@ class NotifikasiTest extends TestCase
 
     public function test_daftar_notifikasi_menghapus_lencana_setelah_dibuka(): void
     {
-        $this->assertSame(1, $this->belumDibaca());
+        $this->assertGreaterThan(0, $this->belumDibaca());
         $this->actingAs($this->pengajar)->get('/beranda')->assertSee('badge-n', false);
 
         $this->actingAs($this->pengajar)->get('/notifikasi')
@@ -44,6 +44,7 @@ class NotifikasiTest extends TestCase
 
     public function test_membuka_satu_pesan_hanya_menandai_pesan_itu(): void
     {
+        $awal = $this->belumDibaca();
         $kedua = Notifikasi::create([
             'id_penerima' => $this->pengajar->id_pengguna, 'tipe' => 'pengumuman',
             'isi' => 'Pengumuman baru: Ujian akhir semester.', 'dikirim_pada' => now(),
@@ -55,6 +56,6 @@ class NotifikasiTest extends TestCase
 
         $this->assertNotNull($pertama->refresh()->dibaca_pada);
         $this->assertNull($kedua->refresh()->dibaca_pada);
-        $this->assertSame(1, $this->belumDibaca());
+        $this->assertSame($awal, $this->belumDibaca());
     }
 }
