@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\JenjangPendidikan;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 class JenjangPendidikanController extends Controller
 {
@@ -29,7 +29,7 @@ class JenjangPendidikanController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'nama'      => ['required', 'string', 'max:255'],
+            'nama'      => ['required', 'string', 'max:255', 'unique:jenjang_pendidikan,nama'],
             'deskripsi' => ['nullable', 'string'],
             'urutan'    => ['required', 'integer', 'min:1'],
         ]);
@@ -61,7 +61,12 @@ class JenjangPendidikanController extends Controller
         $jenjang = JenjangPendidikan::findOrFail($id);
 
         $validated = $request->validate([
-            'nama'      => ['required', 'string', 'max:255'],
+            'nama'      => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('jenjang_pendidikan', 'nama')->ignore($jenjang->id_jenjang, 'id_jenjang'),
+            ],
             'deskripsi' => ['nullable', 'string'],
             'urutan'    => ['required', 'integer', 'min:1'],
         ]);

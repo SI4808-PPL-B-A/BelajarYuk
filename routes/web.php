@@ -55,7 +55,8 @@ Route::middleware('guest')->group(function () {
 
 // PBI-04, PBI-05, PBI-06: Data Induk Akademik (Bagas) + Dual-Mode JSON API / ResourceController HTML
 Route::get('/akademik', [AkademikController::class, 'index'])->name('akademik.index');
-Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus'])->whereNumber('id');
+Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus'])
+    ->middleware(['auth', 'role:admin,pengajar'])->whereNumber('id');
 
 $dualModules = [
     'PBI-04' => ['slug' => 'jenjang', 'api' => JenjangPendidikanController::class],
@@ -66,29 +67,37 @@ $dualModules = [
 foreach ($dualModules as $pbiKey => $cfg) {
     $s = $cfg['slug'];
     $api = $cfg['api'];
+    $manageRole = $s === 'kelas' ? 'admin,pengajar' : 'admin';
+    $readRole = 'admin,pengajar,siswa';
 
     Route::get($s, [DualResourceController::class, 'index'])
+        ->middleware(['auth', "role:{$readRole}"])
         ->defaults('pbi', $pbiKey)->defaults('api', $api)->name("{$s}.index");
 
     Route::get("{$s}/baru", [ResourceController::class, 'create'])
-        ->middleware('auth')->defaults('pbi', $pbiKey)->name("{$s}.create");
+        ->middleware(['auth', "role:{$manageRole}"])->defaults('pbi', $pbiKey)->name("{$s}.create");
 
     Route::post($s, [DualResourceController::class, 'store'])
+        ->middleware(['auth', "role:{$manageRole}"])
         ->defaults('pbi', $pbiKey)->defaults('api', $api)->name("{$s}.store");
 
     Route::get("{$s}/{id}", [DualResourceController::class, 'show'])
+        ->middleware(['auth', "role:{$readRole}"])
         ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.show");
 
     Route::get("{$s}/{id}/ubah", [ResourceController::class, 'edit'])
-        ->middleware('auth')->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.edit");
+        ->middleware(['auth', "role:{$manageRole}"])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.edit");
 
     Route::put("{$s}/{id}", [DualResourceController::class, 'update'])
+        ->middleware(['auth', "role:{$manageRole}"])
         ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.update");
 
     Route::patch("{$s}/{id}", [DualResourceController::class, 'partial'])
+        ->middleware(['auth', "role:{$manageRole}"])
         ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.partial");
 
     Route::delete("{$s}/{id}", [DualResourceController::class, 'destroy'])
+        ->middleware(['auth', "role:{$manageRole}"])
         ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.destroy");
 
     Route::middleware('auth')->group(function () use ($s, $pbiKey) {
