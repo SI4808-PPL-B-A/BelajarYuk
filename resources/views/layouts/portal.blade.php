@@ -6,8 +6,50 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@hasSection('judul')@yield('judul') · BelajarYuk@else@yield('title', 'BelajarYuk · Platform Pembelajaran Terpadu')@endif</title>
     <link rel="icon" href="{{ asset('logo-belajaryuk.png') }}" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
     @hasSection('content')
-        <script>window.tailwind = { config: { corePlugins: { preflight: false } } };</script>
+        <script>
+            window.tailwind = {
+                config: {
+                    corePlugins: { preflight: false },
+                    theme: {
+                        extend: {
+                            colors: {
+                                'primary': '#18181B',
+                                'on-primary': '#FFFFFF',
+                                'primary-hover': '#27272A',
+                                'primary-container': '#F4F4F5',
+                                'on-primary-container': '#18181B',
+                                'secondary': '#3F3F46',
+                                'background': '#FAFAFA',
+                                'surface': '#FFFFFF',
+                                'surface-subtle': '#F4F4F5',
+                                'on-surface': '#09090B',
+                                'on-surface-variant': '#52525B',
+                                'outline': '#E4E4E7',
+                                'outline-strong': '#A1A1AA',
+                            },
+                            borderRadius: {
+                                'sm': '4px',
+                                'DEFAULT': '8px',
+                                'md': '12px',
+                                'lg': '16px',
+                                'full': '9999px',
+                            },
+                            fontFamily: {
+                                'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+                                'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+                                'body': ['"Inter"', 'sans-serif'],
+                                'mono': ['"JetBrains Mono"', 'monospace'],
+                            },
+                        },
+                    },
+                },
+            };
+        </script>
         <script src="https://cdn.tailwindcss.com"></script>
     @endif
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
@@ -37,7 +79,7 @@
 
 <header class="topbar">
     <div class="topbar-kiri">
-        <button class="toggle" data-togglesb aria-label="Buka menu">☰</button>
+        <button class="toggle" data-togglesb aria-label="Buka menu"><i data-lucide="menu" class="menu-ikon"></i></button>
         <a class="merek" href="{{ $user ? route('beranda') : url('/') }}">
             <img src="{{ asset('logo-belajaryuk.png') }}" alt="Logo BelajarYuk" class="merek-logo">
             <span class="merek-teks"><b>Belajar</b><i>Yuk</i></span>
@@ -87,7 +129,11 @@
         <nav id="sidebar-nav">
             @if($user)
                 <a class="tautan-beranda {{ request()->routeIs('beranda') ? 'aktif' : '' }}" href="{{ route('beranda') }}" data-menu-teks="beranda dashboard utama {{ strtolower($peranLabel) }}">
-                    Beranda <span class="poV">{{ $peranLabel }}</span>
+                    <span class="menu-item-kiri">
+                        <i data-lucide="layout-dashboard" class="menu-ikon" aria-hidden="true"></i>
+                        <span>Beranda</span>
+                    </span>
+                    <span class="poV">{{ $peranLabel }}</span>
                 </a>
 
                 <details class="menu-grup menu-drilldown" data-grup-id="ruang-cepat" open>
@@ -101,101 +147,138 @@
                     <div class="menu-grup-isi">
                         @if($peran === 'admin')
                             <a href="{{ route('admin.dashboard') }}" data-menu-teks="ringkasan admin dashboard statistik" class="menu-item {{ request()->routeIs('admin.dashboard') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Ringkasan Admin</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="bar-chart-3" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Ringkasan Admin</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('admin.pengguna.index') }}" data-menu-teks="kelola pengguna siswa pengajar" class="menu-item {{ request()->routeIs('admin.pengguna.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Kelola Pengguna</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="users" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Kelola Pengguna</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('admin.keahlian.index') }}" data-menu-teks="manajemen keahlian pengajar" class="menu-item {{ request()->routeIs('admin.keahlian.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Manajemen Keahlian Pengajar</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="award" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Manajemen Keahlian Pengajar</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('akademik.index') }}" data-menu-teks="dashboard akademik jenjang mapel kelas" class="menu-item {{ request()->routeIs('akademik.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Dashboard Akademik</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="school" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Dashboard Akademik</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('admin.pengumuman.index') }}" data-menu-teks="kelola pengumuman informasi publik" class="menu-item {{ request()->routeIs('admin.pengumuman.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Kelola Pengumuman</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Kelola Pengumuman</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Forum Kelas</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="message-square" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Forum Kelas</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian evaluasi admin" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Kuis dan Ujian</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="file-check-2" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Kuis dan Ujian</b></span>
                                 </span>
                             </a>
                         @elseif($peran === 'pengajar')
                             <a href="{{ route('pengajar.dashboard') }}" data-menu-teks="dashboard tugas pengajar" class="menu-item {{ request()->routeIs('pengajar.dashboard', 'dashboard.pengajar') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Dashboard Tugas</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="clipboard-list" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Dashboard Tugas</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('pengumpulan.index') }}" data-menu-teks="pengumpulan jawaban tugas pengajar" class="menu-item {{ request()->is('pengumpulan*', 'tugas/*/pengumpulan*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Pengumpulan Jawaban</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="upload-cloud" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Pengumpulan Jawaban</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian evaluasi pengajar" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Kuis dan Ujian</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="file-check-2" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Kuis dan Ujian</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('materi.index') }}" data-menu-teks="kelola konten materi bab topik" class="menu-item {{ request()->is('materi*', 'bab*', 'topik*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Bab, Topik &amp; Materi Belajar</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="book-open" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Bab, Topik &amp; Materi Belajar</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('pengajar.pengumuman') }}" data-menu-teks="pengumuman pengajar" class="menu-item {{ request()->routeIs('pengajar.pengumuman') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Pengumuman</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Pengumuman</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Forum Kelas</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="message-square" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Forum Kelas</b></span>
                                 </span>
                             </a>
                         @else
                             <a href="{{ route('siswa.dashboard') }}" data-menu-teks="dashboard tugas siswa" class="menu-item {{ request()->routeIs('siswa.dashboard', 'dashboard.siswa') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Dashboard Tugas</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="clipboard-list" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Dashboard Tugas</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('pengumpulan.index') }}" data-menu-teks="pengumpulan jawaban tugas siswa" class="menu-item {{ request()->is('pengumpulan*', 'tugas/*/pengumpulan*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Pengumpulan Jawaban</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="upload-cloud" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Pengumpulan Jawaban</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('kuis.index') }}" data-menu-teks="kuis dan ujian evaluasi siswa" class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Kuis dan Ujian</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="file-check-2" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Kuis dan Ujian</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('siswa.pengumuman') }}" data-menu-teks="pengumuman siswa" class="menu-item {{ request()->routeIs('siswa.pengumuman') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Pengumuman</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Pengumuman</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Forum Kelas</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="message-square" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Forum Kelas</b></span>
                                 </span>
                             </a>
                         @endif
                     </div>
                 </details>
 
+                @php
+                    $ikonSlug = [
+                        'siswa' => 'users',
+                        'pengajar' => 'graduation-cap',
+                        'jenjang' => 'layers',
+                        'mapel' => 'book-marked',
+                        'kelas' => 'school',
+                        'materi' => 'book-open',
+                        'bab' => 'folder',
+                        'topik' => 'file-text',
+                        'tugas' => 'clipboard-list',
+                        'absensi' => 'calendar-check',
+                        'forum' => 'message-square',
+                        'percakapan' => 'mail',
+                        'bimbingan' => 'calendar-clock',
+                        'pengumuman' => 'megaphone',
+                        'audit' => 'shield-check',
+                    ];
+                @endphp
                 @foreach($menu as $kelompok => $items)
                     @php
                         $grupSlug = Str::slug($kelompok);
@@ -212,8 +295,9 @@
                                 <a href="{{ route(($r['route_prefix'] ?? $r['slug']).'.index') }}"
                                    data-menu-teks="{{ strtolower($r['label'].' '.$kelompok.' '.$r['slug']) }}"
                                    class="menu-item {{ request()->is($r['slug'], $r['slug'].'/*') ? 'aktif' : '' }}">
-                                    <span class="menu-label">
-                                        <b>{{ $r['label'] }}</b>
+                                    <span class="menu-item-kiri">
+                                        <i data-lucide="{{ $ikonSlug[$r['slug']] ?? 'circle-dot' }}" class="menu-ikon" aria-hidden="true"></i>
+                                        <span class="menu-label"><b>{{ $r['label'] }}</b></span>
                                     </span>
                                 </a>
 
@@ -255,15 +339,17 @@
                                     <a href="{{ route('pengumpulan.index') }}"
                                        data-menu-teks="pengumpulan jawaban penugasan dan evaluasi tugas"
                                        class="menu-item {{ request()->is('pengumpulan*', 'tugas/*/pengumpulan*') ? 'aktif' : '' }}">
-                                        <span class="menu-label">
-                                            <b>Pengumpulan Jawaban</b>
+                                        <span class="menu-item-kiri">
+                                            <i data-lucide="upload-cloud" class="menu-ikon" aria-hidden="true"></i>
+                                            <span class="menu-label"><b>Pengumpulan Jawaban</b></span>
                                         </span>
                                     </a>
                                     <a href="{{ route('kuis.index') }}"
                                        data-menu-teks="kuis dan ujian penugasan dan evaluasi"
                                        class="menu-item {{ request()->is('kuis*') ? 'aktif' : '' }}">
-                                        <span class="menu-label">
-                                            <b>Kuis dan Ujian</b>
+                                        <span class="menu-item-kiri">
+                                            <i data-lucide="file-check-2" class="menu-ikon" aria-hidden="true"></i>
+                                            <span class="menu-label"><b>Kuis dan Ujian</b></span>
                                         </span>
                                     </a>
                                 @endif
@@ -282,18 +368,21 @@
                         </summary>
                         <div class="menu-grup-isi">
                             <a href="{{ route('grades.index') }}" data-menu-teks="nilai siswa penilaian dan pemantauan" class="menu-item {{ request()->routeIs('grades.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Nilai Siswa</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="award" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Nilai Siswa</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('absensi.index') }}" data-menu-teks="presensi kehadiran absensi penilaian dan pemantauan" class="menu-item {{ request()->routeIs('absensi.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Presensi Kehadiran</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="calendar-check" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Presensi Kehadiran</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('progress-notes.index') }}" data-menu-teks="catatan perkembangan penilaian dan pemantauan" class="menu-item {{ request()->routeIs('progress-notes.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Catatan Perkembangan</b>
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="notebook-pen" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Catatan Perkembangan</b></span>
                                 </span>
                             </a>
                         </div>
@@ -328,9 +417,12 @@
                 <a href="{{ route('profil.edit') }}"
                    data-menu-teks="profil saya akun kata sandi foto"
                    class="menu-item {{ request()->routeIs('profil.*') ? 'aktif' : '' }}">
-                    <span class="menu-label">
-                        <b>Profil Saya</b>
-                        <small class="menu-item-pic">Pengaturan Akun</small>
+                    <span class="menu-item-kiri">
+                        <i data-lucide="settings" class="menu-ikon" aria-hidden="true"></i>
+                        <span class="menu-label">
+                            <b>Profil Saya</b>
+                            <small class="menu-item-pic">Pengaturan Akun</small>
+                        </span>
                     </span>
                 </a>
             </div>
@@ -625,6 +717,7 @@
         terapkan();
     })();
 </script>
+<script>if (window.lucide) { window.lucide.createIcons(); }</script>
 @yield('scripts')
 @stack('skrip')
 </body>
