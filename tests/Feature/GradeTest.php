@@ -33,6 +33,31 @@ class GradeTest extends TestCase
             ->assertSee('Latihan Matematika');
     }
 
+    public function test_rekapitulasi_menampilkan_jumlah_dan_rata_rata_nilai_per_siswa(): void
+    {
+        $siswaDenganNilai = $this->buatSiswa();
+        $siswaTanpaNilai = User::factory()->create([
+            'name' => 'Siswa Tanpa Nilai',
+            'role' => 'siswa',
+        ]);
+        $this->buatNilai($siswaDenganNilai);
+        Grade::create([
+            'user_id' => $siswaDenganNilai->id,
+            'activity' => 'Kuis',
+            'score' => 90,
+            'reason' => 'Penilaian kuis.',
+        ]);
+
+        $this->get('/nilai')
+            ->assertOk()
+            ->assertSee('Rekapitulasi Nilai')
+            ->assertSee($siswaDenganNilai->name)
+            ->assertSee('2')
+            ->assertSee('86,00')
+            ->assertSee('Siswa Tanpa Nilai')
+            ->assertSee('0');
+    }
+
     public function test_pengajar_dapat_menyimpan_nilai_siswa(): void
     {
         $siswa = $this->buatSiswa();
@@ -64,7 +89,9 @@ class GradeTest extends TestCase
         $this->get('/nilai')
             ->assertOk()
             ->assertSee('user id yang dipilih tidak ditemukan.')
-            ->assertSee('score tidak boleh lebih besar dari 100.');
+            ->assertSee('score tidak boleh lebih besar dari 100.')
+            ->assertSee('value="Kuis Aljabar"', false)
+            ->assertSee('value="101"', false);
 
         $this->assertDatabaseCount('grades', 0);
     }
@@ -89,6 +116,37 @@ class GradeTest extends TestCase
         ]);
     }
 
+    public function test_input_edit_dan_record_tetap_terjaga_saat_validasi_gagal(): void
+    {
+        $siswa = $this->buatSiswa();
+        $nilai = $this->buatNilai($siswa);
+
+        $this->from(route('grades.index'))
+            ->put(route('grades.update', $nilai), [
+                'grade_id' => $nilai->id,
+                'user_id' => $siswa->id,
+                'activity' => 'Latihan Revisi',
+                'score' => 101,
+                'reason' => 'Alasan revisi.',
+            ])
+            ->assertRedirect(route('grades.index'))
+            ->assertSessionHasErrors(['score']);
+
+        $this->get(route('grades.index'))
+            ->assertOk()
+            ->assertSee('<details open>', false)
+            ->assertSee('value="Latihan Revisi"', false)
+            ->assertSee('value="101"', false)
+            ->assertSee('Alasan revisi.')
+            ->assertSee('score tidak boleh lebih besar dari 100.');
+
+        $this->assertDatabaseHas('grades', [
+            'id' => $nilai->id,
+            'activity' => 'Latihan Matematika',
+            'score' => 82,
+        ]);
+    }
+
     public function test_pengajar_dapat_menghapus_nilai(): void
     {
         $siswa = $this->buatSiswa();
@@ -98,6 +156,16 @@ class GradeTest extends TestCase
             ->assertRedirect(route('grades.index'));
 
         $this->assertDatabaseMissing('grades', ['id' => $nilai->id]);
+    }
+
+    public function test_halaman_nilai_meminta_konfirmasi_sebelum_menghapus(): void
+    {
+        $siswa = $this->buatSiswa();
+        $this->buatNilai($siswa);
+
+        $this->get('/nilai')
+            ->assertOk()
+            ->assertSee("confirm('Yakin ingin menghapus nilai ini? Tindakan ini tidak dapat dibatalkan.')", false);
     }
 
     private function buatSiswa(): User

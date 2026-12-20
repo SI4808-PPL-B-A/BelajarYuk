@@ -275,6 +275,15 @@
                 {{ session('error') }}
             </div>
         @endif
+        @if($errors->any())
+            <div class="panel" style="border-width:2px; padding:10px 14px;" role="alert">
+                <ul>
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <section class="panel">
             <div class="panel-header">
@@ -302,6 +311,7 @@
                                 <form method="POST" action="{{ route('grades.destroy', $row['id']) }}" class="delete-form" data-confirm="Hapus nilai ini?" style="display:inline;">
                                     @csrf
                                     @method('DELETE')
+                                    <input type="hidden" name="return_to" value="attendance">
                                     <button type="submit" class="action">Hapus</button>
                                 </form>
                             </td>
@@ -390,6 +400,7 @@
         @csrf
         <input type="hidden" name="form_type" id="formType" value="nilai">
         <input type="hidden" name="attendance_id" id="attendanceId" value="">
+        <input type="hidden" name="return_to" value="attendance">
         <input type="hidden" name="_method" id="formMethod" value="POST">
 
         <div class="modal-header">
@@ -511,16 +522,16 @@
                     <div class="two-col">
                         <div>
                             <label class="field-label">Aktivitas</label>
-                            <input class="field-box" type="text" name="activity" value="${payload.aktivitas || 'Latihan Bab 2'}" />
+                            <input class="field-box" type="text" name="activity" value="${escapeHtml(payload.aktivitas ?? 'Latihan Bab 2')}" />
                         </div>
                         <div>
                             <label class="field-label">Nilai (0 sampai 100)</label>
-                            <input class="field-box" type="number" name="score" min="0" max="100" value="${payload.nilai || 85}" />
+                            <input class="field-box" type="number" name="score" min="0" max="100" value="${escapeHtml(payload.nilai ?? 85)}" />
                         </div>
                     </div>
 
                     <label class="field-label">Alasan perubahan</label>
-                    <textarea class="textarea-box" name="reason" required>${payload.alasan || 'Wajib diisi bila mengubah nilai yang sudah ada.'}</textarea>
+                    <textarea class="textarea-box" name="reason" required>${escapeHtml(payload.alasan ?? 'Wajib diisi bila mengubah nilai yang sudah ada.')}</textarea>
                 `;
                 submitBtn.textContent = payload.id ? 'Update Nilai' : 'Simpan Nilai';
             } else {
@@ -594,6 +605,16 @@
                 modal.style.display = 'none';
             });
         });
+
+        @if($errors->any() && old('form_type') === 'nilai')
+            openForm('nilai', {
+                id: @json(old('attendance_id')),
+                userId: @json(old('user_id')),
+                aktivitas: @json(old('activity')),
+                nilai: @json(old('score')),
+                alasan: @json(old('reason'))
+            });
+        @endif
     </script>
 </body>
 </html>

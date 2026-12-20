@@ -100,6 +100,7 @@ class PerbaikanTampilanTest extends TestCase
         ] as $teksSprint1) {
             $this->assertStringContainsString($teksSprint1, $html);
         }
+        $this->assertStringContainsString('PBI-13 s/d PBI-15', $html);
 
     }
 
