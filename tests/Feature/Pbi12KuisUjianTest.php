@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Bab;
 use App\Models\JawabanKuis;
 use App\Models\JenjangPendidikan;
 use App\Models\Kelas;
@@ -9,6 +10,7 @@ use App\Models\Kuis;
 use App\Models\KunciJawaban;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
+use App\Models\Topik;
 use App\Models\User;
 use App\Support\EvaluasiHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -548,5 +550,122 @@ class Pbi12KuisUjianTest extends TestCase
         $response->assertRedirect(route('kuis.soal.index', $kuis));
         $this->assertNull($kuis->mulai_pada);
         $this->assertNotNull($kuis->selesai_pada);
+    }
+
+    public function test_buat_soal_kuis_menolak_topik_lintas_mata_pelajaran(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $kuis = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Validasi Topik',
+            'status'      => 'draf',
+        ]);
+
+        $mapelLain = MataPelajaran::create([
+            'kode'       => 'IPA-SMP-U',
+            'nama'       => 'IPA SMP Uji',
+            'id_jenjang' => $this->mapel->id_jenjang,
+        ]);
+        $babLain = Bab::create([
+            'id_mapel' => $mapelLain->id_mapel,
+            'judul'    => 'Bab Fotosintesis',
+            'urutan'   => 1,
+        ]);
+        $topikLain = Topik::create([
+            'id_bab' => $babLain->id_bab,
+            'judul'  => 'Reaksi Terang',
+            'urutan' => 1,
+        ]);
+
+        $this->actingAs($this->pengajar)->post(route('kuis.soal.create', $kuis), [
+            'id_mapel'      => $this->mapel->id_mapel,
+            'id_topik'      => $topikLain->id_topik,
+            'tipe'          => 'isian',
+            'pernyataan'    => 'Berapa 2 + 2?',
+            'jawaban_benar' => '4',
+            'bobot'         => 20,
+        ])->assertSessionHasErrors('id_topik');
+    }
+
+    public function test_pengajar_dapat_memfilter_bank_soal_di_halaman_kelola_soal_kuis(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $kuis = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Filter Bank Soal',
+            'status'      => 'draf',
+        ]);
+
+        Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'isian',
+            'pernyataan' => 'Hitung integral aljabar khusus',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+        Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'uraian',
+            'pernyataan' => 'Jelaskan sejarah biologi sel',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+
+        $this->actingAs($this->pengajar)
+            ->get(route('kuis.soal.index', ['kuis' => $kuis->id_kuis, 'cari_soal' => 'integral', 'tipe_soal' => 'isian']))
+            ->assertOk()
+            ->assertSee('Hitung integral aljabar khusus')
+            ->assertDontSee('Jelaskan sejarah biologi sel');
+    }
+
+    public function test_halaman_hasil_dan_csv_menampilkan_predikat_serta_siswa_belum_mengerjakan(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $siswaSudah = EvaluasiHelper::resolveSiswa($this->siswa);
+
+        $userBelum = User::factory()->create(['role' => 'siswa', 'name' => 'Raka Belum Kuis']);
+        $siswaBelum = EvaluasiHelper::resolveSiswa($userBelum);
+        DB::table('anggota_kelas')->insert([
+            'id_kelas'       => $this->kelas->id_kelas,
+            'id_siswa'       => $siswaBelum->id_siswa,
+            'bergabung_pada' => now(),
+        ]);
+
+        $kuis = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Predikat & Belum',
+            'status'      => 'aktif',
+        ]);
+        $soal = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'isian',
+            'pernyataan' => '5 + 5?',
+            'versi'      => 1,
+            'status'     => 'aktif',
+        ]);
+        $kuis->soal()->attach($soal->id_soal, ['bobot' => 100, 'urutan' => 1]);
+
+        JawabanKuis::create([
+            'id_kuis'          => $kuis->id_kuis,
+            'id_siswa'         => $siswaSudah->id_siswa,
+            'id_soal'          => $soal->id_soal,
+            'pilihan_terpilih' => '10',
+            'skor'             => 90,
+            'penilaian'        => 'Benar (otomatis)',
+        ]);
+
+        $this->actingAs($this->pengajar)->get(route('kuis.hasil', $kuis))
+            ->assertOk()
+            ->assertSee('Sangat Baik')
+            ->assertSee('Raka Belum Kuis')
+            ->assertSee('Cetak Hasil');
+
+        $csv = $this->actingAs($this->pengajar)->get(route('kuis.hasil.ekspor', $kuis));
+        $csv->assertOk();
+        $this->assertStringContainsString('Predikat', $csv->getContent());
+        $this->assertStringContainsString('Sangat Baik', $csv->getContent());
     }
 }
