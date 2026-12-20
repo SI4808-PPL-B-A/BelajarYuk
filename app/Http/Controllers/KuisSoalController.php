@@ -11,6 +11,7 @@ use App\Services\KuisAccessGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -61,11 +62,12 @@ class KuisSoalController extends Controller
         $this->guard->pastikanPemilikKuisAtauAdmin($kuis, auth()->user());
 
         $validated = $request->validate([
-            'id_soal' => ['required', 'integer', 'exists:soal,id_soal'],
+            'id_soal' => ['required', 'integer', Rule::exists('soal', 'id_soal')->where('status', 'aktif')],
             'bobot'   => ['required', 'integer', 'min:1', 'max:100'],
             'urutan'  => ['nullable', 'integer', 'min:1'],
         ], [
             'id_soal.required' => 'Pilih butir soal dari bank soal.',
+            'id_soal.exists'   => 'Butir soal tidak ditemukan atau sudah berstatus arsip.',
             'bobot.required'   => 'Bobot nilai soal wajib diisi.',
         ]);
 

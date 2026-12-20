@@ -668,4 +668,33 @@ class Pbi12KuisUjianTest extends TestCase
         $this->assertStringContainsString('Predikat', $csv->getContent());
         $this->assertStringContainsString('Sangat Baik', $csv->getContent());
     }
+
+    public function test_melampirkan_soal_berstatus_arsip_ke_kuis_ditolak(): void
+    {
+        $pengajarModel = EvaluasiHelper::resolvePengajar($this->pengajar);
+        $kuis = Kuis::create([
+            'id_kelas'    => $this->kelas->id_kelas,
+            'id_pengajar' => $pengajarModel->id_pengajar,
+            'judul'       => 'Kuis Tolak Soal Arsip',
+            'status'      => 'draf',
+        ]);
+
+        $soalArsip = Soal::create([
+            'id_mapel'   => $this->mapel->id_mapel,
+            'tipe'       => 'isian',
+            'pernyataan' => 'Soal lama yang sudah diarsipkan',
+            'versi'      => 1,
+            'status'     => 'arsip',
+        ]);
+
+        $this->actingAs($this->pengajar)->post(route('kuis.soal.attach', $kuis), [
+            'id_soal' => $soalArsip->id_soal,
+            'bobot'   => 20,
+        ])->assertSessionHasErrors('id_soal');
+
+        $this->assertDatabaseMissing('kuis_soal', [
+            'id_kuis' => $kuis->id_kuis,
+            'id_soal' => $soalArsip->id_soal,
+        ]);
+    }
 }
