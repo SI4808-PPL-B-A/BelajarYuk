@@ -6,6 +6,7 @@ use App\Models\Kelas;
 use App\Models\LogAudit;
 use App\Models\Notifikasi;
 use App\Models\Pengguna;
+use App\Models\SesiAbsensi;
 use App\Models\User;
 use App\Support\Tampilan;
 use Illuminate\Http\Request;
@@ -409,11 +410,13 @@ class ResourceController extends Controller
         $query = $this->scoped($res);
         $filters = [];
         $classOptions = collect();
+        $sessionOptions = collect();
         $rekapPresensi = null;
 
         if (($res['slug'] ?? '') === 'absensi') {
             $filters = $request->validate([
                 'id_kelas' => ['nullable', 'integer', Rule::exists('kelas', 'id_kelas')],
+                'id_sesi' => ['nullable', 'integer', Rule::exists('sesi_absensi', 'id_sesi')],
                 'tanggal_dari' => ['nullable', 'date_format:Y-m-d'],
                 'tanggal_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tanggal_dari'],
                 'status' => ['nullable', Rule::in(['hadir', 'izin', 'sakit', 'alpa'])],
@@ -442,7 +445,22 @@ class ResourceController extends Controller
                     $user->siswa?->id_siswa ?? 0
                 ));
             }
-            $classOptions = $kelasQuery->orderBy('nama')->get(['id_kelas', 'nama']);
+            $classOptions = (clone $kelasQuery)->orderBy('nama')->get(['id_kelas', 'nama']);
+            $sessionOptionsQuery = SesiAbsensi::query()
+                ->whereIn('id_kelas', (clone $kelasQuery)->select('id_kelas'));
+            if (! empty($filters['id_kelas'])) {
+                $sessionOptionsQuery->where('id_kelas', $filters['id_kelas']);
+            }
+            $sessionOptions = $sessionOptionsQuery
+                ->orderByDesc('tanggal_pertemuan')
+                ->orderBy('jam_mulai')
+                ->orderBy('nama')
+                ->get();
+
+            if (! empty($filters['id_sesi'])) {
+                abort_if(! $sessionOptions->contains('id_sesi', (int) $filters['id_sesi']), 404);
+                $query->where('id_sesi', $filters['id_sesi']);
+            }
 
             $rekapPresensi = (clone $query)
                 ->selectRaw('COUNT(*) as total')
@@ -508,6 +526,7 @@ class ResourceController extends Controller
             'cari',
             'filters',
             'classOptions',
+            'sessionOptions',
             'rekapPresensi'
         ))
             ->with('canManage', $this->canManage($res))->with('canModerate', $this->canModerate($res));
@@ -566,6 +585,12 @@ class ResourceController extends Controller
         $row = ($res['slug'] ?? '') === 'absensi'
             ? DB::transaction(function () use ($res, $data) {
                 Kelas::query()->whereKey($data['id_kelas'])->lockForUpdate()->firstOrFail();
+                SesiAbsensi::query()
+                    ->where('id_kelas', $data['id_kelas'])
+                    ->whereDate('tanggal_pertemuan', $data['tanggal_pertemuan'])
+                    ->whereKey($data['id_sesi'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
                 $this->validateAbsensi($data);
 
                 return ($res['model'])::create($data);
@@ -808,6 +833,12 @@ class ResourceController extends Controller
                     ->orderBy('id_kelas')
                     ->lockForUpdate()
                     ->get();
+                SesiAbsensi::query()
+                    ->where('id_kelas', $payload['id_kelas'])
+                    ->whereDate('tanggal_pertemuan', $payload['tanggal_pertemuan'])
+                    ->whereKey($payload['id_sesi'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
                 $this->validateAbsensi($payload, $lockedRow);
                 $lockedRow->fill($data)->save();
 
@@ -965,6 +996,13 @@ class ResourceController extends Controller
                 ->all();
             $query->whereIn('id_siswa', $siswaKelasPengajar ?: [0]);
         }
+        if (($f['penyaring'] ?? null) === 'sesi_kelas_pengajar' && $user->isPengajar()) {
+            $kelasPengajar = DB::table('kelas')
+                ->where('id_pengajar', $user->pengajar?->id_pengajar ?? 0)
+                ->pluck('id_kelas')
+                ->all();
+            $query->whereIn('id_kelas', $kelasPengajar ?: [0]);
+        }
         if (($f['penyaring'] ?? null) === 'tugas_saya') {
             $query = $this->tugasMilikSiswa($query);
         }
@@ -1002,6 +1040,7 @@ class ResourceController extends Controller
         $user = auth()->user();
         $idKelas = (int) ($data['id_kelas'] ?? 0);
         $idSiswa = (int) ($data['id_siswa'] ?? 0);
+        $idSesi = (int) ($data['id_sesi'] ?? 0);
 
         $kelasQuery = DB::table('kelas')->where('id_kelas', $idKelas);
         if ($user->isPengajar()) {
@@ -1010,6 +1049,16 @@ class ResourceController extends Controller
         if (! $kelasQuery->exists()) {
             throw ValidationException::withMessages([
                 'id_kelas' => 'Pilih kelas yang Anda kelola.',
+            ]);
+        }
+
+        if (! DB::table('sesi_absensi')
+            ->where('id_sesi', $idSesi)
+            ->where('id_kelas', $idKelas)
+            ->whereDate('tanggal_pertemuan', $data['tanggal_pertemuan'])
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'id_sesi' => 'Pilih sesi pertemuan yang sesuai dengan kelas dan tanggal.',
             ]);
         }
 
@@ -1023,15 +1072,14 @@ class ResourceController extends Controller
         }
 
         $duplikat = DB::table('absensi')
-            ->where('id_kelas', $idKelas)
-            ->where('id_siswa', $idSiswa)
-            ->where('tanggal_pertemuan', $data['tanggal_pertemuan']);
+            ->where('id_sesi', $idSesi)
+            ->where('id_siswa', $idSiswa);
         if ($row) {
             $duplikat->where('id_absensi', '<>', $row->getKey());
         }
         if ($duplikat->exists()) {
             throw ValidationException::withMessages([
-                'tanggal_pertemuan' => 'Absensi siswa untuk kelas dan tanggal pertemuan ini sudah tercatat.',
+                'id_sesi' => 'Absensi siswa untuk sesi pertemuan ini sudah tercatat.',
             ]);
         }
     }

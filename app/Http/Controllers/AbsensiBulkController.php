@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Absensi;
 use App\Models\Kelas;
+use App\Models\SesiAbsensi;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -23,34 +24,86 @@ class AbsensiBulkController extends Controller
         $filters = $request->validate([
             'id_kelas' => ['nullable', 'integer', Rule::exists('kelas', 'id_kelas')],
             'tanggal_pertemuan' => ['nullable', 'date_format:Y-m-d'],
+            'id_sesi' => ['nullable', 'integer', Rule::exists('sesi_absensi', 'id_sesi')],
         ]);
         $kelasOptions = $this->kelasYangBisaDikelola()
             ->orderBy('nama')
             ->get(['id_kelas', 'nama']);
         $tanggal = $filters['tanggal_pertemuan'] ?? now()->toDateString();
         $kelas = null;
+        $sessions = collect();
+        $session = null;
         $daftarSiswa = collect();
 
         if (! empty($filters['id_kelas'])) {
             $kelas = $this->kelasYangBisaDikelola()
                 ->with(['siswa.pengguna'])
                 ->findOrFail($filters['id_kelas']);
-            $tersimpan = Absensi::where('id_kelas', $kelas->id_kelas)
-                ->where('tanggal_pertemuan', $tanggal)
-                ->get()
-                ->keyBy('id_siswa');
-            $daftarSiswa = $kelas->siswa
-                ->sortBy(fn ($siswa) => mb_strtolower($siswa->pengguna?->nama ?? ''))
-                ->values()
-                ->map(fn ($siswa) => [
-                    'id_siswa' => $siswa->id_siswa,
-                    'nama' => $siswa->pengguna?->nama ?? 'Siswa',
-                    'status' => $tersimpan->get($siswa->id_siswa)?->status ?? '',
-                    'keterangan' => $tersimpan->get($siswa->id_siswa)?->keterangan ?? '',
-                ]);
+            $sessions = $kelas->sesiAbsensi()
+                ->whereDate('tanggal_pertemuan', $tanggal)
+                ->orderBy('jam_mulai')
+                ->orderBy('nama')
+                ->get();
+
+            if (! empty($filters['id_sesi'])) {
+                $session = $sessions->firstWhere('id_sesi', (int) $filters['id_sesi']);
+                abort_if(! $session, 404);
+                $tersimpan = Absensi::where('id_sesi', $session->id_sesi)
+                    ->get()
+                    ->keyBy('id_siswa');
+                $daftarSiswa = $kelas->siswa
+                    ->sortBy(fn ($siswa) => mb_strtolower($siswa->pengguna?->nama ?? ''))
+                    ->values()
+                    ->map(fn ($siswa) => [
+                        'id_siswa' => $siswa->id_siswa,
+                        'nama' => $siswa->pengguna?->nama ?? 'Siswa',
+                        'status' => $tersimpan->get($siswa->id_siswa)?->status ?? '',
+                        'keterangan' => $tersimpan->get($siswa->id_siswa)?->keterangan ?? '',
+                    ]);
+            }
         }
 
-        return view('pbi.absensi-bulk', compact('kelasOptions', 'kelas', 'tanggal', 'daftarSiswa'));
+        return view('pbi.absensi-bulk', compact(
+            'kelasOptions',
+            'kelas',
+            'tanggal',
+            'sessions',
+            'session',
+            'daftarSiswa'
+        ));
+    }
+
+    public function storeSession(Request $request): RedirectResponse
+    {
+        $classData = $request->validate([
+            'id_kelas' => ['required', 'integer', Rule::exists('kelas', 'id_kelas')],
+            'tanggal_pertemuan' => ['required', 'date_format:Y-m-d'],
+        ]);
+        $kelas = $this->kelasYangBisaDikelola()->findOrFail($classData['id_kelas']);
+
+        $data = $request->validate([
+            'nama' => [
+                'required',
+                'string',
+                'max:120',
+                Rule::unique('sesi_absensi', 'nama')->where(
+                    fn ($query) => $query->where('id_kelas', $kelas->id_kelas)
+                        ->whereDate('tanggal_pertemuan', $classData['tanggal_pertemuan'])
+                ),
+            ],
+            'jam_mulai' => ['nullable', 'date_format:H:i'],
+            'jam_selesai' => ['nullable', 'date_format:H:i', 'after:jam_mulai'],
+        ]);
+        $session = SesiAbsensi::create([
+            ...$classData,
+            ...$data,
+            'created_by' => auth()->id(),
+        ]);
+
+        return redirect()->route('absensi.bulk.index', [
+            ...$classData,
+            'id_sesi' => $session->id_sesi,
+        ])->with('sukses', 'Sesi pertemuan berhasil dibuat.');
     }
 
     public function store(Request $request): RedirectResponse
@@ -64,6 +117,7 @@ class AbsensiBulkController extends Controller
 
         $data = $request->validate([
             'tanggal_pertemuan' => ['required', 'date_format:Y-m-d'],
+            'id_sesi' => ['required', 'integer', Rule::exists('sesi_absensi', 'id_sesi')],
             'attendances' => ['required', 'array', 'min:1'],
             'attendances.*.id_siswa' => ['required', 'integer', 'distinct', Rule::exists('siswa', 'id_siswa')],
             'attendances.*.status' => ['required', Rule::in(self::STATUSES)],
@@ -83,6 +137,9 @@ class AbsensiBulkController extends Controller
             ->all();
         sort($anggota);
 
+        $session = $kelas->sesiAbsensi()
+            ->whereDate('tanggal_pertemuan', $data['tanggal_pertemuan'])
+            ->findOrFail($data['id_sesi']);
         if ($anggota !== $dikirim) {
             throw ValidationException::withMessages([
                 'attendances' => 'Daftar presensi harus mencakup siswa yang terdaftar pada kelas tersebut.',
@@ -91,25 +148,24 @@ class AbsensiBulkController extends Controller
 
         $duplikatLama = DB::table('absensi')
             ->select('id_siswa')
-            ->where('id_kelas', $kelas->id_kelas)
-            ->where('tanggal_pertemuan', $data['tanggal_pertemuan'])
+            ->where('id_sesi', $session->id_sesi)
             ->groupBy('id_siswa')
             ->havingRaw('COUNT(*) > 1')
             ->exists();
         if ($duplikatLama) {
             throw ValidationException::withMessages([
-                'tanggal_pertemuan' => 'Data lama memiliki absensi ganda. Minta admin memeriksa arsip sebelum menyimpan lembar ini.',
+                'id_sesi' => 'Sesi ini memiliki absensi ganda. Minta admin memeriksa data sebelum menyimpan.',
             ]);
         }
 
-        DB::transaction(function () use ($data, $kelas): void {
+        DB::transaction(function () use ($data, $kelas, $session): void {
             Kelas::query()->whereKey($kelas->id_kelas)->lockForUpdate()->firstOrFail();
+            SesiAbsensi::query()->whereKey($session->id_sesi)->lockForUpdate()->firstOrFail();
 
             foreach ($data['attendances'] as $entry) {
                 $absensi = Absensi::query()
-                    ->where('id_kelas', $kelas->id_kelas)
+                    ->where('id_sesi', $session->id_sesi)
                     ->where('id_siswa', $entry['id_siswa'])
-                    ->where('tanggal_pertemuan', $data['tanggal_pertemuan'])
                     ->lockForUpdate()
                     ->first();
 
@@ -123,6 +179,7 @@ class AbsensiBulkController extends Controller
 
                 Absensi::create([
                     'id_kelas' => $kelas->id_kelas,
+                    'id_sesi' => $session->id_sesi,
                     'id_siswa' => $entry['id_siswa'],
                     'tanggal_pertemuan' => $data['tanggal_pertemuan'],
                     'status' => $entry['status'],
@@ -135,6 +192,7 @@ class AbsensiBulkController extends Controller
             'id_kelas' => $kelas->id_kelas,
             'tanggal_dari' => $data['tanggal_pertemuan'],
             'tanggal_sampai' => $data['tanggal_pertemuan'],
+            'id_sesi' => $session->id_sesi,
         ])->with('sukses', 'Lembar presensi kelas berhasil disimpan.');
     }
 
@@ -142,6 +200,7 @@ class AbsensiBulkController extends Controller
     {
         $filters = $request->validate([
             'id_kelas' => ['nullable', 'integer', Rule::exists('kelas', 'id_kelas')],
+            'id_sesi' => ['nullable', 'integer', Rule::exists('sesi_absensi', 'id_sesi')],
             'tanggal_dari' => ['nullable', 'date_format:Y-m-d'],
             'tanggal_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tanggal_dari'],
             'status' => ['nullable', Rule::in(self::STATUSES)],
@@ -151,10 +210,22 @@ class AbsensiBulkController extends Controller
         if (! empty($filters['id_kelas'])) {
             $kelasQuery->findOrFail($filters['id_kelas']);
         }
+        $sessionsQuery = SesiAbsensi::query()
+            ->whereIn('id_kelas', $kelasQuery->select('id_kelas'));
+        if (! empty($filters['id_kelas'])) {
+            $sessionsQuery->where('id_kelas', $filters['id_kelas']);
+        }
+        if (! empty($filters['id_sesi'])) {
+            $sessionsQuery->findOrFail($filters['id_sesi']);
+        }
 
         $query = Absensi::query()
-            ->with(['kelas', 'siswa.pengguna'])
+            ->with(['kelas', 'sesi', 'siswa.pengguna'])
             ->whereIn('id_kelas', $kelasQuery->select('id_kelas'))
+            ->when(
+                ! empty($filters['id_sesi']),
+                fn (Builder $query) => $query->where('id_sesi', $filters['id_sesi'])
+            )
             ->when(
                 ! empty($filters['id_kelas']),
                 fn (Builder $query) => $query->where('id_kelas', $filters['id_kelas'])
@@ -174,6 +245,7 @@ class AbsensiBulkController extends Controller
             $query->where(function (Builder $query) use ($search) {
                 $query->where('status', 'like', "%{$search}%")
                     ->orWhere('keterangan', 'like', "%{$search}%")
+                    ->orWhereHas('sesi', fn (Builder $session) => $session->where('nama', 'like', "%{$search}%"))
                     ->orWhereHas('siswa.pengguna', fn (Builder $student) => $student->where('nama', 'like', "%{$search}%"));
             });
         }
@@ -185,6 +257,7 @@ class AbsensiBulkController extends Controller
             ->map(fn (Absensi $absensi) => [
                 $absensi->kelas?->nama ?? 'Kelas',
                 $absensi->siswa?->pengguna?->nama ?? 'Siswa',
+                $absensi->sesi?->nama ?? 'Arsip lama',
                 $absensi->tanggal_pertemuan,
                 $absensi->status,
                 $absensi->keterangan,
@@ -193,6 +266,7 @@ class AbsensiBulkController extends Controller
         return Csv::download('laporan-presensi', [
             'Kelas',
             'Siswa',
+            'Sesi',
             'Tanggal Pertemuan',
             'Status',
             'Keterangan',
