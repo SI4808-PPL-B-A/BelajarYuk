@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DualResourceController;
 use App\Http\Controllers\ForumDiskusiController;
 use App\Http\Controllers\GradeController;
 use App\Http\Controllers\JenjangPendidikanController;
@@ -66,71 +67,29 @@ foreach ($dualModules as $pbiKey => $cfg) {
     $s = $cfg['slug'];
     $api = $cfg['api'];
 
-    Route::get($s, function (Request $request) use ($api) {
-        if ($request->expectsJson()) {
-            return app()->call([app($api), 'index']);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->index($request);
-    })->defaults('pbi', $pbiKey)->name("{$s}.index");
+    Route::get($s, [DualResourceController::class, 'index'])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->name("{$s}.index");
 
     Route::get("{$s}/baru", [ResourceController::class, 'create'])
         ->middleware('auth')->defaults('pbi', $pbiKey)->name("{$s}.create");
 
-    Route::post($s, function (Request $request) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->store($request);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->store($request);
-    })->defaults('pbi', $pbiKey)->name("{$s}.store");
+    Route::post($s, [DualResourceController::class, 'store'])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->name("{$s}.store");
 
-    Route::get("{$s}/{id}", function (Request $request, $id) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->show((int) $id);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->show($request, $id);
-    })->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.show");
+    Route::get("{$s}/{id}", [DualResourceController::class, 'show'])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.show");
 
     Route::get("{$s}/{id}/ubah", [ResourceController::class, 'edit'])
         ->middleware('auth')->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.edit");
 
-    Route::put("{$s}/{id}", function (Request $request, $id) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->update($request, (int) $id);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->update($request, $id);
-    })->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.update");
+    Route::put("{$s}/{id}", [DualResourceController::class, 'update'])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.update");
 
-    Route::patch("{$s}/{id}", function (Request $request, $id) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->update($request, (int) $id);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->partialUpdate($request, $id);
-    })->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.partial");
+    Route::patch("{$s}/{id}", [DualResourceController::class, 'partial'])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.partial");
 
-    Route::delete("{$s}/{id}", function (Request $request, $id) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->destroy((int) $id);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->destroy($request, $id);
-    })->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.destroy");
+    Route::delete("{$s}/{id}", [DualResourceController::class, 'destroy'])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.destroy");
 
     Route::middleware('auth')->group(function () use ($s, $pbiKey) {
         Route::post("{$s}/{id}/tautan", [ResourceController::class, 'attach'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.attach");
