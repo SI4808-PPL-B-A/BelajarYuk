@@ -139,7 +139,7 @@ class KuisPengerjaanController extends Controller
         $this->guard->pastikanPemilikKuisAtauAdmin($kuis, auth()->user());
 
         return CsvExporter::toResponse(
-            ['NIS', 'Nama Siswa', 'Jumlah Dijawab', 'Skor Diperoleh', 'Bobot Maksimal', 'Persentase', 'Uraian Menunggu'],
+            ['NIS', 'Nama Siswa', 'Jumlah Dijawab', 'Skor Diperoleh', 'Bobot Maksimal', 'Persentase', 'Predikat', 'Uraian Menunggu'],
             $this->gradingService->barisCsvHasil($kuis),
             'hasil-kuis-' . $kuis->id_kuis . '.csv'
         );
@@ -160,12 +160,17 @@ class KuisPengerjaanController extends Controller
             return redirect()->route('kuis.index')->with('error', 'Anda belum mengerjakan kuis ini.');
         }
 
+        $totalSkor = (float) $jawabanSaya->sum(fn ($j) => (float) ($j->skor ?? 0));
+        $totalBobot = $kuis->totalBobot();
+        $persen = $totalBobot > 0 ? round(($totalSkor / $totalBobot) * 100, 1) : 0.0;
+
         return view('kuis.hasil', [
             'kuis'        => $kuis,
             'peran'       => 'siswa',
             'jawabanSaya' => $jawabanSaya,
-            'totalSkor'   => (float) $jawabanSaya->sum(fn ($j) => (float) ($j->skor ?? 0)),
-            'totalBobot'  => $kuis->totalBobot(),
+            'totalSkor'   => $totalSkor,
+            'totalBobot'  => $totalBobot,
+            'predikat'    => $this->gradingService->tentukanPredikat($persen),
             'adaMenunggu' => $jawabanSaya->contains(fn ($j) => $j->skor === null),
         ]);
     }
@@ -183,12 +188,13 @@ class KuisPengerjaanController extends Controller
         $rekapPerSiswa = $this->gradingService->susunRekapPerSiswa($semuaJawaban);
 
         return view('kuis.hasil', [
-            'kuis'          => $kuis,
-            'peran'         => $peran,
-            'rekapPerSiswa' => $rekapPerSiswa,
-            'analitik'      => $this->gradingService->hitungAnalitikKelas($kuis, $rekapPerSiswa),
-            'analisisSoal'  => $this->gradingService->hitungAnalisisButirSoal($kuis, $semuaJawaban),
-            'totalBobot'    => $kuis->totalBobot(),
+            'kuis'             => $kuis,
+            'peran'            => $peran,
+            'rekapPerSiswa'    => $rekapPerSiswa,
+            'belumMengerjakan' => $this->gradingService->siswaBelumMengerjakan($kuis),
+            'analitik'         => $this->gradingService->hitungAnalitikKelas($kuis, $rekapPerSiswa),
+            'analisisSoal'     => $this->gradingService->hitungAnalisisButirSoal($kuis, $semuaJawaban),
+            'totalBobot'       => $kuis->totalBobot(),
         ]);
     }
 

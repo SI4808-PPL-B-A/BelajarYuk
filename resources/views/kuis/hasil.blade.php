@@ -25,6 +25,7 @@
               <a href="{{ route('kuis.hasil.ekspor', $kuis->id_kuis) }}" class="nb-btn-black">Ekspor Hasil CSV</a>
               <a href="{{ route('kuis.soal.index', $kuis->id_kuis) }}" class="nb-btn-white">Kelola Soal</a>
             @endif
+            <button type="button" onclick="window.print()" class="nb-btn-white">Cetak Hasil</button>
             <a href="{{ route('kuis.index') }}" class="nb-btn-white">← Daftar Kuis</a>
           </div>
         </div>
@@ -42,6 +43,9 @@
             <div style="border:2px solid #166534; border-radius:10px; padding:14px; background:#dcfce7;">
               <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#166534;">Persentase Nilai</div>
               <div style="font-size:26px; font-weight:900; color:#166534;">{{ $persen }}%</div>
+              @if(isset($predikat))
+                <span class="nb-badge nb-badge-ok" style="margin-top:4px;">{{ $predikat }}</span>
+              @endif
             </div>
             <div style="border:2px solid {{ $adaMenunggu ? '#854d0e' : '#18181b' }}; border-radius:10px; padding:14px; background:{{ $adaMenunggu ? '#fef9c3' : '#f4f4f5' }};">
               <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#18181b;">Status Penilaian</div>
@@ -183,13 +187,20 @@
           @endif
 
           @foreach($rekapPerSiswa as $rekap)
+            @php
+              $persenSiswa = $totalBobot > 0 ? round(($rekap['totalSkor'] / $totalBobot) * 100, 1) : 0.0;
+              $predikatSiswa = app(\App\Services\KuisGradingService::class)->tentukanPredikat($persenSiswa);
+            @endphp
             <div style="border:2px solid #18181b; border-radius:10px; padding:16px; margin-bottom:16px; background:#fafafa;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
                 <div>
                   <strong style="font-size:16px;">{{ $rekap['siswa']?->pengguna?->nama ?? 'Siswa' }}</strong>
                   <span style="font-size:12px; color:#71717a;">(NIS: {{ $rekap['siswa']?->nis ?? '-' }})</span>
                 </div>
-                <span class="nb-badge nb-badge-ok">Total Skor: {{ number_format($rekap['totalSkor'], 1) }} / {{ $totalBobot }}</span>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <span class="nb-badge nb-badge-ok">Total Skor: {{ number_format($rekap['totalSkor'], 1) }} / {{ $totalBobot }} ({{ $persenSiswa }}%)</span>
+                  <span class="nb-badge">{{ $predikatSiswa }}</span>
+                </div>
               </div>
 
               <div class="space-y-3">
@@ -234,6 +245,22 @@
               </div>
             </div>
           @endforeach
+
+          @if(isset($belumMengerjakan) && $belumMengerjakan->isNotEmpty())
+            <details style="border:2px solid #18181b; border-radius:10px; padding:14px 16px; background:#fef9c3; margin-top:16px;" open>
+              <summary style="font-weight:900; font-size:14px; cursor:pointer;">
+                Siswa Belum Mengerjakan ({{ $belumMengerjakan->count() }} siswa)
+              </summary>
+              <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:8px;">
+                @foreach($belumMengerjakan as $sBelum)
+                  <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1.5px solid #18181b; border-radius:8px; background:#fff; font-size:13px; font-weight:700;">
+                    {{ $sBelum->pengguna?->nama ?? 'Siswa' }}
+                    <small style="color:#71717a;">({{ $sBelum->nis ?? '-' }})</small>
+                  </span>
+                @endforeach
+              </div>
+            </details>
+          @endif
         @endif
       </div>
 
