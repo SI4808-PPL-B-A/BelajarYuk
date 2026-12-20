@@ -383,6 +383,7 @@
                                     <form method="POST" action="{{ route('progress-notes.destroy', $row['id']) }}" class="delete-form" data-confirm="Hapus catatan perkembangan ini?" style="display:inline;">
                                         @csrf
                                         @method('DELETE')
+                                        <input type="hidden" name="return_to" value="attendance">
                                         <button type="submit" class="action">Hapus</button>
                                     </form>
                                 @else
@@ -548,7 +549,7 @@
                     </select>
 
                     <label class="field-label">Catatan perkembangan</label>
-                    <textarea class="textarea-box" name="note" required>${payload.catatan || ''}</textarea>
+                    <textarea class="textarea-box" name="note" required>${escapeHtml(payload.catatan ?? '')}</textarea>
                 `;
                 submitBtn.textContent = payload.id ? 'Update Catatan' : 'Simpan Catatan';
             }
@@ -613,6 +614,13 @@
                 aktivitas: @json(old('activity')),
                 nilai: @json(old('score')),
                 alasan: @json(old('reason'))
+            });
+        @endif
+        @if($errors->any() && old('form_type') === 'catatan')
+            openForm('catatan', {
+                id: @json(old('attendance_id')),
+                userId: @json(old('user_id')),
+                catatan: @json(old('note'))
             });
         @endif
     </script>

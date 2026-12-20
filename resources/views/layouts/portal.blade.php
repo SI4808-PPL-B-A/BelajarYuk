@@ -22,6 +22,13 @@
             ->filter(fn ($r) => ! ($r['hide_menu'] ?? false) && in_array($peran, $r['read'], true))
             ->groupBy('kelompok')
         : collect();
+    if (in_array($peran, ['admin', 'pengajar'], true)) {
+        $menu = $menu->map(function ($items, $kelompok) {
+            return $kelompok === 'Penilaian dan Pemantauan'
+                ? $items->reject(fn ($resource) => ($resource['pbi'] ?? null) === 'PBI-14')
+                : $items;
+        })->filter(fn ($items) => $items->isNotEmpty());
+    }
     $notifikasi = $user
         ? App\Models\Notifikasi::where('id_penerima', $user->id_pengguna)->whereNull('dibaca_pada')->count()
         : 0;
@@ -138,24 +145,6 @@
                                     <small class="menu-item-pic">PBI-19 &amp; INF-01 · Zacky Dhaffary</small>
                                 </span>
                             </a>
-                            <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Presensi Kehadiran</b>
-                                    <small class="menu-item-pic">PBI-14 · Hans Dhika Slamet</small>
-                                </span>
-                            </a>
-                            <a href="{{ route('grades.index') }}" data-menu-teks="nilai siswa pbi-13 hans dhika slamet" class="menu-item {{ request()->routeIs('grades.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Nilai Siswa</b>
-                                    <small class="menu-item-pic">PBI-13 · Hans Dhika Slamet</small>
-                                </span>
-                            </a>
-                            <a href="{{ route('progress-notes.index') }}" data-menu-teks="catatan perkembangan pbi-15 hans dhika slamet" class="menu-item {{ request()->routeIs('progress-notes.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Catatan Perkembangan</b>
-                                    <small class="menu-item-pic">PBI-15 · Hans Dhika Slamet</small>
-                                </span>
-                            </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi pbi-16 ahmad dzakki nafiis naaaifah" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-label">
                                     <b>Forum Kelas</b>
@@ -173,24 +162,6 @@
                                 <span class="menu-label">
                                     <b>Bab, Topik &amp; Materi Belajar</b>
                                     <small class="menu-item-pic">PBI-08 &amp; PBI-07 · Muhammad Manhal Syariffudin</small>
-                                </span>
-                            </a>
-                            <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Presensi Kehadiran</b>
-                                    <small class="menu-item-pic">PBI-14 · Hans Dhika Slamet</small>
-                                </span>
-                            </a>
-                            <a href="{{ route('grades.index') }}" data-menu-teks="nilai siswa pbi-13 hans dhika slamet" class="menu-item {{ request()->routeIs('grades.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Nilai Siswa</b>
-                                    <small class="menu-item-pic">PBI-13 · Hans Dhika Slamet</small>
-                                </span>
-                            </a>
-                            <a href="{{ route('progress-notes.index') }}" data-menu-teks="catatan perkembangan pbi-15 hans dhika slamet" class="menu-item {{ request()->routeIs('progress-notes.*') ? 'aktif' : '' }}">
-                                <span class="menu-label">
-                                    <b>Catatan Perkembangan</b>
-                                    <small class="menu-item-pic">PBI-15 · Hans Dhika Slamet</small>
                                 </span>
                             </a>
                             <a href="{{ route('pengajar.pengumuman') }}" data-menu-teks="pengumuman pengajar pbi-19 inf-01 zacky dhaffary" class="menu-item {{ request()->routeIs('pengajar.pengumuman') ? 'aktif' : '' }}">
@@ -292,6 +263,38 @@
                         </div>
                     </details>
                 @endforeach
+
+                @if(in_array($peran, ['admin', 'pengajar'], true))
+                    <details class="menu-grup menu-drilldown" data-grup-id="penilaian-dan-pemantauan" open>
+                        <summary class="menu-grup-kepala">
+                            <span class="menu-grup-info">
+                                <span class="menu-grup-judul">Penilaian dan Pemantauan</span>
+                                <small class="menu-grup-meta">PBI-13 s/d PBI-15 · Hans Dhika Slamet</small>
+                            </span>
+                            <span class="menu-grup-panah" aria-hidden="true">▾</span>
+                        </summary>
+                        <div class="menu-grup-isi">
+                            <a href="{{ route('grades.index') }}" data-menu-teks="nilai siswa pbi-13 penilaian dan pemantauan hans dhika slamet" class="menu-item {{ request()->routeIs('grades.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>PBI-13 · Nilai Siswa</b>
+                                    <small class="menu-item-pic">Hans Dhika Slamet</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 penilaian dan pemantauan hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>PBI-14 · Presensi Kehadiran</b>
+                                    <small class="menu-item-pic">Hans Dhika Slamet</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('progress-notes.index') }}" data-menu-teks="catatan perkembangan pbi-15 penilaian dan pemantauan hans dhika slamet" class="menu-item {{ request()->routeIs('progress-notes.*') ? 'aktif' : '' }}">
+                                <span class="menu-label">
+                                    <b>PBI-15 · Catatan Perkembangan</b>
+                                    <small class="menu-item-pic">Hans Dhika Slamet</small>
+                                </span>
+                            </a>
+                        </div>
+                    </details>
+                @endif
             @else
                 <details class="menu-grup menu-drilldown" open>
                     <summary class="menu-grup-kepala">
@@ -312,12 +315,6 @@
                             <span class="menu-label">
                                 <b>Data Induk Akademik</b>
                                 <small class="menu-item-pic">PBI-04 s/d PBI-06 · Ramdani Cahyo Bagaskara</small>
-                            </span>
-                        </a>
-                        <a href="{{ route('attendance.index') }}" data-menu-teks="presensi kehadiran absensi pbi-14 hans dhika slamet" class="menu-item {{ request()->routeIs('attendance.*') ? 'aktif' : '' }}">
-                            <span class="menu-label">
-                                <b>Presensi Kehadiran</b>
-                                <small class="menu-item-pic">PBI-14 · Hans Dhika Slamet</small>
                             </span>
                         </a>
                     </div>

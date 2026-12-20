@@ -234,9 +234,14 @@ class AttendancePageTest extends TestCase
     {
         $student = User::factory()->create(['role' => 'siswa']);
 
+        $this->get('/attendance')
+            ->assertOk()
+            ->assertSee('name="return_to" value="attendance"', false);
+
         $response = $this->post('/catatan', [
             'user_id' => $student->id,
             'note' => 'Sudah lebih percaya diri saat presentasi.',
+            'return_to' => 'attendance',
         ]);
 
         $response->assertRedirect('/attendance');
@@ -251,6 +256,7 @@ class AttendancePageTest extends TestCase
         $updateResponse = $this->put('/catatan/' . $note->id, [
             'user_id' => $student->id,
             'note' => 'Sudah lebih percaya diri dan aktif bertanya.',
+            'return_to' => 'attendance',
         ]);
         $updateResponse->assertRedirect('/attendance');
         $this->assertDatabaseHas('progress_notes', [
@@ -259,9 +265,31 @@ class AttendancePageTest extends TestCase
             'note' => 'Sudah lebih percaya diri dan aktif bertanya.',
         ]);
 
-        $deleteResponse = $this->delete('/catatan/' . $note->id);
+        $deleteResponse = $this->delete('/catatan/' . $note->id, [
+            'return_to' => 'attendance',
+        ]);
         $deleteResponse->assertRedirect('/attendance');
         $this->assertDatabaseMissing('progress_notes', ['id' => $note->id]);
+    }
+
+    public function test_invalid_progress_note_submission_reopens_modal_and_shows_validation_error(): void
+    {
+        $this->from('/attendance')
+            ->post('/catatan', [
+                'form_type' => 'catatan',
+                'attendance_id' => '',
+                'return_to' => 'attendance',
+                'user_id' => $this->teacher->id,
+                'note' => 'Catatan tetap tersimpan saat validasi gagal.',
+            ])
+            ->assertRedirect('/attendance')
+            ->assertSessionHasErrors(['user_id']);
+
+        $this->get('/attendance')
+            ->assertOk()
+            ->assertSee('user id yang dipilih tidak ditemukan.')
+            ->assertSee("openForm('catatan', {", false)
+            ->assertSee('catatan: "Catatan tetap tersimpan saat validasi gagal."', false);
     }
 
     public function test_grades_and_progress_notes_reject_non_student_targets(): void

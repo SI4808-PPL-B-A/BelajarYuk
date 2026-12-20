@@ -4,23 +4,53 @@ namespace App\Http\Controllers;
 
 use App\Models\ProgressNote;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class ProgressNoteController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        $progressNotes = ProgressNote::with(['user', 'creator'])
-            ->orderByDesc('created_at')
-            ->get();
+        $filters = $request->validate([
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'siswa')],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $selectedStudentId = $filters['user_id'] ?? '';
+
+        $progressNotesQuery = ProgressNote::with(['user', 'creator'])
+            ->orderByDesc('created_at');
+
+        if ($selectedStudentId !== '') {
+            $progressNotesQuery->where('user_id', $selectedStudentId);
+        }
+
+        if ($search !== '') {
+            $progressNotesQuery->where(function (Builder $query) use ($search) {
+                $query->where('note', 'like', "%{$search}%")
+                    ->orWhereHas('user', function (Builder $userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        $progressNotes = $progressNotesQuery->get();
         $students = User::where('role', 'siswa')
             ->orderBy('name')
             ->get(['id', 'name']);
         $ownerId = Auth::id();
 
-        return view('pbi.catatan.index', compact('progressNotes', 'ownerId', 'students'));
+        return view('pbi.catatan.index', compact(
+            'progressNotes',
+            'ownerId',
+            'students',
+            'search',
+            'selectedStudentId'
+        ));
     }
 
     public function store(Request $request)
@@ -36,7 +66,7 @@ class ProgressNoteController extends Controller
             'note' => $validated['note'],
         ]);
 
-        return redirect()->route('attendance.index')->with('success', 'Catatan perkembangan berhasil disimpan.');
+        return $this->redirectAfterMutation($request, 'Catatan perkembangan berhasil disimpan.');
     }
 
     public function update(Request $request, ProgressNote $progressNote)
@@ -53,15 +83,24 @@ class ProgressNoteController extends Controller
             'note' => $validated['note'],
         ]);
 
-        return redirect()->route('attendance.index')->with('success', 'Catatan perkembangan berhasil diperbarui.');
+        return $this->redirectAfterMutation($request, 'Catatan perkembangan berhasil diperbarui.');
     }
 
-    public function destroy(ProgressNote $progressNote)
+    public function destroy(Request $request, ProgressNote $progressNote): RedirectResponse
     {
         abort_if($progressNote->created_by !== Auth::id(), 403);
 
         $progressNote->delete();
 
-        return redirect()->route('attendance.index')->with('success', 'Catatan perkembangan berhasil dihapus.');
+        return $this->redirectAfterMutation($request, 'Catatan perkembangan berhasil dihapus.');
+    }
+
+    private function redirectAfterMutation(Request $request, string $message): RedirectResponse
+    {
+        $route = $request->input('return_to') === 'attendance'
+            ? 'attendance.index'
+            : 'progress-notes.index';
+
+        return redirect()->route($route)->with('success', $message);
     }
 }
