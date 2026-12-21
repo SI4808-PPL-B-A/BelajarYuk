@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveMateriRequest;
 use App\Models\Bab;
 use App\Models\Materi;
 use App\Models\Topik;
@@ -11,7 +12,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class MateriController extends Controller
 {
@@ -233,27 +233,7 @@ class MateriController extends Controller
 
     private function validasi(Request $request, ?int $idMapel, ?Materi $materi = null): array
     {
-        $tipe = $request->input('tipe');
-        $adaBerkasLama = $materi && $materi->tipe === 'pdf' && $materi->path_berkas;
-
-        $existsTopik = Rule::exists('topik', 'id_topik');
-        if ($idMapel) {
-            $existsTopik = $existsTopik->where(
-                fn ($q) => $q->whereIn('id_bab', Bab::where('id_mapel', $idMapel)->select('id_bab'))
-            );
-        }
-
-        return $request->validate([
-            'id_topik' => ['required', $existsTopik],
-            'tipe' => ['required', Rule::in(['pdf', 'video', 'teks'])],
-            'judul' => ['required', 'string', 'max:255'],
-            'berkas' => [
-                Rule::requiredIf($tipe === 'pdf' && ! $adaBerkasLama),
-                'nullable', 'file', 'mimes:pdf', 'max:10240',
-            ],
-            'tautan' => [Rule::requiredIf($tipe === 'video'), 'nullable', 'url', 'max:2048'],
-            'isi_teks' => [Rule::requiredIf($tipe === 'teks'), 'nullable', 'string'],
-        ]);
+        return SaveMateriRequest::validasi($request, $idMapel, $materi);
     }
 
     private function isiSesuaiTipe(Request $request, array $data, ?Materi $materi = null): array
