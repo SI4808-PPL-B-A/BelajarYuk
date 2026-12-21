@@ -6,26 +6,30 @@ use App\Http\Requests\SaveMateriRequest;
 use App\Models\Bab;
 use App\Models\Materi;
 use App\Models\Topik;
+use App\Services\MateriBelajarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class MateriController extends Controller
 {
+    public function __construct(
+        private readonly MateriBelajarService $materiService,
+    ) {
+    }
+
     public function show(Request $request, Materi $materi)
     {
         $materi->load('topik.bab');
         $idMapel = $materi->idMapel();
         $this->pastikanSiswaBerhakMengaksesMateri($request, $idMapel);
 
-        $namaMapel = $this->namaMataPelajaran($idMapel);
+        $namaMapel = $this->materiService->namaMataPelajaran($idMapel);
         $peranKonten = $this->tentukanPeranKonten($request);
         $prefixRute = $peranKonten . '.konten';
         $youtubeEmbedUrl = $materi->tipe === 'video'
-            ? $this->ekstrakYoutubeEmbed((string) $materi->tautan)
+            ? $this->materiService->ekstrakYoutubeEmbed((string) $materi->tautan)
             : null;
 
         return view('pengajar.konten.materi.show', compact(
@@ -86,9 +90,9 @@ class MateriController extends Controller
     public function store(Request $request, ?int $idMapel = null): RedirectResponse
     {
         $targetMapel = $this->tentukanTargetMapel($request, $idMapel);
-        $data = $this->validasi($request, $targetMapel ?: null);
-        $payload = $this->isiSesuaiTipe($request, $data);
-        $payload['id_pengajar'] = $this->cariIdPengajar($request);
+        $data = SaveMateriRequest::validasi($request, $targetMapel ?: null);
+        $payload = $this->materiService->susunPayloadSesuaiTipe($request, $data);
+        $payload['id_pengajar'] = $this->materiService->cariIdPengajar($request);
         $payload['unggah_pada'] = now();
 
         Materi::create($payload);
@@ -118,8 +122,8 @@ class MateriController extends Controller
             ? (int) $request->input('id_mapel')
             : (int) $materi->idMapel();
 
-        $data = $this->validasi($request, $idMapel, $materi);
-        $payload = $this->isiSesuaiTipe($request, $data, $materi);
+        $data = SaveMateriRequest::validasi($request, $idMapel, $materi);
+        $payload = $this->materiService->susunPayloadSesuaiTipe($request, $data, $materi);
         $materi->update($payload);
 
         return $this->alihkanSetelahAksiMateri($request, $idMapel, 'Materi berhasil diubah.');
@@ -128,9 +132,7 @@ class MateriController extends Controller
     public function destroy(Request $request, Materi $materi): RedirectResponse
     {
         $idMapel = (int) $materi->idMapel();
-        if ($materi->path_berkas) {
-            Storage::disk('public')->delete($materi->path_berkas);
-        }
+        $this->materiService->hapusBerkasJikaAda($materi->path_berkas);
         $materi->delete();
 
         return $this->alihkanSetelahAksiMateri($request, $idMapel, 'Materi berhasil dihapus.');
@@ -150,18 +152,6 @@ class MateriController extends Controller
         );
     }
 
-    private function namaMataPelajaran(?int $idMapel): string
-    {
-        if ($idMapel && Schema::hasTable('mata_pelajaran')) {
-            $namaDb = DB::table('mata_pelajaran')->where('id_mapel', $idMapel)->value('nama');
-            if ($namaDb) {
-                return (string) $namaDb;
-            }
-        }
-
-        return 'Mapel #' . ($idMapel ?? '-');
-    }
-
     private function tentukanPeranKonten(Request $request): string
     {
         if ($request->is('siswa/*')) {
@@ -169,15 +159,6 @@ class MateriController extends Controller
         }
 
         return $request->is('admin/*') ? 'admin' : 'pengajar';
-    }
-
-    private function ekstrakYoutubeEmbed(string $url): ?string
-    {
-        if (preg_match('~(?:youtu\.be/|youtube\.com/(?:watch\?v=|embed/|shorts/))([A-Za-z0-9_-]{11})~', $url, $m)) {
-            return 'https://www.youtube.com/embed/' . $m[1];
-        }
-
-        return null;
     }
 
     private function tentukanTargetMapel(Request $request, ?int $idMapel): int
@@ -189,28 +170,6 @@ class MateriController extends Controller
         }
 
         return $target;
-    }
-
-    private function cariIdPengajar(Request $request)
-    {
-        $user = $request->user();
-        if (! $user || ! Schema::hasTable('pengajar')) {
-            return null;
-        }
-
-        if (Schema::hasColumn('pengajar', 'user_id')) {
-            return DB::table('pengajar')->where('user_id', $user->id)->value('id_pengajar');
-        }
-
-        if (Schema::hasColumn('pengajar', 'id_pengguna') && Schema::hasTable('pengguna') && $user->email) {
-            $idPengguna = DB::table('pengguna')->where('email', $user->email)->value('id_pengguna');
-
-            return $idPengguna
-                ? DB::table('pengajar')->where('id_pengguna', $idPengguna)->value('id_pengajar')
-                : null;
-        }
-
-        return null;
     }
 
     private function alihkanSetelahAksiMateri(
@@ -229,38 +188,5 @@ class MateriController extends Controller
     private function babDenganTopik(int $idMapel)
     {
         return Bab::where('id_mapel', $idMapel)->with('topik')->orderBy('urutan')->get();
-    }
-
-    private function validasi(Request $request, ?int $idMapel, ?Materi $materi = null): array
-    {
-        return SaveMateriRequest::validasi($request, $idMapel, $materi);
-    }
-
-    private function isiSesuaiTipe(Request $request, array $data, ?Materi $materi = null): array
-    {
-        $pathLama = $materi?->path_berkas;
-        $hasil = [
-            'id_topik' => $data['id_topik'],
-            'tipe' => $data['tipe'],
-            'judul' => $data['judul'],
-            'isi_teks' => $data['tipe'] === 'teks' ? $data['isi_teks'] : null,
-            'tautan' => $data['tipe'] === 'video' ? $data['tautan'] : null,
-            'path_berkas' => null,
-        ];
-
-        if ($data['tipe'] !== 'pdf') {
-            $pathLama && Storage::disk('public')->delete($pathLama);
-
-            return $hasil;
-        }
-
-        if ($request->hasFile('berkas')) {
-            $hasil['path_berkas'] = $request->file('berkas')->store('materi', 'public');
-            $pathLama && Storage::disk('public')->delete($pathLama);
-        } else {
-            $hasil['path_berkas'] = $pathLama;
-        }
-
-        return $hasil;
     }
 }
