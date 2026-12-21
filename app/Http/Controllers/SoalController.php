@@ -192,10 +192,11 @@ class SoalController extends Controller
 
     private function terapkanFilterBank(Builder $query, Request $request): void
     {
-        if ($request->filled('q')) {
-            $kata = trim((string) $request->input('q'));
-            $query->where(fn ($q) => $q->where('nama', 'like', '%' . $kata . '%')
-                ->orWhere('deskripsi', 'like', '%' . $kata . '%'));
+        $kata = trim((string) $request->input('q', ''));
+        if ($kata !== '') {
+            $pola = $this->polaPencarianLike($kata);
+            $query->where(fn ($q) => $q->where('nama', 'like', $pola)
+                ->orWhere('deskripsi', 'like', $pola));
         }
         if ($request->filled('id_mapel')) {
             $query->where('id_mapel', (int) $request->input('id_mapel'));
@@ -219,10 +220,16 @@ class SoalController extends Controller
         }
         $query->where('status', $request->filled('status') ? (string) $request->input('status') : 'aktif');
 
-        if ($request->filled('q')) {
-            $query->where('pernyataan', 'like', '%' . trim((string) $request->input('q')) . '%');
+        $kata = trim((string) $request->input('q', ''));
+        if ($kata !== '') {
+            $query->where('pernyataan', 'like', $this->polaPencarianLike($kata));
         }
 
         return $query->get();
+    }
+
+    private function polaPencarianLike(string $kata): string
+    {
+        return '%' . addcslashes($kata, '\\%_') . '%';
     }
 }
