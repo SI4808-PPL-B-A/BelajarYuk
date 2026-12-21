@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BankSoal extends Model
 {
@@ -18,17 +19,17 @@ class BankSoal extends Model
         'deskripsi',
     ];
 
-    public function soal()
+    public function soal(): HasMany
     {
         return $this->hasMany(Soal::class, 'id_bank_soal', 'id_bank_soal');
     }
 
-    public function soals()
+    public function soals(): HasMany
     {
         return $this->soal();
     }
 
-    public function soalAktif()
+    public function soalAktif(): HasMany
     {
         return $this->hasMany(Soal::class, 'id_bank_soal', 'id_bank_soal')->where('status', 'aktif');
     }
