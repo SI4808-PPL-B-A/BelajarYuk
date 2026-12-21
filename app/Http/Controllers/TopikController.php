@@ -7,6 +7,7 @@ use App\Models\Bab;
 use App\Models\Topik;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class TopikController extends Controller
 {
@@ -40,6 +41,10 @@ class TopikController extends Controller
     {
         if ($topik->materi()->exists()) {
             return back()->withErrors(['topik' => 'Topik masih memiliki materi, hapus materinya terlebih dahulu.']);
+        }
+
+        if (Schema::hasTable('soal') && $topik->soal()->exists()) {
+            return back()->withErrors(['topik' => 'Topik masih tertaut dengan butir soal pada bank soal, lepaskan atau hapus soalnya terlebih dahulu.']);
         }
 
         $idMapel = (int) $topik->idMapel();
