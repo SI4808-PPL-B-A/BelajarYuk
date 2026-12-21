@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Bab;
 use App\Models\Materi;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -51,24 +52,7 @@ class KontenController extends Controller
     public static function mapelDiizinkanUntukSiswa(Request $request): array
     {
         $user = $request->user();
-        if (! $user) {
-            return [];
-        }
-
-        $idSiswa = null;
-        if (Schema::hasColumn('siswa', 'user_id')) {
-            $idSiswa = DB::table('siswa')->where('user_id', $user->id)->value('id_siswa');
-        } else {
-            $idPengguna = $user->id;
-            if (Schema::hasTable('pengguna')) {
-                $idPengguna = DB::table('pengguna')->where('id_pengguna', $user->id)->value('id_pengguna')
-                    ?? DB::table('pengguna')->where('email', $user->email)->value('id_pengguna');
-            }
-            if ($idPengguna) {
-                $idSiswa = DB::table('siswa')->where('id_pengguna', $idPengguna)->value('id_siswa');
-            }
-        }
-
+        $idSiswa = $user ? self::cariIdSiswa($user) : null;
         if (! $idSiswa) {
             return [];
         }
@@ -78,27 +62,51 @@ class KontenController extends Controller
             ->pluck('id_kelas')
             ->all();
 
+        return self::mapelDariKelas($idKelasList);
+    }
+
+    private static function cariIdSiswa($user)
+    {
+        if (Schema::hasColumn('siswa', 'user_id')) {
+            return DB::table('siswa')->where('user_id', $user->id)->value('id_siswa');
+        }
+
+        $idPengguna = self::cariIdPengguna($user);
+
+        return $idPengguna
+            ? DB::table('siswa')->where('id_pengguna', $idPengguna)->value('id_siswa')
+            : null;
+    }
+
+    private static function cariIdPengguna($user)
+    {
+        if (! Schema::hasTable('pengguna')) {
+            return $user->id;
+        }
+
+        return DB::table('pengguna')->where('id_pengguna', $user->id)->value('id_pengguna')
+            ?? DB::table('pengguna')->where('email', $user->email)->value('id_pengguna');
+    }
+
+    private static function mapelDariKelas(array $idKelasList): array
+    {
         if (empty($idKelasList)) {
             return [];
         }
 
-        return DB::table('kelas')
+        $idMapel = DB::table('kelas')
             ->whereIn('id_kelas', $idKelasList)
             ->pluck('id_mapel')
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values()
             ->all();
+
+        return array_values(array_unique(array_map('intval', $idMapel)));
     }
 
-    private function muatDataKonten(?array $filterMapel = null): array
+    private function daftarMapelKonten(): Collection
     {
         $daftarMapel = Schema::hasTable('mata_pelajaran')
             ? DB::table('mata_pelajaran')->orderBy('id_mapel')->get()
-            : collect([
-                (object) ['id_mapel' => 1, 'kode' => 'MTK', 'nama' => 'Matematika'],
-                (object) ['id_mapel' => 2, 'kode' => 'IPA', 'nama' => 'IPA'],
-            ]);
+            : collect();
 
         if ($daftarMapel->isEmpty()) {
             $daftarMapel = collect([
@@ -106,6 +114,13 @@ class KontenController extends Controller
                 (object) ['id_mapel' => 2, 'kode' => 'IPA', 'nama' => 'IPA'],
             ]);
         }
+
+        return $daftarMapel;
+    }
+
+    private function muatDataKonten(?array $filterMapel = null): array
+    {
+        $daftarMapel = $this->daftarMapelKonten();
 
         $mapelById = $daftarMapel->keyBy('id_mapel');
 
