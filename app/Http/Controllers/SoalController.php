@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveBankSoalRequest;
 use App\Models\Bab;
 use App\Models\BankSoal;
 use App\Models\KunciJawaban;
@@ -273,23 +274,7 @@ class SoalController extends Controller
 
     private function validasiBankSoal(Request $request): array
     {
-        $aturanMapel = ['required', 'integer', 'min:1'];
-        if (Schema::hasTable('mata_pelajaran') && DB::table('mata_pelajaran')->exists()) {
-            $aturanMapel[] = 'exists:mata_pelajaran,id_mapel';
-        }
-
-        return $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-            'id_mapel' => $aturanMapel,
-            'tingkat_kesulitan' => ['required', Rule::in(array_keys(self::TINGKAT_KESULITAN))],
-            'jenjang' => ['required', 'string', 'max:100'],
-            'deskripsi' => ['nullable', 'string'],
-        ], [
-            'nama.required' => 'Nama bank soal wajib diisi.',
-            'id_mapel.required' => 'Mata pelajaran wajib dipilih.',
-            'tingkat_kesulitan.required' => 'Tingkat kesulitan wajib dipilih.',
-            'jenjang.required' => 'Jenjang pendidikan wajib dipilih.',
-        ]);
+        return SaveBankSoalRequest::validasi($request);
     }
 
     private function validasiSoalManual(Request $request, BankSoal $bankSoal): array
