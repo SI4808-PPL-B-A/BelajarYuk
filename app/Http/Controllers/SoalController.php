@@ -84,15 +84,11 @@ class SoalController extends Controller
 
     public function destroyBank(BankSoal $bankSoal): RedirectResponse
     {
-        $idSoalList = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)->pluck('id_soal')->all();
-
-        if (! empty($this->bankSoalService->idSoalYangDipakaiKuis($idSoalList))) {
+        if (! $this->bankSoalService->hapusBankSoal($bankSoal)) {
             return redirect()
                 ->route('pengajar.soal.index')
                 ->withErrors(['bank_soal' => 'Bank soal tidak dapat dihapus karena sebagian soal di dalamnya sudah digunakan pada kuis.']);
         }
-
-        $bankSoal->delete();
 
         return redirect()->route('pengajar.soal.index')->with('success', 'Bank soal berhasil dihapus.');
     }

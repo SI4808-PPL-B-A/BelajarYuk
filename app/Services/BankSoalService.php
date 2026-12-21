@@ -65,6 +65,24 @@ class BankSoalService
         $this->simpanKunciJawaban($soal, $data);
     }
 
+    public function hapusBankSoal(BankSoal $bankSoal): bool
+    {
+        $idSoalList = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)->pluck('id_soal')->all();
+        if (! empty($this->idSoalYangDipakaiKuis($idSoalList))) {
+            return false;
+        }
+
+        DB::transaction(function () use ($bankSoal, $idSoalList) {
+            if (! empty($idSoalList)) {
+                KunciJawaban::whereIn('id_soal', $idSoalList)->delete();
+                Soal::whereIn('id_soal', $idSoalList)->delete();
+            }
+            $bankSoal->delete();
+        });
+
+        return true;
+    }
+
     public function sudahDipakaiKuis(int $idSoal): bool
     {
         if (! Schema::hasTable('kuis_soal')) {
