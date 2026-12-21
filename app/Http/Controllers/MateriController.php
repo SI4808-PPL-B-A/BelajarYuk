@@ -178,7 +178,7 @@ class MateriController extends Controller
         string $pesan,
         bool $paksaKeIndex = false
     ): RedirectResponse {
-        if ($paksaKeIndex || $request->input('_from') === 'index') {
+        if ($paksaKeIndex || $idMapel <= 0 || $request->input('_from') === 'index') {
             return redirect()->route('pengajar.konten.index')->with('success', $pesan);
         }
 
