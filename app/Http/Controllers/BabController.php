@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveBabRequest;
 use App\Models\Bab;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,11 +21,7 @@ class BabController extends Controller
 
     public function store(Request $request, ?int $idMapel = null): RedirectResponse
     {
-        $data = $request->validate([
-            'id_mapel' => $idMapel ? ['nullable', 'integer', 'min:1'] : ['required', 'integer', 'min:1'],
-            'judul' => ['required', 'string', 'max:255'],
-            'urutan' => ['nullable', 'integer', 'min:1'],
-        ]);
+        $data = SaveBabRequest::validasiTambah($request, $idMapel);
 
         $targetMapel = $idMapel ?? (int) $data['id_mapel'];
         $data['id_mapel'] = $targetMapel;
@@ -42,11 +39,7 @@ class BabController extends Controller
 
     public function update(Request $request, Bab $bab): RedirectResponse
     {
-        $data = $request->validate([
-            'id_mapel' => ['nullable', 'integer', 'min:1'],
-            'judul' => ['required', 'string', 'max:255'],
-            'urutan' => ['required', 'integer', 'min:1'],
-        ]);
+        $data = SaveBabRequest::validasiUbah($request);
 
         $targetMapel = (int) ($data['id_mapel'] ?? $bab->id_mapel);
         $bab->update([

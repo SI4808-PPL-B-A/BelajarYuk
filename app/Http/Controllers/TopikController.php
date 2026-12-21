@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveTopikRequest;
 use App\Models\Bab;
 use App\Models\Topik;
 use Illuminate\Http\RedirectResponse;
@@ -11,10 +12,7 @@ class TopikController extends Controller
 {
     public function store(Request $request, Bab $bab): RedirectResponse
     {
-        $data = $request->validate([
-            'judul' => ['required', 'string', 'max:255'],
-            'urutan' => ['nullable', 'integer', 'min:1'],
-        ]);
+        $data = SaveTopikRequest::validasiTambah($request);
 
         $data['id_bab'] = $bab->id_bab;
         $data['urutan'] ??= ($bab->topik()->max('urutan') ?? 0) + 1;
@@ -31,10 +29,7 @@ class TopikController extends Controller
 
     public function update(Request $request, Topik $topik): RedirectResponse
     {
-        $data = $request->validate([
-            'judul' => ['required', 'string', 'max:255'],
-            'urutan' => ['required', 'integer', 'min:1'],
-        ]);
+        $data = SaveTopikRequest::validasiUbah($request);
 
         $topik->update($data);
 
