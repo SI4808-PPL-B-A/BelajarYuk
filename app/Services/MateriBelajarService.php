@@ -42,15 +42,29 @@ class MateriBelajarService
             return DB::table('pengajar')->where('user_id', $user->id)->value('id_pengajar');
         }
 
-        if (Schema::hasColumn('pengajar', 'id_pengguna') && Schema::hasTable('pengguna') && $user->email) {
-            $idPengguna = DB::table('pengguna')->where('email', $user->email)->value('id_pengguna');
-
-            return $idPengguna
-                ? DB::table('pengajar')->where('id_pengguna', $idPengguna)->value('id_pengajar')
-                : null;
+        if (! Schema::hasColumn('pengajar', 'id_pengguna')) {
+            return null;
         }
 
-        return null;
+        $idPengguna = $this->cariIdPenggunaPengajar($user);
+
+        return $idPengguna
+            ? DB::table('pengajar')->where('id_pengguna', $idPengguna)->value('id_pengajar')
+            : null;
+    }
+
+    private function cariIdPenggunaPengajar($user)
+    {
+        if (isset($user->id_pengguna) && $user->id_pengguna) {
+            return $user->id_pengguna;
+        }
+
+        if (! Schema::hasTable('pengguna')) {
+            return $user->id ?? null;
+        }
+
+        return DB::table('pengguna')->where('id_pengguna', $user->id)->value('id_pengguna')
+            ?? ($user->email ? DB::table('pengguna')->where('email', $user->email)->value('id_pengguna') : null);
     }
 
     public function susunPayloadSesuaiTipe(Request $request, array $data, ?Materi $materi = null): array
