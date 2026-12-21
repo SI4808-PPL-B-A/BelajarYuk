@@ -4,17 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveBankSoalRequest;
 use App\Http\Requests\SaveSoalManualRequest;
-use App\Models\Bab;
 use App\Models\BankSoal;
 use App\Models\KunciJawaban;
 use App\Models\Soal;
 use App\Models\Topik;
+use App\Services\BankSoalService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class SoalController extends Controller
 {
@@ -31,6 +30,11 @@ class SoalController extends Controller
         'uraian' => 'Esai',
     ];
 
+    public function __construct(
+        private readonly BankSoalService $bankSoalService,
+    ) {
+    }
+
     public function index(Request $request)
     {
         $query = BankSoal::query()
@@ -38,20 +42,20 @@ class SoalController extends Controller
             ->orderByDesc('id_bank_soal');
 
         $this->terapkanFilterBank($query, $request);
-        $daftarMapel = $this->daftarMapel();
+        $daftarMapel = $this->bankSoalService->daftarMapel();
 
         return view('pengajar.konten.soal.index', [
             'daftarBankSoal' => $query->get(),
             'daftarMapel' => $daftarMapel,
             'mapelById' => $daftarMapel->keyBy('id_mapel'),
-            'daftarJenjang' => $this->daftarJenjang(),
+            'daftarJenjang' => $this->bankSoalService->daftarJenjang(),
             'tingkatKesulitan' => self::TINGKAT_KESULITAN,
         ]);
     }
 
     public function storeBank(Request $request): RedirectResponse
     {
-        $bankSoal = BankSoal::create($this->validasiBankSoal($request));
+        $bankSoal = BankSoal::create(SaveBankSoalRequest::validasi($request));
         $pesan = 'Bank soal "' . $bankSoal->nama . '" berhasil dibuat. Klik menu Soal untuk mulai mengisi soal.';
 
         return redirect()->route('pengajar.soal.index')->with('success', $pesan);
@@ -59,10 +63,10 @@ class SoalController extends Controller
 
     public function updateBank(Request $request, BankSoal $bankSoal): RedirectResponse
     {
-        $data = $this->validasiBankSoal($request);
+        $data = SaveBankSoalRequest::validasi($request);
         $mapelBerubah = (int) $bankSoal->id_mapel !== (int) $data['id_mapel'];
 
-        if ($mapelBerubah && $this->mapelBankTerkunci($bankSoal)) {
+        if ($mapelBerubah && $this->bankSoalService->mapelBankTerkunci($bankSoal)) {
             return redirect()
                 ->route('pengajar.soal.index')
                 ->withErrors(['id_mapel' => 'Mata pelajaran bank soal tidak dapat diubah karena sebagian soal di dalamnya sudah digunakan pada kuis.']);
@@ -71,7 +75,7 @@ class SoalController extends Controller
         DB::transaction(function () use ($bankSoal, $data, $mapelBerubah) {
             $bankSoal->update($data);
             if ($mapelBerubah) {
-                $this->sinkronkanMapelSoalAktif($bankSoal, (int) $data['id_mapel']);
+                $this->bankSoalService->sinkronkanMapelSoalAktif($bankSoal, (int) $data['id_mapel']);
             }
         });
 
@@ -82,7 +86,7 @@ class SoalController extends Controller
     {
         $idSoalList = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)->pluck('id_soal')->all();
 
-        if (! empty($this->idSoalYangDipakaiKuis($idSoalList))) {
+        if (! empty($this->bankSoalService->idSoalYangDipakaiKuis($idSoalList))) {
             return redirect()
                 ->route('pengajar.soal.index')
                 ->withErrors(['bank_soal' => 'Bank soal tidak dapat dihapus karena sebagian soal di dalamnya sudah digunakan pada kuis.']);
@@ -96,7 +100,7 @@ class SoalController extends Controller
     public function showBank(Request $request, BankSoal $bankSoal)
     {
         $daftarSoal = $this->saringDaftarSoal($request, $bankSoal);
-        $mapelById = $this->daftarMapel()->keyBy('id_mapel');
+        $mapelById = $this->bankSoalService->daftarMapel()->keyBy('id_mapel');
         $daftarTopik = Topik::with('bab')
             ->whereHas('bab', fn ($q) => $q->where('id_mapel', $bankSoal->id_mapel))
             ->orderBy('id_bab')
@@ -110,7 +114,7 @@ class SoalController extends Controller
             'tipeSoal' => self::TIPE_SOAL,
             'daftarSoal' => $daftarSoal,
             'daftarTopik' => $daftarTopik,
-            'dipakai' => $this->idSoalYangDipakaiKuis($daftarSoal->pluck('id_soal')->all()),
+            'dipakai' => $this->bankSoalService->idSoalYangDipakaiKuis($daftarSoal->pluck('id_soal')->all()),
             'totalBobotAktif' => (int) $bankSoal->soalAktif()->sum('bobot'),
         ]);
     }
@@ -121,7 +125,7 @@ class SoalController extends Controller
     public function cetakBank(BankSoal $bankSoal)
     {
         $daftarSoal = $bankSoal->soalAktif()->orderBy('id_soal')->get();
-        $mapel = $this->daftarMapel()->firstWhere('id_mapel', $bankSoal->id_mapel);
+        $mapel = $this->bankSoalService->daftarMapel()->firstWhere('id_mapel', $bankSoal->id_mapel);
 
         return view('pengajar.konten.soal.cetak', [
             'bankSoal' => $bankSoal,
@@ -134,12 +138,8 @@ class SoalController extends Controller
 
     public function storeSoal(Request $request, BankSoal $bankSoal): RedirectResponse
     {
-        $data = $this->validasiSoalManual($request, $bankSoal);
-
-        DB::transaction(function () use ($bankSoal, $data) {
-            $soal = $this->simpanRekamanSoalBaru($bankSoal, $data, 1);
-            $this->simpanKunciJawaban($soal, $data);
-        });
+        $data = SaveSoalManualRequest::validasi($request, $bankSoal);
+        DB::transaction(fn () => $this->bankSoalService->simpanSoalBaruBesertaKunci($bankSoal, $data, 1));
 
         return redirect()
             ->route('pengajar.soal.bank.show', $bankSoal)
@@ -156,10 +156,10 @@ class SoalController extends Controller
                 ->withErrors(['soal' => 'Soal berstatus arsip tidak dapat diubah.']);
         }
 
-        $data = $this->validasiSoalManual($request, $bankSoal);
-        $sudahDipakaiKuis = $this->sudahDipakaiKuis($soal->id_soal);
+        $data = SaveSoalManualRequest::validasi($request, $bankSoal);
+        $sudahDipakaiKuis = $this->bankSoalService->sudahDipakaiKuis($soal->id_soal);
 
-        DB::transaction(fn () => $this->prosesPerubahanSoal($bankSoal, $soal, $data, $sudahDipakaiKuis));
+        DB::transaction(fn () => $this->bankSoalService->prosesPerubahanSoal($bankSoal, $soal, $data, $sudahDipakaiKuis));
 
         $pesan = $sudahDipakaiKuis
             ? 'Soal sudah dipakai kuis: versi baru dibuat dan versi lama diarsipkan.'
@@ -172,7 +172,7 @@ class SoalController extends Controller
     {
         abort_unless((int) $soal->id_bank_soal === (int) $bankSoal->id_bank_soal, 404);
 
-        if ($this->sudahDipakaiKuis($soal->id_soal)) {
+        if ($this->bankSoalService->sudahDipakaiKuis($soal->id_soal)) {
             $soal->update(['status' => 'arsip']);
 
             return redirect()
@@ -224,151 +224,5 @@ class SoalController extends Controller
         }
 
         return $query->get();
-    }
-
-    private function mapelBankTerkunci(BankSoal $bankSoal): bool
-    {
-        $adaArsip = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)
-            ->where('status', 'arsip')
-            ->exists();
-
-        if ($adaArsip) {
-            return true;
-        }
-
-        $idSoalList = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)->pluck('id_soal')->all();
-
-        return ! empty($this->idSoalYangDipakaiKuis($idSoalList));
-    }
-
-    private function sinkronkanMapelSoalAktif(BankSoal $bankSoal, int $idMapelBaru): void
-    {
-        $idBabBaru = Bab::where('id_mapel', $idMapelBaru)->select('id_bab');
-        $idTopikBaru = Topik::whereIn('id_bab', $idBabBaru)->select('id_topik');
-
-        $soalAktif = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)->where('status', 'aktif');
-        $soalAktif->update(['id_mapel' => $idMapelBaru]);
-
-        $topikLama = Soal::where('id_bank_soal', $bankSoal->id_bank_soal)->where('status', 'aktif');
-        $topikLama->whereNotNull('id_topik');
-        $topikLama->whereNotIn('id_topik', $idTopikBaru)->update(['id_topik' => null]);
-    }
-
-    private function prosesPerubahanSoal(BankSoal $bankSoal, Soal $soal, array $data, bool $sudahDipakaiKuis): void
-    {
-        if ($sudahDipakaiKuis) {
-            $soal->update(['status' => 'arsip']);
-            $versiBaru = $this->simpanRekamanSoalBaru($bankSoal, $data, ((int) $soal->versi) + 1);
-            $this->simpanKunciJawaban($versiBaru, $data);
-
-            return;
-        }
-
-        $this->isiAtributSoal($soal, $bankSoal, $data);
-        $soal->save();
-
-        KunciJawaban::where('id_soal', $soal->id_soal)->delete();
-        $this->simpanKunciJawaban($soal, $data);
-    }
-
-    private function validasiBankSoal(Request $request): array
-    {
-        return SaveBankSoalRequest::validasi($request);
-    }
-
-    private function validasiSoalManual(Request $request, BankSoal $bankSoal): array
-    {
-        return SaveSoalManualRequest::validasi($request, $bankSoal);
-    }
-
-    private function simpanRekamanSoalBaru(BankSoal $bankSoal, array $data, int $versi): Soal
-    {
-        $soal = new Soal();
-        $soal->id_bank_soal = $bankSoal->id_bank_soal;
-        $this->isiAtributSoal($soal, $bankSoal, $data);
-        $soal->versi = $versi;
-        $soal->status = 'aktif';
-        $soal->save();
-
-        return $soal;
-    }
-
-    private function isiAtributSoal(Soal $soal, BankSoal $bankSoal, array $data): void
-    {
-        $soal->id_mapel = $bankSoal->id_mapel;
-        $soal->id_topik = $data['id_topik'] ?? null;
-        $soal->tipe = $data['tipe'];
-        $soal->pernyataan = $data['pernyataan'];
-        $soal->opsi_a = $data['opsi_a'];
-        $soal->opsi_b = $data['opsi_b'];
-        $soal->opsi_c = $data['opsi_c'];
-        $soal->opsi_d = $data['opsi_d'];
-        $soal->bobot = (int) $data['bobot'];
-    }
-
-    private function simpanKunciJawaban(Soal $soal, array $data): void
-    {
-        KunciJawaban::create([
-            'id_soal' => $soal->id_soal,
-            'jawaban_benar' => $data['jawaban_benar'],
-            'pembahasan' => $data['pembahasan'],
-        ]);
-    }
-
-    private function sudahDipakaiKuis(int $idSoal): bool
-    {
-        if (! Schema::hasTable('kuis_soal')) {
-            return false;
-        }
-
-        return DB::table('kuis_soal')->where('id_soal', $idSoal)->exists();
-    }
-
-    private function idSoalYangDipakaiKuis(array $idSoalList): array
-    {
-        if (empty($idSoalList) || ! Schema::hasTable('kuis_soal')) {
-            return [];
-        }
-
-        $baris = DB::table('kuis_soal')
-            ->whereIn('id_soal', $idSoalList)
-            ->pluck('id_soal')
-            ->all();
-
-        return array_values(array_unique(array_map('intval', $baris)));
-    }
-
-    private function daftarMapel(): Collection
-    {
-        if (Schema::hasTable('mata_pelajaran')) {
-            $baris = DB::table('mata_pelajaran')
-                ->select('id_mapel', 'nama')
-                ->orderBy('nama')
-                ->get();
-
-            if ($baris->isNotEmpty()) {
-                return $baris;
-            }
-        }
-
-        return collect([
-            (object) ['id_mapel' => 1, 'nama' => 'Mata Pelajaran Umum'],
-        ]);
-    }
-
-    private function daftarJenjang(): Collection
-    {
-        $bawaan = ['SD', 'SMP', 'SMA'];
-
-        if (Schema::hasTable('jenjang_pendidikan')) {
-            $dariDb = DB::table('jenjang_pendidikan')
-                ->orderBy('urutan')
-                ->pluck('nama')
-                ->all();
-
-            return collect(array_values(array_unique(array_filter(array_merge($dariDb, $bawaan)))));
-        }
-
-        return collect($bawaan);
     }
 }
