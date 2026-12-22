@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\JenjangPendidikan;
 use App\Models\MataPelajaran;
+use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -140,6 +141,25 @@ class JenjangPendidikanTest extends TestCase
             ->assertJsonFragment(['message' => 'Jenjang pendidikan tidak dapat dihapus karena masih memiliki mata pelajaran terkait.']);
 
         $this->assertDatabaseHas('jenjang_pendidikan', ['id_jenjang' => $jenjang->id_jenjang]);
+    }
+
+    public function test_hapus_jenjang_ditolak_jika_masih_digunakan_siswa(): void
+    {
+        $jenjang = JenjangPendidikan::create(['nama' => 'SMP', 'urutan' => 2]);
+        $siswa = User::factory()->create(['role' => 'siswa'])->siswa;
+        $siswa->update(['id_jenjang' => $jenjang->id_jenjang]);
+
+        $this->deleteJson('/jenjang/'.$jenjang->id_jenjang)
+            ->assertUnprocessable()
+            ->assertJsonFragment([
+                'message' => 'Jenjang pendidikan tidak dapat dihapus karena masih digunakan oleh siswa terdaftar.',
+            ]);
+
+        $this->assertDatabaseHas('jenjang_pendidikan', ['id_jenjang' => $jenjang->id_jenjang]);
+        $this->assertDatabaseHas('siswa', [
+            'id_siswa' => $siswa->id_siswa,
+            'id_jenjang' => $jenjang->id_jenjang,
+        ]);
     }
 
     public function test_siswa_tidak_dapat_mengelola_jenjang_pendidikan(): void
