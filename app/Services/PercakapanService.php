@@ -8,9 +8,6 @@ use App\Models\PercakapanPribadi;
 use App\Models\PesanPribadi;
 use App\Models\Siswa;
 use App\Models\User;
-use App\Support\Csv;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -254,26 +251,6 @@ class PercakapanService
         };
     }
 
-    private function formatBarisPesanCsv(int $nomor, PesanPribadi $pesan): array
-    {
-        $atribut = $pesan->toArray();
-        $dibaca = Arr::get($atribut, 'dibaca_pada');
-
-        return [
-            (string) $nomor,
-            $this->formatWaktuCsv(Arr::get($atribut, 'waktu_kirim')),
-            $this->sanitasiNilaiCsv((string) Arr::get($atribut, 'pengirim.nama', 'Pengguna')),
-            $this->sanitasiNilaiCsv((string) Arr::get($atribut, 'pengirim.peran', '-')),
-            $this->sanitasiNilaiCsv((string) Arr::get($atribut, 'isi', '')),
-            $dibaca ? 'Dibaca' : 'Terkirim',
-            $this->formatWaktuCsv($dibaca),
-        ];
-    }
-
-    private function formatWaktuCsv(mixed $waktu): string
-    {
-        return $this->sanitasiNilaiCsv($waktu ? Carbon::parse($waktu)->format('d/m/Y H:i') . ' WIB' : '-');
-    }
 
     private function simpanPesanBaru(PercakapanPribadi $percakapan, Pengguna|User $user, string $isi): PesanPribadi
     {
