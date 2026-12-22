@@ -13,7 +13,7 @@
             if (preg_match('/\b(1[0-2]|[7-9])\s*([A-D])?\b/i', $namaKls, $m)) {
                 $tk = (int) $m[1];
                 $jj = $tk <= 9 ? 'SMP' : 'SMA';
-                return "Kelas {$tk} ({$jj}) — Rombel A, B, C, D";
+                return "Kelas {$tk} ({$jj}) â€” Rombel A, B, C, D";
             }
             return 'Kelas Lainnya';
         }
@@ -24,7 +24,7 @@
             return 'Pendidikan: ' . ($baris->pendidikan_terakhir ?: 'Umum');
         }
         if ($slugModul === 'jenjang') {
-            return 'Tahap ' . ($baris->urutan ?? '-') . ' — ' . ($baris->nama ?? 'Jenjang');
+            return 'Tahap ' . ($baris->urutan ?? '-') . ' â€” ' . ($baris->nama ?? 'Jenjang');
         }
         if ($slugModul === 'mapel') {
             return 'Jenjang: ' . ($baris->jenjang?->nama ?? 'Umum');
@@ -32,7 +32,7 @@
         if ($slugModul === 'materi') {
             $babJudul = $baris->topik?->bab?->judul;
             $topikJudul = $baris->topik?->judul ?? 'Topik Umum';
-            return ($babJudul ? $babJudul . ' · ' : '') . $topikJudul;
+            return ($babJudul ? $babJudul . ' Â· ' : '') . $topikJudul;
         }
         if ($slugModul === 'bab') {
             return 'Mata Pelajaran: ' . ($baris->mataPelajaran?->nama ?? 'Umum');
@@ -50,14 +50,14 @@
             return 'Status Diskusi: ' . ucfirst((string) ($baris->status ?? 'Buka'));
         }
         if ($slugModul === 'pengumuman') {
-            return 'Sasaran: ' . ucfirst((string) ($baris->peran_sasaran ?? 'Semua')) . ' · Status: ' . ucfirst((string) ($baris->status ?? 'Tayang'));
+            return 'Sasaran: ' . ucfirst((string) ($baris->peran_sasaran ?? 'Semua')) . ' Â· Status: ' . ucfirst((string) ($baris->status ?? 'Tayang'));
         }
 
         // Fallback generik untuk modul lain (notifikasi, audit, dll.)
         foreach ($kolom as $c) {
             if (str_contains($c, '.')) {
                 $val = App\Support\Tampilan::nilai($baris, $c);
-                if ($val && $val !== '—') {
+                if ($val && $val !== 'â€”') {
                     return App\Support\Tampilan::label($c) . ': ' . $val;
                 }
             }
@@ -81,7 +81,7 @@
         });
     }
 
-    // Khusus Konten Pembelajaran (PBI-08 & PBI-07): Susun hierarki 3-Level: Bab ➔ Topik ➔ Materi Belajar
+    // Khusus Konten Pembelajaran (PBI-08 & PBI-07): Susun hierarki 3-Level: Bab âž” Topik âž” Materi Belajar
     $pohonBabKonten = collect();
     if ($slugModul === 'materi') {
         $materiByTopik = $koleksi->groupBy(fn ($m) => $m->id_topik ?? 0);
@@ -111,7 +111,7 @@
                 ];
             });
         } else {
-            // Untuk Siswa (atau saat mode pencarian): hanya tampilkan Bab ➔ Topik ➔ Materi dari hasil yang berhak dilihat siswa
+            // Untuk Siswa (atau saat mode pencarian): hanya tampilkan Bab âž” Topik âž” Materi dari hasil yang berhak dilihat siswa
             $pohonBabKonten = $koleksi->groupBy(fn ($m) => $m->topik?->bab?->id_bab ?? 0)
                 ->map(function ($materiPerBab) {
                     $babObj = $materiPerBab->first()?->topik?->bab;
@@ -140,7 +140,7 @@
 
 @section('aksi')
     <form class="cari" method="get" action="{{ route($s.'.index') }}">
-        <input type="search" name="q" value="{{ $cari }}" placeholder="Cari {{ strtolower($res['label']) }}…">
+        <input type="search" name="q" value="{{ $cari }}" placeholder="Cari {{ strtolower($res['label']) }}â€¦">
         <button class="tombol tombol-halus" type="submit">Cari</button>
     </form>
     @if($canManage)
@@ -158,7 +158,7 @@
 <div class="baris-aksi">
     <span class="chip chip-sorot">{{ $res['kelompok'] }}</span>
     <span class="chip">Menampilkan <b>{{ $rows->total() }}</b> baris</span>
-    @if($cari !== '')<span class="chip chip-sorot">Kata kunci: “{{ $cari }}” · <a href="{{ route($s.'.index') }}">bersihkan</a></span>@endif
+    @if($cari !== '')<span class="chip chip-sorot">Kata kunci: â€œ{{ $cari }}â€ Â· <a href="{{ route($s.'.index') }}">bersihkan</a></span>@endif
     @if($canManage)
         <span class="chip chip-hijau">Peran Anda dapat mengubah data</span>
     @else
@@ -192,7 +192,7 @@
                     <option value="">Semua sesi</option>
                     @foreach($sessionOptions as $sesi)
                         <option value="{{ $sesi->id_sesi }}" @selected((string) ($filters['id_sesi'] ?? '') === (string) $sesi->id_sesi)>
-                            {{ $sesi->nama }} · {{ $sesi->tanggal_pertemuan->format('d M Y') }}
+                            {{ $sesi->nama }} Â· {{ $sesi->tanggal_pertemuan->format('d M Y') }}
                         </option>
                     @endforeach
                 </select>
@@ -258,9 +258,9 @@
         <div class="alur-langkah">
             <span>Alur Konten Pembelajaran:</span>
             <span class="alur-tahap"><b>1</b> Bab</span>
-            <span class="alur-panah">➔</span>
+            <span class="alur-panah">âž”</span>
             <span class="alur-tahap"><b>2</b> Topik</span>
-            <span class="alur-panah">➔</span>
+            <span class="alur-panah">âž”</span>
             <span class="alur-tahap"><b>3</b> Materi Belajar</span>
         </div>
     </div>
@@ -269,7 +269,7 @@
 @if(!$rows->isEmpty())
     <div class="drill-toolbar">
         <div class="drill-toolbar-kiri">
-            <input type="search" id="saring-instan-modul" class="drill-input-instan" placeholder="Ketik untuk saring cepat {{ $slugModul === 'materi' ? 'bab, topik, atau materi belajar' : 'baris & grup' }} di halaman ini…" autocomplete="off">
+            <input type="search" id="saring-instan-modul" class="drill-input-instan" placeholder="Ketik untuk saring cepat {{ $slugModul === 'materi' ? 'bab, topik, atau materi belajar' : 'baris & grup' }} di halaman iniâ€¦" autocomplete="off">
             <span id="status-saring-instan" class="chip" style="display:none;"></span>
         </div>
     </div>
@@ -282,7 +282,7 @@
         </p>
     </div>
 @elseif($slugModul === 'materi')
-    {{-- TAMPILAN GABUNGAN 3-LEVEL: BAB ➔ TOPIK ➔ MATERI BELAJAR --}}
+    {{-- TAMPILAN GABUNGAN 3-LEVEL: BAB âž” TOPIK âž” MATERI BELAJAR --}}
     <div class="drill-daftar" id="wadah-drill-modul">
         @foreach($pohonBabKonten as $idBabKey => $itemBab)
             @php
@@ -305,7 +305,7 @@
                                 <a class="tautan-aksi" href="{{ route('bab.edit', $babObj->id_bab) }}">Ubah Bab</a>
                             </span>
                         @endif
-                        <span class="drill-panah" aria-hidden="true">▾</span>
+                        <span class="drill-panah" aria-hidden="true">â–¾</span>
                     </div>
                 </summary>
                 <div class="drill-topik-wadah">
@@ -328,7 +328,7 @@
                                             <a class="tautan-aksi" href="{{ route('topik.edit', $topikObj->id_topik) }}">Ubah Topik</a>
                                         </span>
                                     @endif
-                                    <span class="drill-panah" aria-hidden="true">▾</span>
+                                    <span class="drill-panah" aria-hidden="true">â–¾</span>
                                 </div>
                             </summary>
                             <div class="drill-isi panel-tabel">
@@ -371,7 +371,7 @@
                                                     @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
                                                         <form method="post" action="{{ route($s.'.destroy', $id) }}"
-                                                              data-konfirmasi="Hapus {{ $res['satu'] }} ini?">
+                                                              @if($s === 'forum') data-forum-judul="{{ $baris->judul ?? $res['satu'] }}" onsubmit="return fmResourceOpenDeleteModal(this)" @else data-konfirmasi="Hapus {{ $res['satu'] }} ini?" @endif>
                                                             @csrf @method('DELETE')
                                                             <button class="tautan-aksi tautan-bahaya" type="submit">Hapus</button>
                                                         </form>
@@ -414,7 +414,7 @@
                         @endif
                     </div>
                     <div class="drill-kepala-kanan">
-                        <span class="drill-panah" aria-hidden="true">▾</span>
+                        <span class="drill-panah" aria-hidden="true">â–¾</span>
                     </div>
                 </summary>
                 <div class="drill-isi panel-tabel">
@@ -448,7 +448,7 @@
                                     @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
                                         <form method="post" action="{{ route($s.'.destroy', $id) }}"
-                                              data-konfirmasi="Hapus {{ $res['satu'] }} ini?">
+                                              @if($s === 'forum') data-forum-judul="{{ $baris->judul ?? $res['satu'] }}" onsubmit="return fmResourceOpenDeleteModal(this)" @else data-konfirmasi="Hapus {{ $res['satu'] }} ini?" @endif>
                                             @csrf @method('DELETE')
                                             <button class="tautan-aksi tautan-bahaya" type="submit">Hapus</button>
                                         </form>
@@ -585,4 +585,117 @@
     })();
 </script>
 @endpush
+@if($s === 'forum')
+<style>
+  .fm-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.55);
+  }
+  .fm-modal-backdrop.show {
+    display: flex;
+  }
+  .fm-modal {
+    width: 100%;
+    max-width: 500px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #0f172a;
+    border-radius: 18px;
+    padding: 24px 26px;
+    box-shadow: 4px 6px 0 #0f172a;
+  }
+  .fm-modal-title {
+    margin: 0 0 10px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .fm-modal-desc {
+    margin: 0 0 22px;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: #475569;
+  }
+  .fm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .fm-btn {
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  .fm-btn:hover {
+    background: #f8fafc;
+  }
+  .fm-btn-danger {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1.5px solid #0f172a;
+    font-weight: 700;
+  }
+  .fm-btn-danger:hover {
+    background: #b91c1c;
+  }
+</style>
+
+<div class="fm-modal-backdrop" id="fmResourceDeleteModal" onclick="if (event.target === this) fmResourceCloseDeleteModal()">
+  <div class="fm-modal" role="dialog" aria-modal="true" aria-labelledby="fmResourceDeleteTitle">
+    <h3 class="fm-modal-title" id="fmResourceDeleteTitle">Hapus topik diskusi secara permanen?</h3>
+    <p class="fm-modal-desc" id="fmResourceDeleteDesc">Topik diskusi beserta seluruh balasannya akan dihapus permanen dan tidak dapat dikembalikan.</p>
+    <div class="fm-modal-actions">
+      <button type="button" class="fm-btn" onclick="fmResourceCloseDeleteModal()">Batal</button>
+      <button type="button" class="fm-btn fm-btn-danger" id="fmResourceConfirmDeleteBtn">Ya, Hapus Permanen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let fmPendingDeleteForm = null;
+
+  function fmResourceOpenDeleteModal(form) {
+    if (form.dataset.fmConfirmed === '1') {
+      return true;
+    }
+    fmPendingDeleteForm = form;
+    const judul = form.getAttribute('data-forum-judul') || 'topik diskusi ini';
+    const desc = document.getElementById('fmResourceDeleteDesc');
+    if (desc) {
+      desc.textContent = 'Topik "' + judul + '" beserta seluruh balasannya akan dihapus permanen dan tidak dapat dikembalikan.';
+    }
+    const modal = document.getElementById('fmResourceDeleteModal');
+    if (modal) modal.classList.add('show');
+    return false;
+  }
+
+  function fmResourceCloseDeleteModal() {
+    const modal = document.getElementById('fmResourceDeleteModal');
+    if (modal) modal.classList.remove('show');
+    fmPendingDeleteForm = null;
+  }
+
+  document.getElementById('fmResourceConfirmDeleteBtn')?.addEventListener('click', function () {
+    if (!fmPendingDeleteForm) return;
+    fmPendingDeleteForm.dataset.fmConfirmed = '1';
+    fmPendingDeleteForm.submit();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') fmResourceCloseDeleteModal();
+  });
+</script>
+@endif
 @endsection
