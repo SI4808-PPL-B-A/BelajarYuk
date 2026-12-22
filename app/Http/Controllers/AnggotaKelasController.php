@@ -18,11 +18,22 @@ class AnggotaKelasController extends Controller
             'target' => ['required', 'integer', Rule::exists('siswa', 'id_siswa')],
         ]);
 
-        if ($kelas->siswa()->where('siswa.id_siswa', $data['target'])->exists()) {
-            return back()->with('gagal', 'Siswa sudah menjadi anggota kelas ini.');
-        }
+        $hasil = DB::transaction(function () use ($kelas, $data): ?string {
+            $kelas = Kelas::query()->lockForUpdate()->findOrFail($kelas->id_kelas);
+            if ($kelas->siswa()->where('siswa.id_siswa', $data['target'])->exists()) {
+                return 'Siswa sudah menjadi anggota kelas ini.';
+            }
+            if ($kelas->kuota !== null && $kelas->siswa()->count() >= $kelas->kuota) {
+                return 'Kuota kelas sudah penuh.';
+            }
 
-        $kelas->siswa()->attach($data['target'], ['bergabung_pada' => now()]);
+            $kelas->siswa()->attach($data['target'], ['bergabung_pada' => now()]);
+
+            return null;
+        });
+        if ($hasil !== null) {
+            return back()->with('gagal', $hasil);
+        }
 
         return back()->with('sukses', 'Siswa berhasil ditambahkan ke kelas.');
     }
