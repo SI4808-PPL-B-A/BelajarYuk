@@ -161,7 +161,7 @@ class BimbinganController extends Controller
 
         $this->pastikanAksesPengajar($request, (int) $bimbingan->id_pengajar, 'Anda hanya dapat menindaklanjuti permintaan bimbingan yang ditujukan kepada Anda.');
         $request->validate(['status' => ['required', 'in:disetujui,ditolak'], 'catatan_pengajar' => ['nullable', 'string', 'max:1000']]);
-        $error = $this->ubahStatusMenunggu($bimbingan, $request, 'Permintaan ini sudah diproses sebelumnya.');
+        $error = $this->ubahStatusMenunggu($bimbingan, $request, 'Permintaan ini sudah diproses sebelumnya.', true);
         if ($error !== null) {
             return back()->withErrors(['status' => $error]);
         }
@@ -323,12 +323,12 @@ class BimbinganController extends Controller
         return null;
     }
 
-    private function ubahStatusMenunggu(PermintaanBimbingan $bimbingan, Request $request, string $pesanGagal): ?string
+    private function ubahStatusMenunggu(PermintaanBimbingan $bimbingan, Request $request, string $pesanGagal, bool $izinkanCatatanPengajar = false): ?string
     {
         $error = null;
         $statusBaru = (string) $request->input('status');
-        $adaCatatan = $request->exists('catatan_pengajar');
-        $catatan = $request->input('catatan_pengajar');
+        $adaCatatan = $izinkanCatatanPengajar && $request->exists('catatan_pengajar');
+        $catatan = $izinkanCatatanPengajar ? $request->input('catatan_pengajar') : null;
 
         DB::transaction(function () use ($bimbingan, $statusBaru, $adaCatatan, $catatan, $pesanGagal, &$error) {
             $locked = PermintaanBimbingan::whereKey($bimbingan->getKey())->lockForUpdate()->first();
