@@ -578,4 +578,57 @@ class Pbi17PercakapanPribadiTest extends TestCase
             ->assertOk()
             ->assertSee('KataKunciUnikArsipPbi17');
     }
+
+    public function test_siswa_melanjutkan_ruang_percakapan_terbuka_dengan_pengajar_yang_sama(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+
+        $ruangTerbuka = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'terbuka',
+            'terbuka_pada' => now()->subHour(),
+            'tertutup_pada' => null,
+        ]);
+
+        $hasil = app(\App\Services\PercakapanService::class)
+            ->bukaAtauBuatPercakapan($siswaUser, $pengajar->id_pengajar, 'Pesan lanjutan pada ruang terbuka');
+
+        $this->assertSame($ruangTerbuka->id_percakapan, $hasil->id_percakapan);
+        $this->assertDatabaseHas('pesan_pribadi', [
+            'id_percakapan' => $ruangTerbuka->id_percakapan,
+            'isi' => 'Pesan lanjutan pada ruang terbuka',
+        ]);
+    }
+
+    public function test_siswa_membuat_ruang_percakapan_baru_jika_ruang_sebelumnya_sudah_tertutup(): void
+    {
+        $siswaUser = Pengguna::where('peran', 'siswa')->firstOrFail();
+        $siswa = Siswa::where('id_pengguna', $siswaUser->id_pengguna)->firstOrFail();
+        $pengajar = Pengajar::firstOrFail();
+
+        PercakapanPribadi::where('id_siswa', $siswa->id_siswa)
+            ->where('id_pengajar', $pengajar->id_pengajar)
+            ->update(['status' => 'tertutup', 'tertutup_pada' => now()]);
+
+        $ruangTertutup = PercakapanPribadi::create([
+            'id_siswa' => $siswa->id_siswa,
+            'id_pengajar' => $pengajar->id_pengajar,
+            'status' => 'tertutup',
+            'terbuka_pada' => now()->subDay(),
+            'tertutup_pada' => now()->subHour(),
+        ]);
+
+        $ruangBaru = app(\App\Services\PercakapanService::class)
+            ->bukaAtauBuatPercakapan($siswaUser, $pengajar->id_pengajar, 'Pesan baru setelah ruang ditutup');
+
+        $this->assertNotSame($ruangTertutup->id_percakapan, $ruangBaru->id_percakapan);
+        $this->assertSame('terbuka', $ruangBaru->status);
+        $this->assertDatabaseHas('pesan_pribadi', [
+            'id_percakapan' => $ruangBaru->id_percakapan,
+            'isi' => 'Pesan baru setelah ruang ditutup',
+        ]);
+    }
 }
