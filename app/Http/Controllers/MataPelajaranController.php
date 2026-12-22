@@ -101,6 +101,18 @@ class MataPelajaranController extends Controller
             ], 422);
         }
 
+        if ($mapel->bab()->exists()) {
+            return response()->json([
+                'message' => 'Mata pelajaran tidak dapat dihapus karena masih memiliki bab terkait.',
+            ], 422);
+        }
+
+        if ($mapel->soal()->exists()) {
+            return response()->json([
+                'message' => 'Mata pelajaran tidak dapat dihapus karena masih memiliki soal terkait.',
+            ], 422);
+        }
+
         $mapel->delete();
 
         return response()->json(['message' => 'Mata pelajaran berhasil dihapus.']);

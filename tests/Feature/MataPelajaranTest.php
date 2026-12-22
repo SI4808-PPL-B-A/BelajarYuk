@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\JenjangPendidikan;
+use App\Models\Bab;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\Soal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -170,6 +172,55 @@ class MataPelajaranTest extends TestCase
             ->assertJsonFragment(['message' => 'Mata pelajaran tidak dapat dihapus karena masih memiliki kelas terkait.']);
 
         $this->assertDatabaseHas('mata_pelajaran', ['id_mapel' => $mapel->id_mapel]);
+    }
+
+    public function test_hapus_mapel_ditolak_jika_masih_ada_bab_terkait(): void
+    {
+        $jenjang = $this->buatJenjang();
+        $mapel = MataPelajaran::create([
+            'kode' => 'IPA',
+            'nama' => 'Ilmu Pengetahuan Alam',
+            'id_jenjang' => $jenjang->id_jenjang,
+        ]);
+        $bab = Bab::create([
+            'id_mapel' => $mapel->id_mapel,
+            'judul' => 'Bab ekosistem',
+            'urutan' => 1,
+        ]);
+
+        $this->deleteJson('/mapel/'.$mapel->id_mapel)
+            ->assertUnprocessable()
+            ->assertJsonFragment([
+                'message' => 'Mata pelajaran tidak dapat dihapus karena masih memiliki bab terkait.',
+            ]);
+
+        $this->assertDatabaseHas('mata_pelajaran', ['id_mapel' => $mapel->id_mapel]);
+        $this->assertDatabaseHas('bab', ['id_bab' => $bab->id_bab, 'id_mapel' => $mapel->id_mapel]);
+    }
+
+    public function test_hapus_mapel_ditolak_jika_masih_ada_soal_terkait(): void
+    {
+        $jenjang = $this->buatJenjang();
+        $mapel = MataPelajaran::create([
+            'kode' => 'IPA',
+            'nama' => 'Ilmu Pengetahuan Alam',
+            'id_jenjang' => $jenjang->id_jenjang,
+        ]);
+        $soal = Soal::create([
+            'id_mapel' => $mapel->id_mapel,
+            'tipe' => 'uraian',
+            'pernyataan' => 'Jelaskan hubungan antarmakhluk hidup.',
+            'status' => 'aktif',
+        ]);
+
+        $this->deleteJson('/mapel/'.$mapel->id_mapel)
+            ->assertUnprocessable()
+            ->assertJsonFragment([
+                'message' => 'Mata pelajaran tidak dapat dihapus karena masih memiliki soal terkait.',
+            ]);
+
+        $this->assertDatabaseHas('mata_pelajaran', ['id_mapel' => $mapel->id_mapel]);
+        $this->assertDatabaseHas('soal', ['id_soal' => $soal->id_soal, 'id_mapel' => $mapel->id_mapel]);
     }
 
     public function test_siswa_tidak_dapat_mengelola_mata_pelajaran(): void
