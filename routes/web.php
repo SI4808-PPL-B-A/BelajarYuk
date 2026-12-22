@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\KeahlianController;
 use App\Http\Controllers\AbsensiBulkController;
 use App\Http\Controllers\AkademikController;
+use App\Http\Controllers\AnggotaKelasController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
@@ -101,8 +102,9 @@ foreach ($dualModules as $pbiKey => $cfg) {
         ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.destroy");
 
     Route::middleware('auth')->group(function () use ($s, $pbiKey) {
-        Route::post("{$s}/{id}/tautan", [ResourceController::class, 'attach'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.attach");
-        Route::delete("{$s}/{id}/tautan", [ResourceController::class, 'detach'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.detach");
+        $pivotController = $s === 'kelas' ? AnggotaKelasController::class : ResourceController::class;
+        Route::post("{$s}/{id}/tautan", [$pivotController, 'attach'])->middleware('role:admin,pengajar')->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.attach");
+        Route::delete("{$s}/{id}/tautan", [$pivotController, 'detach'])->middleware('role:admin,pengajar')->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.detach");
         Route::post("{$s}/{id}/anak", [ResourceController::class, 'storeChild'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.anak.store");
         Route::patch("{$s}/{id}/anak/{anak}", [ResourceController::class, 'updateChild'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.anak.ubah");
         Route::delete("{$s}/{id}/anak/{anak}", [ResourceController::class, 'destroyChild'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.anak.hapus");
