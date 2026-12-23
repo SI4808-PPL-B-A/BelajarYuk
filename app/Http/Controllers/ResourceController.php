@@ -686,5 +686,17 @@ class ResourceController extends Controller
                 'id_siswa' => 'Siswa tidak terdaftar pada kelas yang dipilih.',
             ]);
         }
+
+        $duplikat = DB::table('absensi')
+            ->where('id_sesi', $idSesi)
+            ->where('id_siswa', $idSiswa);
+        if ($row) {
+            $duplikat->where('id_absensi', '<>', $row->getKey());
+        }
+        if ($duplikat->exists()) {
+            throw ValidationException::withMessages([
+                'id_sesi' => 'Absensi siswa untuk sesi pertemuan ini sudah tercatat.',
+            ]);
+        }
     }
 }
