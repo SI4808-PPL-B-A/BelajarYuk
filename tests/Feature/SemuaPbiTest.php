@@ -259,4 +259,58 @@ class SemuaPbiTest extends TestCase
         $this->assertStringNotContainsString('Jejak audit terbaru', $isi['siswa']);
         $this->assertStringNotContainsString('Tugas yang belum Anda kumpulkan', $isi['admin']);
     }
+
+    public function test_pivot_resource_controller_dan_penghapusan_anak_oleh_admin(): void
+    {
+        $admin = $this->akun('admin');
+        $siswa = $this->akun('siswa');
+        $kelas = \App\Models\Kelas::firstOrFail();
+        $profilSiswa = \App\Models\Siswa::firstOrFail();
+
+        \Illuminate\Support\Facades\DB::table('anggota_kelas')
+            ->where(['id_kelas' => $kelas->id_kelas, 'id_siswa' => $profilSiswa->id_siswa])
+            ->delete();
+
+        $buatRequestPivot = function (string $method, array $payload) {
+            $req = \Illuminate\Http\Request::create('/kelas/tautan', $method, $payload);
+            $route = (new \Illuminate\Routing\Route([$method], '/kelas/{id}/tautan', []))->bind($req);
+            $route->setParameter('pbi', 'PBI-06');
+            $req->setRouteResolver(fn () => $route);
+
+            return $req;
+        };
+
+        $this->actingAs($admin);
+        $controller = app(\App\Http\Controllers\ResourceController::class);
+
+        $controller->attach($buatRequestPivot('POST', ['target' => $profilSiswa->id_siswa]), $kelas->id_kelas);
+        $this->assertDatabaseHas('anggota_kelas', [
+            'id_kelas' => $kelas->id_kelas,
+            'id_siswa' => $profilSiswa->id_siswa,
+        ]);
+
+        $duplikatResp = $controller->attach($buatRequestPivot('POST', ['target' => $profilSiswa->id_siswa]), $kelas->id_kelas);
+        $this->assertTrue($duplikatResp->getSession()->has('gagal'));
+
+        $controller->detach($buatRequestPivot('DELETE', ['target' => $profilSiswa->id_siswa]), $kelas->id_kelas);
+        $this->assertDatabaseMissing('anggota_kelas', [
+            'id_kelas' => $kelas->id_kelas,
+            'id_siswa' => $profilSiswa->id_siswa,
+        ]);
+
+        // Admin tetap berhak menghapus balasan diskusi milik pengguna lain.
+        $topik = \App\Models\TopikDiskusi::firstOrFail();
+        $balasan = \App\Models\BalasanDiskusi::create([
+            'id_topik_diskusi' => $topik->id_topik_diskusi,
+            'id_penulis' => $siswa->id_pengguna,
+            'isi' => 'Balasan untuk uji moderasi admin.',
+            'diterima_sebagai_jawaban_utama' => false,
+            'dibuat_pada' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->delete("/forum/{$topik->id_topik_diskusi}/anak/{$balasan->id_balasan}")
+            ->assertRedirect();
+        $this->assertNull($balasan->fresh());
+    }
 }
