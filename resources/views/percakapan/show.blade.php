@@ -20,7 +20,7 @@
     width: 100%;
     max-width: 100%;
     margin: 0;
-    height: calc(100vh - 136px);
+    height: calc(100vh - 122px);
     min-height: 460px;
     overflow: hidden;
     display: flex;
@@ -442,7 +442,7 @@
 
   .ch-textarea {
     width: 100%;
-    min-height: 68px;
+    min-height: 52px;
     max-height: 130px;
     border: 1.5px solid #111827;
     border-radius: 10px;
@@ -791,6 +791,13 @@
     <form method="POST" id="formEditMsg">
       @csrf
       @method('PATCH')
+      <div id="editQuotePreview" style="display:none;border-left:3px solid #16a34a;background:#f0fdf4;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#166534;user-select:none;">
+        <div style="font-size:11px;font-weight:700;margin-bottom:2px;display:flex;justify-content:space-between;gap:8px;">
+          <span id="editQuoteName"></span>
+          <span style="background:#dcfce7;padding:1px 7px;border-radius:999px;font-size:10px;">Tidak dapat diubah</span>
+        </div>
+        <div id="editQuoteText" style="color:#14532d;white-space:pre-wrap;word-break:break-word;"></div>
+      </div>
       <textarea name="isi" id="editMsgTextarea" class="ch-textarea" required></textarea>
       <div class="ch-modal-actions">
         <button type="button" class="ch-btn" data-close-modal="modalEditMsg">Batal</button>
@@ -1030,8 +1037,36 @@
         }
 
         if (action === 'edit') {
-          document.getElementById('formEditMsg').action = item.dataset.editUrl;
-          document.getElementById('editMsgTextarea').value = item.dataset.body || '';
+          const formEdit = document.getElementById('formEditMsg');
+          const txtEdit = document.getElementById('editMsgTextarea');
+          const qBox = document.getElementById('editQuotePreview');
+          const qName = document.getElementById('editQuoteName');
+          const qText = document.getElementById('editQuoteText');
+          formEdit.action = item.dataset.editUrl;
+
+          const rawBody = item.dataset.body || '';
+          const matchQuote = rawBody.match(/^(>\s*\[Balas:\s*([^\]]+)\]\s*(.+?)\r?\n\r?\n)([\s\S]*)$/);
+          if (matchQuote) {
+            formEdit.dataset.quotePrefix = matchQuote[1];
+            qName.textContent = 'Membalas · ' + matchQuote[2].trim();
+            qText.textContent = matchQuote[3].trim();
+            qBox.style.display = 'block';
+            txtEdit.value = matchQuote[4];
+          } else {
+            formEdit.dataset.quotePrefix = '';
+            qBox.style.display = 'none';
+            txtEdit.value = rawBody;
+          }
+
+          if (!formEdit.dataset.quoteBound) {
+            formEdit.dataset.quoteBound = '1';
+            formEdit.addEventListener('submit', function () {
+              if (formEdit.dataset.quotePrefix) {
+                txtEdit.value = formEdit.dataset.quotePrefix + txtEdit.value.trim();
+              }
+            });
+          }
+
           document.getElementById('modalEditMsg').classList.add('is-open');
         }
 

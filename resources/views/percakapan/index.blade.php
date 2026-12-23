@@ -99,6 +99,7 @@
     display: none;
   }
   .pc-dropdown.show { display: block; }
+  .pc-dropdown.drop-up { top: auto; bottom: calc(100% + 6px); }
   .pc-menu-item {
     width: 100%;
     display: flex;
@@ -188,9 +189,7 @@
     @endif
   </div>
 
-  @if(session('sukses'))
-    <div class="pc-alert pc-alert-ok">{{ session('sukses') }}</div>
-  @endif
+  
 
   @if($errors->any())
     <div class="pc-alert pc-alert-err">{{ $errors->first() }}</div>
@@ -391,8 +390,10 @@
     const wasOpen = menu && menu.classList.contains('show');
     pcCloseAllMenus();
     if (!wasOpen && menu && row) {
+      menu.classList.remove('drop-up');
       menu.classList.add('show');
       row.classList.add('pc-row-open');
+      if (menu.getBoundingClientRect().bottom > window.innerHeight - 16) { menu.classList.add('drop-up'); }
     }
   }
 
