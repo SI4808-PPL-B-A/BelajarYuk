@@ -229,23 +229,8 @@
     @if ($slots->isEmpty())
       <div class="b-empty">Belum ada slot bimbingan yang tersedia saat ini.</div>
     @else
-      @php
-        $sekarang = now();
-        $slotsUrut = collect($slots)->sort(function ($a, $b) use ($sekarang) {
-            $wa = \Illuminate\Support\Carbon::parse($a->slot_waktu ?? $a->waktu_mulai ?? $sekarang);
-            $wb = \Illuminate\Support\Carbon::parse($b->slot_waktu ?? $b->waktu_mulai ?? $sekarang);
-            $pastA = $wa->lt($sekarang);
-            $pastB = $wb->lt($sekarang);
-            $tierA = (!$pastA && $a->status === 'terbuka') ? 0 : ((!$pastA && $a->status === 'penuh') ? 1 : 2);
-            $tierB = (!$pastB && $b->status === 'terbuka') ? 0 : ((!$pastB && $b->status === 'penuh') ? 1 : 2);
-            if ($tierA !== $tierB) {
-                return $tierA <=> $tierB;
-            }
-            return $tierA < 2 ? ($wa->timestamp <=> $wb->timestamp) : ($wb->timestamp <=> $wa->timestamp);
-        })->values();
-      @endphp
       <div class="b-slot-grid">
-        @foreach ($slotsUrut as $slot)
+        @foreach ($slots as $slot)
           @php
             $terisi = (int) ($slot->terisi_count ?? 0);
             $sisa = max(0, (int) $slot->kuota - $terisi);
