@@ -38,9 +38,15 @@
             <article class="panel" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
                 <div>
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
-                        <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:9999px; font-size:11.5px; font-weight:600; background:rgba(22,163,74,0.14); color:#16a34a; border:1px solid rgba(22,163,74,0.35);">
-                            Dibuka
-                        </span>
+                        @if($program->isLewatTenggat())
+                            <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:9999px; font-size:11.5px; font-weight:600; background:rgba(220,38,38,0.14); color:#dc2626; border:1px solid rgba(220,38,38,0.35);">
+                                Tenggat Lewat
+                            </span>
+                        @else
+                            <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:9999px; font-size:11.5px; font-weight:600; background:rgba(22,163,74,0.14); color:#16a34a; border:1px solid rgba(22,163,74,0.35);">
+                                Dibuka
+                            </span>
+                        @endif
                         <span style="font-size:12px; font-weight:600; color:{{ $program->isLewatTenggat() ? '#dc2626' : 'var(--muted)' }}; font-variant-numeric:tabular-nums;">
                             {{ $program->labelTenggat() }}
                         </span>
