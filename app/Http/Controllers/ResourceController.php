@@ -749,4 +749,36 @@ class ResourceController extends Controller
 
         return null;
     }
+
+    // ─── Pivot: menautkan & melepas (PBI-03, PBI-06, PBI-12) ───────────────
+    protected function aksesPivot(Request $request, $id): array
+    {
+        $res = $this->res($request);
+        abort_unless(Pengguna::bolehKelolaResource($res, auth()->user()), 403);
+        $pivot = $res['pivot'] ?? null;
+        abort_unless($pivot, 404);
+
+        return [$pivot, $this->item($res, $id)];
+    }
+
+    public function attach(Request $request, $id)
+    {
+        [$pivot, $row] = $this->aksesPivot($request, $id);
+
+        $target = (int) $request->input('target');
+        $relasi = [$pivot['self'] => $id, $pivot['other'] => $target];
+        $tabelPivot = $pivot['table'];
+
+        if (! $target || DB::table($tabelPivot)->where($relasi)->exists()) {
+            return back()->with('gagal', 'Tautan itu sudah ada atau tidak valid.');
+        }
+
+        DB::table($tabelPivot)->insert(array_merge(
+            $relasi,
+            collect($pivot['extra'] ?? [])->map(fn ($nilai) => $nilai === 'now' ? now() : $nilai)->all()
+        ));
+        LogAudit::catatResource($row, 'tautkan');
+
+        return back()->with('sukses', $pivot['other_label'] . ' berhasil ditautkan.');
+    }
 }
