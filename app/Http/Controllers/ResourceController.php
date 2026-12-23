@@ -699,4 +699,27 @@ class ResourceController extends Controller
             ]);
         }
     }
+
+    protected function hapusRelasiResource(array $res, $id): void
+    {
+        if ($pivot = $res['pivot'] ?? null) {
+            DB::table($pivot['table'])->where($pivot['self'], $id)->delete();
+        }
+        if ($child = $res['child'] ?? null) {
+            ($child['model'])::where($child['fk'], $id)->delete();
+        }
+    }
+
+    protected function halanganHapus(array $res, $row): ?string
+    {
+        $cek = $res['block_delete_if_used'] ?? $res['pivot']['block_delete_if_used'] ?? [];
+
+        foreach ($cek ?: [] as $tabel => $foreignKey) {
+            if (Schema::hasTable($tabel) && DB::table($tabel)->where($foreignKey, $row->getKey())->exists()) {
+                return "Penghapusan ditolak: data ini masih dipakai pada tabel \"{$tabel}\".";
+            }
+        }
+
+        return null;
+    }
 }
