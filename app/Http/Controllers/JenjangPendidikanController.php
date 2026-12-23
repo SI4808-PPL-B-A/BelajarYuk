@@ -92,6 +92,12 @@ class JenjangPendidikanController extends Controller
             ], 422);
         }
 
+        if ($jenjang->siswa()->exists()) {
+            return response()->json([
+                'message' => 'Jenjang pendidikan tidak dapat dihapus karena masih digunakan oleh siswa terdaftar.',
+            ], 422);
+        }
+
         $jenjang->delete();
 
         return response()->json(['message' => 'Jenjang pendidikan berhasil dihapus.']);
