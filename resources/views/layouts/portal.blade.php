@@ -206,6 +206,12 @@
                                     <span class="menu-label"><b>Kelola Beasiswa &amp; Program</b></span>
                                 </span>
                             </a>
+                            <a href="{{ route('admin.testimoni.index') }}" data-menu-teks="moderasi testimoni umpan balik rating ba-16 pbi-21" class="menu-item {{ request()->routeIs('admin.testimoni.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Moderasi Testimoni</b></span>
+                                </span>
+                            </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-item-kiri">
                                     <i data-lucide="message-square" class="menu-ikon" aria-hidden="true"></i>
@@ -255,6 +261,12 @@
                                     <span class="menu-label"><b>Beasiswa &amp; Program</b></span>
                                 </span>
                             </a>
+                            <a href="{{ route('pengajar.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan pengajar ba-16 pbi-21" class="menu-item {{ request()->routeIs('pengajar.testimoni.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Testimoni &amp; Ulasan</b></span>
+                                </span>
+                            </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-item-kiri">
                                     <i data-lucide="message-square" class="menu-ikon" aria-hidden="true"></i>
@@ -290,6 +302,12 @@
                                 <span class="menu-item-kiri">
                                     <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
                                     <span class="menu-label"><b>Beasiswa &amp; Program</b></span>
+                                </span>
+                            </a>
+                            <a href="{{ route('siswa.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan siswa ba-16 pbi-21" class="menu-item {{ request()->routeIs('siswa.testimoni.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Testimoni &amp; Ulasan</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">

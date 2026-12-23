@@ -16,6 +16,10 @@
                 <i data-lucide="graduation-cap" style="width:16px;height:16px;stroke-width:1.75;" aria-hidden="true"></i>
                 <span>Kelola Beasiswa</span>
             </a>
+            <a href="{{ route('admin.testimoni.index') }}" class="tombol">
+                <i data-lucide="star" style="width:16px;height:16px;stroke-width:1.75;" aria-hidden="true"></i>
+                <span>Moderasi Testimoni</span>
+            </a>
             <a href="{{ route('admin.pengumuman.index') }}" class="tombol tombol-utama">
                 <i data-lucide="megaphone" style="width:16px;height:16px;stroke-width:1.75;" aria-hidden="true"></i>
                 <span>Buka Kelola Pengumuman</span>
@@ -57,6 +61,21 @@
 
         <div class="panel" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
             <div>
+                <span style="font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">Testimoni &amp; Umpan Balik</span>
+                <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:30px; font-weight:700; color:var(--ink); margin-top:6px;">
+                    {{ \App\Models\Testimoni::count() }}
+                </div>
+                <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">
+                    {{ \App\Models\Testimoni::where('status_moderasi', 'menunggu')->count() }} Menunggu Moderasi
+                </div>
+            </div>
+            <a href="{{ route('admin.testimoni.index') }}" class="tombol tombol-halus tombol-kecil" style="align-self:flex-start;">
+                Moderasi Testimoni (PBI-21) &rarr;
+            </a>
+        </div>
+
+        <div class="panel" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div>
                 <span style="font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">Peran &amp; Pengguna</span>
                 <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:30px; font-weight:700; color:var(--ink); margin-top:6px;">
                     {{ \App\Models\User::count() }}
@@ -88,7 +107,7 @@
                     <span style="width:10px; height:10px; border-radius:9999px; background:#16a34a; display:inline-block;"></span>
                     Status Sistem Aktif
                 </div>
-                <div style="font-size:12.5px; color:var(--muted); margin-top:6px;">Autentikasi, Pengumuman, &amp; Beasiswa</div>
+                <div style="font-size:12.5px; color:var(--muted); margin-top:6px;">Pengumuman, Beasiswa, &amp; Testimoni</div>
             </div>
         </div>
     </div>
