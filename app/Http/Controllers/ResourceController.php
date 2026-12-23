@@ -671,9 +671,10 @@ class ResourceController extends Controller
         if (! DB::table('sesi_absensi')
             ->where('id_sesi', $idSesi)
             ->where('id_kelas', $idKelas)
+            ->whereDate('tanggal_pertemuan', $data['tanggal_pertemuan'])
             ->exists()) {
             throw ValidationException::withMessages([
-                'id_sesi' => 'Sesi absensi tidak sesuai dengan kelas yang dipilih.',
+                'id_sesi' => 'Pilih sesi pertemuan yang sesuai dengan kelas dan tanggal.',
             ]);
         }
 
