@@ -781,4 +781,16 @@ class ResourceController extends Controller
 
         return back()->with('sukses', $pivot['other_label'] . ' berhasil ditautkan.');
     }
+
+    public function detach(Request $request, $id)
+    {
+        [$pivot] = $this->aksesPivot($request, $id);
+
+        DB::table($pivot['table'])
+            ->where($pivot['self'], $id)
+            ->where($pivot['other'], (int) $request->input('target'))
+            ->delete();
+
+        return back()->with('sukses', 'Tautan berhasil dilepas.');
+    }
 }
