@@ -64,9 +64,11 @@
 
   .col-jadwal { width: 14%; }
   .col-pihak { width: 16%; }
-  .col-topik { width: 30%; }
+  .col-topik { width: 27%; }
   .col-balasan { width: 18%; }
-  .col-status { width: 10%; text-align: center !important; }
+  .col-status { width: 13%; text-align: center !important; }
+  .col-status .b-badge { white-space: normal; line-height: 1.25; text-align: center; border-radius: 12px; padding: 4px 10px; max-width: 100%; }
+  .b-table tbody tr:last-child td { border-bottom: none; }
   .col-aksi { width: 12%; text-align: center !important; }
 
   .b-name { font-weight: 700; color: #111827; line-height: 1.35; }
@@ -227,8 +229,23 @@
     @if ($slots->isEmpty())
       <div class="b-empty">Belum ada slot bimbingan yang tersedia saat ini.</div>
     @else
+      @php
+        $sekarang = now();
+        $slotsUrut = collect($slots)->sort(function ($a, $b) use ($sekarang) {
+            $wa = \Illuminate\Support\Carbon::parse($a->slot_waktu ?? $a->waktu_mulai ?? $sekarang);
+            $wb = \Illuminate\Support\Carbon::parse($b->slot_waktu ?? $b->waktu_mulai ?? $sekarang);
+            $pastA = $wa->lt($sekarang);
+            $pastB = $wb->lt($sekarang);
+            $tierA = (!$pastA && $a->status === 'terbuka') ? 0 : ((!$pastA && $a->status === 'penuh') ? 1 : 2);
+            $tierB = (!$pastB && $b->status === 'terbuka') ? 0 : ((!$pastB && $b->status === 'penuh') ? 1 : 2);
+            if ($tierA !== $tierB) {
+                return $tierA <=> $tierB;
+            }
+            return $tierA < 2 ? ($wa->timestamp <=> $wb->timestamp) : ($wb->timestamp <=> $wa->timestamp);
+        })->values();
+      @endphp
       <div class="b-slot-grid">
-        @foreach ($slots as $slot)
+        @foreach ($slotsUrut as $slot)
           @php
             $terisi = (int) ($slot->terisi_count ?? 0);
             $sisa = max(0, (int) $slot->kuota - $terisi);
