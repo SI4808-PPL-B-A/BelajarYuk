@@ -1,55 +1,86 @@
 @extends('layouts.app')
 
-@section('title', $program->nama_program . ' - Beasiswa BelajarYuk')
+@section('title', $program->nama_program . ' · Beasiswa BelajarYuk')
 
 @section('content')
-<div class="space-y-6 max-w-4xl">
+<div class="space-y-6">
     <div>
-        <a href="{{ route($role . '.beasiswa.index') }}" class="text-sm font-bold underline text-gray-700 hover:text-black">
-            &larr; Kembali ke Daftar Beasiswa &amp; Program
+        <a href="{{ route($role . '.beasiswa.index') }}" class="tombol tombol-halus tombol-kecil">
+            <i data-lucide="arrow-left" style="width:14px;height:14px;" aria-hidden="true"></i>
+            <span>Kembali ke Daftar Beasiswa</span>
         </a>
     </div>
 
-    <div class="bg-white border-thick rounded-brutal p-6 md:p-8 shadow-brutal space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-4">
-            <div>
-                <span class="px-2.5 py-1 text-xs font-bold uppercase rounded border border-green-900 bg-green-100 text-green-900">
-                    Status: {{ ucfirst($program->status) }}
-                </span>
-                <h1 class="text-3xl font-black tracking-tight mt-3">{{ $program->nama_program }}</h1>
-            </div>
-            <div class="text-right">
-                <div class="text-xs font-bold uppercase text-gray-500">Tenggat Pendaftaran</div>
-                <div class="text-lg font-mono font-black mt-0.5">
-                    {{ $program->tenggat ? $program->tenggat->format('d F Y') : 'Fleksibel' }}
-                </div>
-            </div>
-        </div>
-
+    {{-- Header Detail Program Stitch --}}
+    <section class="stitch-hero" style="margin-bottom:0;">
         <div>
-            <h2 class="text-lg font-black mb-2">Deskripsi Program</h2>
-            <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-                {{ $program->deskripsi ?: 'Belum ada deskripsi rinci untuk program ini.' }}
-            </p>
-        </div>
-
-        <div class="p-4 bg-gray-50 border-2 border-black rounded-lg">
-            <h2 class="text-lg font-black mb-2">Persyaratan Pendaftaran</h2>
-            <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-                {{ $program->persyaratan ?: 'Tidak ada persyaratan khusus yang dicantumkan.' }}
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px;">
+                <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:9999px; font-size:12px; font-weight:600; background:rgba(22,163,74,0.14); color:#16a34a; border:1px solid rgba(22,163,74,0.35);">
+                    Status: Dibuka
+                </span>
+                <span class="stitch-pil">
+                    {{ $program->labelTenggat() }}
+                </span>
+            </div>
+            <h1>{{ $program->nama_program }}</h1>
+            <p>
+                Tenggat pendaftaran:
+                <strong style="color:var(--ink);">{{ $program->tenggat ? $program->tenggat->format('d F Y') : 'Tanpa batas waktu' }}</strong>
             </p>
         </div>
 
         @if($program->tautan_pendaftaran)
-            <div class="pt-2">
-                <a href="{{ $program->tautan_pendaftaran }}"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="inline-flex items-center gap-2 px-6 py-3 bg-black text-white btn-brutal text-sm font-bold hover:bg-gray-800">
-                    Buka Formulir Pendaftaran Resmi &rarr;
+            <div class="stitch-hero-aksi">
+                <button type="button" id="btn-salin-tautan" data-url="{{ $program->tautan_pendaftaran }}" onclick="salinTautanBeasiswa(this.dataset.url)" class="tombol tombol-halus">
+                    <i data-lucide="copy" style="width:15px;height:15px;" aria-hidden="true"></i>
+                    <span id="label-salin-tautan">Salin Tautan</span>
+                </button>
+                <a href="{{ $program->tautan_pendaftaran }}" target="_blank" rel="noopener noreferrer" class="tombol tombol-utama">
+                    <span>Daftar Sekarang</span>
+                    <i data-lucide="external-link" style="width:15px;height:15px;" aria-hidden="true"></i>
                 </a>
             </div>
         @endif
+    </section>
+
+    {{-- Konten Detail 2 Kolom --}}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="panel lg:col-span-7" style="margin-bottom:0;">
+            <h2 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:17px; font-weight:700; color:var(--ink); margin:0 0 12px; display:flex; align-items:center; gap:8px;">
+                <i data-lucide="file-text" style="width:18px;height:18px;color:var(--muted);" aria-hidden="true"></i>
+                <span>Deskripsi Program</span>
+            </h2>
+            <p style="font-size:14px; color:var(--muted); line-height:1.7; white-space:pre-line; margin:0;">
+                {{ $program->deskripsi ?: 'Belum ada rincian deskripsi tambahan untuk program ini.' }}
+            </p>
+        </div>
+
+        <div class="panel lg:col-span-5" style="margin-bottom:0;">
+            <h2 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:17px; font-weight:700; color:var(--ink); margin:0 0 12px; display:flex; align-items:center; gap:8px;">
+                <i data-lucide="check-circle-2" style="width:18px;height:18px;color:var(--muted);" aria-hidden="true"></i>
+                <span>Persyaratan Pendaftaran</span>
+            </h2>
+            <p style="font-size:14px; color:var(--muted); line-height:1.7; white-space:pre-line; margin:0;">
+                {{ $program->persyaratan ?: 'Tidak ada persyaratan khusus yang dicantumkan.' }}
+            </p>
+        </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+    function salinTautanBeasiswa(url) {
+        const label = document.getElementById('label-salin-tautan');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).catch(function () {});
+        }
+        if (label) {
+            label.textContent = 'Tautan Disalin!';
+            setTimeout(function () {
+                label.textContent = 'Salin Tautan';
+            }, 2200);
+        }
+    }
+</script>
 @endsection
