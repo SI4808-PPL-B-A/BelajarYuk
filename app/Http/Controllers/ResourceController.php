@@ -805,6 +805,36 @@ class ResourceController extends Controller
         return [$res, $child, $this->item($res, $id)];
     }
 
+    public function storeChild(Request $request, $id)
+    {
+        [$res, $definisiAnak, $row] = $this->aksesUbahAnak($request, $id);
+        if ($res['slug'] === 'percakapan' && ($row->status ?? '') === 'tertutup') {
+            abort(403, 'Percakapan sudah tertutup.');
+        }
+
+        $fields = collect($definisiAnak['fields'] ?? [])->keyBy('name');
+        $aturan = $fields->map(fn ($field) => array_values(array_filter(explode('|', $field['rules'] ?? 'nullable'))))->all();
+        $label = $fields->map(fn ($field) => $field['label'])->all();
+
+        // Pemilik entri anak selalu diisi otomatis, jadi tidak wajib dikirim.
+        $aturanIdentitas = array_fill_keys(['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'], ['nullable', 'integer']);
+        $aturan = array_replace($aturan, array_intersect_key($aturanIdentitas, $aturan));
+
+        $data = $request->validate($aturan, [], $label);
+        $data = $this->isianCheckbox($fields, $request) + $data;
+
+        $model = $definisiAnak['model'];
+        $tabel = (new $model)->getTable();
+        $data[$definisiAnak['fk']] = $row->getKey();
+
+        $data = $this->isiMetadataAnak($tabel, $data);
+
+        $model::create($data);
+        LogAudit::catatResource($row, 'tambah_' . Str::slug($definisiAnak['label']));
+
+        return back()->with('sukses', $definisiAnak['label'] . ' berhasil ditambahkan.');
+    }
+
     protected function isiMetadataAnak(string $tabel, array $data): array
     {
         $kolomTabel = array_map('strtolower', Schema::getColumnListing($tabel));
