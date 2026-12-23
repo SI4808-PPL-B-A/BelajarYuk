@@ -64,11 +64,9 @@
 
   .col-jadwal { width: 14%; }
   .col-pihak { width: 16%; }
-  .col-topik { width: 27%; }
+  .col-topik { width: 30%; }
   .col-balasan { width: 18%; }
-  .col-status { width: 13%; text-align: center !important; }
-  .col-status .b-badge { white-space: normal; line-height: 1.25; text-align: center; border-radius: 12px; padding: 4px 10px; max-width: 100%; }
-  .b-table tbody tr:last-child td { border-bottom: none; }
+  .col-status { width: 10%; text-align: center !important; }
   .col-aksi { width: 12%; text-align: center !important; }
 
   .b-name { font-weight: 700; color: #111827; line-height: 1.35; }
