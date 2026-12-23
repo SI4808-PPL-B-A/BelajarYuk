@@ -13,7 +13,7 @@
             if (preg_match('/\b(1[0-2]|[7-9])\s*([A-D])?\b/i', $namaKls, $m)) {
                 $tk = (int) $m[1];
                 $jj = $tk <= 9 ? 'SMP' : 'SMA';
-                return "Kelas {$tk} ({$jj}) â€” Rombel A, B, C, D";
+                return "Kelas {$tk} ({$jj}) — Rombel A, B, C, D";
             }
             return 'Kelas Lainnya';
         }
@@ -24,7 +24,7 @@
             return 'Pendidikan: ' . ($baris->pendidikan_terakhir ?: 'Umum');
         }
         if ($slugModul === 'jenjang') {
-            return 'Tahap ' . ($baris->urutan ?? '-') . ' â€” ' . ($baris->nama ?? 'Jenjang');
+            return 'Tahap ' . ($baris->urutan ?? '-') . ' — ' . ($baris->nama ?? 'Jenjang');
         }
         if ($slugModul === 'mapel') {
             return 'Jenjang: ' . ($baris->jenjang?->nama ?? 'Umum');
@@ -32,7 +32,7 @@
         if ($slugModul === 'materi') {
             $babJudul = $baris->topik?->bab?->judul;
             $topikJudul = $baris->topik?->judul ?? 'Topik Umum';
-            return ($babJudul ? $babJudul . ' Â· ' : '') . $topikJudul;
+            return ($babJudul ? $babJudul . ' · ' : '') . $topikJudul;
         }
         if ($slugModul === 'bab') {
             return 'Mata Pelajaran: ' . ($baris->mataPelajaran?->nama ?? 'Umum');
@@ -50,14 +50,14 @@
             return 'Status Diskusi: ' . ucfirst((string) ($baris->status ?? 'Buka'));
         }
         if ($slugModul === 'pengumuman') {
-            return 'Sasaran: ' . ucfirst((string) ($baris->peran_sasaran ?? 'Semua')) . ' Â· Status: ' . ucfirst((string) ($baris->status ?? 'Tayang'));
+            return 'Sasaran: ' . ucfirst((string) ($baris->peran_sasaran ?? 'Semua')) . ' · Status: ' . ucfirst((string) ($baris->status ?? 'Tayang'));
         }
 
         // Fallback generik untuk modul lain (notifikasi, audit, dll.)
         foreach ($kolom as $c) {
             if (str_contains($c, '.')) {
                 $val = App\Support\Tampilan::nilai($baris, $c);
-                if ($val && $val !== 'â€”') {
+                if ($val && $val !== '—') {
                     return App\Support\Tampilan::label($c) . ': ' . $val;
                 }
             }
@@ -81,7 +81,7 @@
         });
     }
 
-    // Khusus Konten Pembelajaran (PBI-08 & PBI-07): Susun hierarki 3-Level: Bab âž” Topik âž” Materi Belajar
+    // Khusus Konten Pembelajaran (PBI-08 & PBI-07): Susun hierarki 3-Level: Bab ➔ Topik ➔ Materi Belajar
     $pohonBabKonten = collect();
     if ($slugModul === 'materi') {
         $materiByTopik = $koleksi->groupBy(fn ($m) => $m->id_topik ?? 0);
@@ -111,7 +111,7 @@
                 ];
             });
         } else {
-            // Untuk Siswa (atau saat mode pencarian): hanya tampilkan Bab âž” Topik âž” Materi dari hasil yang berhak dilihat siswa
+            // Untuk Siswa (atau saat mode pencarian): hanya tampilkan Bab ➔ Topik ➔ Materi dari hasil yang berhak dilihat siswa
             $pohonBabKonten = $koleksi->groupBy(fn ($m) => $m->topik?->bab?->id_bab ?? 0)
                 ->map(function ($materiPerBab) {
                     $babObj = $materiPerBab->first()?->topik?->bab;
@@ -140,7 +140,7 @@
 
 @section('aksi')
     <form class="cari" method="get" action="{{ route($s.'.index') }}">
-        <input type="search" name="q" value="{{ $cari }}" placeholder="Cari {{ strtolower($res['label']) }}â€¦">
+        <input type="search" name="q" value="{{ $cari }}" placeholder="Cari {{ strtolower($res['label']) }}…">
         <button class="tombol tombol-halus" type="submit">Cari</button>
     </form>
     @if($canManage)
@@ -158,7 +158,7 @@
 <div class="baris-aksi">
     <span class="chip chip-sorot">{{ $res['kelompok'] }}</span>
     <span class="chip">Menampilkan <b>{{ $rows->total() }}</b> baris</span>
-    @if($cari !== '')<span class="chip chip-sorot">Kata kunci: â€œ{{ $cari }}â€ Â· <a href="{{ route($s.'.index') }}">bersihkan</a></span>@endif
+    @if($cari !== '')<span class="chip chip-sorot">Kata kunci: “{{ $cari }}” · <a href="{{ route($s.'.index') }}">bersihkan</a></span>@endif
     @if($canManage)
         <span class="chip chip-hijau">Peran Anda dapat mengubah data</span>
     @else
@@ -192,7 +192,7 @@
                     <option value="">Semua sesi</option>
                     @foreach($sessionOptions as $sesi)
                         <option value="{{ $sesi->id_sesi }}" @selected((string) ($filters['id_sesi'] ?? '') === (string) $sesi->id_sesi)>
-                            {{ $sesi->nama }} Â· {{ $sesi->tanggal_pertemuan->format('d M Y') }}
+                            {{ $sesi->nama }} · {{ $sesi->tanggal_pertemuan->format('d M Y') }}
                         </option>
                     @endforeach
                 </select>
@@ -258,9 +258,9 @@
         <div class="alur-langkah">
             <span>Alur Konten Pembelajaran:</span>
             <span class="alur-tahap"><b>1</b> Bab</span>
-            <span class="alur-panah">âž”</span>
+            <span class="alur-panah">➔</span>
             <span class="alur-tahap"><b>2</b> Topik</span>
-            <span class="alur-panah">âž”</span>
+            <span class="alur-panah">➔</span>
             <span class="alur-tahap"><b>3</b> Materi Belajar</span>
         </div>
     </div>
@@ -269,7 +269,7 @@
 @if(!$rows->isEmpty())
     <div class="drill-toolbar">
         <div class="drill-toolbar-kiri">
-            <input type="search" id="saring-instan-modul" class="drill-input-instan" placeholder="Ketik untuk saring cepat {{ $slugModul === 'materi' ? 'bab, topik, atau materi belajar' : 'baris & grup' }} di halaman iniâ€¦" autocomplete="off">
+            <input type="search" id="saring-instan-modul" class="drill-input-instan" placeholder="Ketik untuk saring cepat {{ $slugModul === 'materi' ? 'bab, topik, atau materi belajar' : 'baris & grup' }} di halaman ini…" autocomplete="off">
             <span id="status-saring-instan" class="chip" style="display:none;"></span>
         </div>
     </div>
@@ -282,7 +282,7 @@
         </p>
     </div>
 @elseif($slugModul === 'materi')
-    {{-- TAMPILAN GABUNGAN 3-LEVEL: BAB âž” TOPIK âž” MATERI BELAJAR --}}
+    {{-- TAMPILAN GABUNGAN 3-LEVEL: BAB ➔ TOPIK ➔ MATERI BELAJAR --}}
     <div class="drill-daftar" id="wadah-drill-modul">
         @foreach($pohonBabKonten as $idBabKey => $itemBab)
             @php
@@ -305,7 +305,7 @@
                                 <a class="tautan-aksi" href="{{ route('bab.edit', $babObj->id_bab) }}">Ubah Bab</a>
                             </span>
                         @endif
-                        <span class="drill-panah" aria-hidden="true">â–¾</span>
+                        @if(request()->is('forum*'))<span class="drill-panah fm-chevron-btn" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>@else<span class="drill-panah" aria-hidden="true">▾</span>@endif
                     </div>
                 </summary>
                 <div class="drill-topik-wadah">
@@ -328,7 +328,7 @@
                                             <a class="tautan-aksi" href="{{ route('topik.edit', $topikObj->id_topik) }}">Ubah Topik</a>
                                         </span>
                                     @endif
-                                    <span class="drill-panah" aria-hidden="true">â–¾</span>
+                                    @if(request()->is('forum*'))<span class="drill-panah fm-chevron-btn" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>@else<span class="drill-panah" aria-hidden="true">▾</span>@endif
                                 </div>
                             </summary>
                             <div class="drill-isi panel-tabel">
@@ -370,9 +370,9 @@
                                                     <a class="tautan-aksi" href="{{ route($s.'.show', $id) }}">Lihat</a>
                                                     @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
-                                                        <form method="post" action="{{ route($s.'.destroy', $id) }}"
-                                                              @if($s === 'forum') data-forum-judul="{{ $baris->judul ?? $res['satu'] }}" onsubmit="return fmResourceOpenDeleteModal(this)" @else data-konfirmasi="Hapus {{ $res['satu'] }} ini?" @endif>
-                                                            @csrf @method('DELETE')
+                                                        <form method="post" action="{{ request()->is('forum*') ? route('forum.destroy', $id) : route($s.'.destroy', $id) }}"
+                                                              @if(request()->is('forum*')) data-forum-judul="{{ $baris->judul ?? $res['satu'] }}" onsubmit="return fmResourceOpenDeleteModal(this)" @else data-konfirmasi="Hapus {{ $res['satu'] }} ini?" @endif>
+                                                            @csrf @method('DELETE')@if(request()->is('forum*'))<input type="hidden" name="_asal" value="resource">@endif
                                                             <button class="tautan-aksi tautan-bahaya" type="submit">Hapus</button>
                                                         </form>
                                                     @endif
@@ -414,7 +414,7 @@
                         @endif
                     </div>
                     <div class="drill-kepala-kanan">
-                        <span class="drill-panah" aria-hidden="true">â–¾</span>
+                        @if(request()->is('forum*'))<span class="drill-panah fm-chevron-btn" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>@else<span class="drill-panah" aria-hidden="true">▾</span>@endif
                     </div>
                 </summary>
                 <div class="drill-isi panel-tabel">
@@ -447,9 +447,9 @@
                                     <a class="tautan-aksi" href="{{ route($s.'.show', $id) }}">Lihat</a>
                                     @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
-                                        <form method="post" action="{{ route($s.'.destroy', $id) }}"
-                                              @if($s === 'forum') data-forum-judul="{{ $baris->judul ?? $res['satu'] }}" onsubmit="return fmResourceOpenDeleteModal(this)" @else data-konfirmasi="Hapus {{ $res['satu'] }} ini?" @endif>
-                                            @csrf @method('DELETE')
+                                        <form method="post" action="{{ request()->is('forum*') ? route('forum.destroy', $id) : route($s.'.destroy', $id) }}"
+                                              @if(request()->is('forum*')) data-forum-judul="{{ $baris->judul ?? $res['satu'] }}" onsubmit="return fmResourceOpenDeleteModal(this)" @else data-konfirmasi="Hapus {{ $res['satu'] }} ini?" @endif>
+                                            @csrf @method('DELETE')@if(request()->is('forum*'))<input type="hidden" name="_asal" value="resource">@endif
                                             <button class="tautan-aksi tautan-bahaya" type="submit">Hapus</button>
                                         </form>
                                     @endif
@@ -585,7 +585,7 @@
     })();
 </script>
 @endpush
-@if($s === 'forum')
+@if(request()->is('forum*'))
 <style>
   .fm-modal-backdrop {
     position: fixed;
@@ -697,5 +697,20 @@
     if (e.key === 'Escape') fmResourceCloseDeleteModal();
   });
 </script>
+@endif
+
+@if(request()->is('forum*'))
+<style>
+    .fm-chevron-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1.5px solid #18181b; border-radius: 8px; background: #fff; color: #18181b; transition: transform 0.18s ease, background 0.15s ease; }
+    .fm-chevron-btn:hover { background: #f4f4f5; }
+    .drill-grup.terlipat .fm-chevron-btn svg,
+    .terlipat .fm-chevron-btn svg { transform: rotate(-90deg); }
+    main table { table-layout: fixed !important; width: 100% !important; }
+    main table th:nth-child(1), main table td:nth-child(1) { width: 39%; white-space: normal; overflow-wrap: break-word; }
+    main table th:nth-child(2), main table td:nth-child(2) { width: 18%; }
+    main table th:nth-child(3), main table td:nth-child(3) { width: 10%; }
+    main table th:nth-child(4), main table td:nth-child(4) { width: 17%; white-space: nowrap; }
+    main table th:nth-child(5), main table td:nth-child(5) { width: 16%; white-space: nowrap; }
+</style>
 @endif
 @endsection
