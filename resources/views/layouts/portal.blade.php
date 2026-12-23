@@ -200,6 +200,12 @@
                                     <span class="menu-label"><b>Kelola Pengumuman</b></span>
                                 </span>
                             </a>
+                            <a href="{{ route('admin.beasiswa.index') }}" data-menu-teks="kelola beasiswa program pendidikan ba-15 pbi-20" class="menu-item {{ request()->routeIs('admin.beasiswa.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Kelola Beasiswa &amp; Program</b></span>
+                                </span>
+                            </a>
                             <a href="{{ route('admin.testimoni.index') }}" data-menu-teks="moderasi testimoni umpan balik rating ba-16 pbi-21" class="menu-item {{ request()->routeIs('admin.testimoni.*') ? 'aktif' : '' }}">
                                 <span class="menu-item-kiri">
                                     <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
@@ -249,6 +255,12 @@
                                     <span class="menu-label"><b>Pengumuman</b></span>
                                 </span>
                             </a>
+                            <a href="{{ route('pengajar.beasiswa.index') }}" data-menu-teks="beasiswa program pendidikan pengajar ba-15 pbi-20" class="menu-item {{ request()->routeIs('pengajar.beasiswa.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Beasiswa &amp; Program</b></span>
+                                </span>
+                            </a>
                             <a href="{{ route('pengajar.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan pengajar ba-16 pbi-21" class="menu-item {{ request()->routeIs('pengajar.testimoni.*') ? 'aktif' : '' }}">
                                 <span class="menu-item-kiri">
                                     <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
@@ -284,6 +296,12 @@
                                 <span class="menu-item-kiri">
                                     <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
                                     <span class="menu-label"><b>Pengumuman</b></span>
+                                </span>
+                            </a>
+                            <a href="{{ route('siswa.beasiswa.index') }}" data-menu-teks="beasiswa program pendidikan siswa ba-15 pbi-20" class="menu-item {{ request()->routeIs('siswa.beasiswa.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Beasiswa &amp; Program</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('siswa.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan siswa ba-16 pbi-21" class="menu-item {{ request()->routeIs('siswa.testimoni.*') ? 'aktif' : '' }}">

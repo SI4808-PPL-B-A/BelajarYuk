@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BeasiswaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DualResourceController;
 use App\Http\Controllers\ForumDiskusiController;
@@ -168,6 +169,13 @@ Route::middleware('auth')->group(function () {
         Route::patch('/pengumuman/{id}/status', [PengumumanController::class, 'updateStatus'])->name('pengumuman.status');
         Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy'])->name('pengumuman.destroy');
 
+        // BA-15 - PBI-20: Kelola Beasiswa & Program Pendidikan (Zacky)
+        Route::get('/beasiswa', [BeasiswaController::class, 'indexAdmin'])->name('beasiswa.index');
+        Route::post('/beasiswa', [BeasiswaController::class, 'store'])->name('beasiswa.store');
+        Route::put('/beasiswa/{program}', [BeasiswaController::class, 'update'])->name('beasiswa.update');
+        Route::patch('/beasiswa/{program}/status', [BeasiswaController::class, 'updateStatus'])->name('beasiswa.status');
+        Route::delete('/beasiswa/{program}', [BeasiswaController::class, 'destroy'])->name('beasiswa.destroy');
+
         // BA-16 - PBI-21: Moderasi Testimoni & Umpan Balik (Zacky)
         Route::get('/testimoni', [TestimoniController::class, 'indexAdmin'])->name('testimoni.index');
         Route::patch('/testimoni/{testimoni}/moderasi', [TestimoniController::class, 'moderate'])->name('testimoni.moderate');
@@ -210,6 +218,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [TugasController::class, 'index'])->name('dashboard');
         Route::get('/pengumuman', [PengumumanController::class, 'indexPengajar'])->name('pengumuman');
 
+        // BA-15 - PBI-20: Portal Beasiswa & Program (Pengajar)
+        Route::get('/beasiswa', [BeasiswaController::class, 'indexPortal'])->name('beasiswa.index');
+        Route::get('/beasiswa/{program}', [BeasiswaController::class, 'showPortal'])->name('beasiswa.show');
+
         // BA-16 - PBI-21: Daftar Testimoni Terpublikasi (Pengajar)
         Route::get('/testimoni', [TestimoniController::class, 'indexPengajar'])->name('testimoni.index');
     });
@@ -220,6 +232,10 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:siswa')->prefix('siswa')->name('siswa.')->group(function () {
         Route::get('/dashboard', [TugasController::class, 'index'])->name('dashboard');
         Route::get('/pengumuman', [PengumumanController::class, 'indexSiswa'])->name('pengumuman');
+
+        // BA-15 - PBI-20: Portal Beasiswa & Program (Siswa)
+        Route::get('/beasiswa', [BeasiswaController::class, 'indexPortal'])->name('beasiswa.index');
+        Route::get('/beasiswa/{program}', [BeasiswaController::class, 'showPortal'])->name('beasiswa.show');
 
         // BA-16 - PBI-21: Testimoni & Umpan Balik (Siswa)
         Route::get('/testimoni', [TestimoniController::class, 'indexSiswa'])->name('testimoni.index');
