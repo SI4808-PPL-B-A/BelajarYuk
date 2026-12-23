@@ -700,6 +700,33 @@ class ResourceController extends Controller
         }
     }
 
+    // ─── DELETE /{modul}/{id} ──────────────────────────────────────────────
+    public function destroy(Request $request, $id)
+    {
+        $res = $this->res($request);
+        $row = $this->item($res, $id);
+        abort_unless(Pengguna::bolehModerasiResource($res, auth()->user(), $row), 403);
+        $profilPengajar = $res['slug'] === 'pengajar';
+        $halangan = $profilPengajar ? Pengajar::halanganHapusProfil($row) : null;
+        $halangan = $halangan ?: $this->halanganHapus($res, $row);
+
+        if ($halangan) {
+            return back()->with('gagal', $halangan);
+        }
+
+        if ($profilPengajar) {
+            return app(PenggunaController::class)->hapusProfilPengajarResource($res, $row);
+        }
+
+        LogAudit::catatResource($row, 'hapus');
+        $this->hapusRelasiResource($res, $id);
+        $row->delete();
+
+        return redirect()
+            ->route(($res['route_prefix'] ?? $res['slug']) . '.index')
+            ->with('sukses', $res['satu'] . ' berhasil dihapus.');
+    }
+
     protected function hapusRelasiResource(array $res, $id): void
     {
         if ($pivot = $res['pivot'] ?? null) {
