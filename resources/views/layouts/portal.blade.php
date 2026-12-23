@@ -233,6 +233,12 @@
                                     <span class="menu-label"><b>Bab, Topik &amp; Materi Belajar</b></span>
                                 </span>
                             </a>
+                            <a href="{{ route('pengajar.soal.index') }}" data-menu-teks="bank soal dan kunci jawaban konten pembelajaran pengajar" class="menu-item {{ request()->routeIs('pengajar.soal.*') || request()->is('pengajar/soal*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="file-question" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Bank Soal &amp; Kunci Jawaban</b></span>
+                                </span>
+                            </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-item-kiri">
                                     <i data-lucide="message-square" class="menu-ikon" aria-hidden="true"></i>
@@ -341,6 +347,17 @@
                                             @endforeach
                                         </div>
                                     </details>
+                                @endif
+
+                                @if($r['slug'] === 'materi' && $peran === 'pengajar')
+                                    <a href="{{ route('pengajar.soal.index') }}"
+                                       data-menu-teks="bank soal dan kunci jawaban konten pembelajaran"
+                                       class="menu-item {{ request()->routeIs('pengajar.soal.*') || request()->is('pengajar/soal*') ? 'aktif' : '' }}">
+                                        <span class="menu-item-kiri">
+                                            <i data-lucide="file-question" class="menu-ikon" aria-hidden="true"></i>
+                                            <span class="menu-label"><b>Bank Soal &amp; Kunci Jawaban</b></span>
+                                        </span>
+                                    </a>
                                 @endif
 
                                 @if($r['slug'] === 'tugas')
