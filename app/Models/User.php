@@ -2,84 +2,34 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\UserProfileSyncService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    protected $fillable = ['name', 'email', 'password', 'role', 'google_id'];
+
+    protected $hidden = ['password', 'remember_token'];
+
     protected static function booted(): void
     {
-        static::created(function (User $user) {
-            if (! Schema::hasTable('pengguna')) {
-                return;
-            }
-
-            $role = $user->role ?: 'siswa';
-
-            if (! DB::table('pengguna')->where('id_pengguna', $user->id)->exists()
-                && ! DB::table('pengguna')->where('email', $user->email)->exists()) {
-                DB::table('pengguna')->insert([
-                    'id_pengguna' => $user->id,
-                    'nama'        => $user->name,
-                    'email'       => $user->email,
-                    'kata_sandi'  => $user->password,
-                    'peran'       => $role,
-                    'dibuat_pada' => now(),
-                ]);
-            }
-
-            if ($role === 'pengajar') {
-                static::pastikanProfilPengajar($user->id);
-            }
-
-            if ($role === 'siswa' && Schema::hasTable('siswa')
-                && ! DB::table('siswa')->where('id_pengguna', $user->id)->exists()) {
-                DB::table('siswa')->insert([
-                    'id_pengguna' => $user->id,
-                    'nis'         => str_pad((string) (2026000000 + $user->id), 10, '0', STR_PAD_LEFT),
-                ]);
-            }
-        });
+        static::created(fn (User $user) => UserProfileSyncService::sinkronkanPenggunaBaru($user));
     }
 
     public static function pastikanProfilPengajar(int $idPengajar): void
     {
-        if (! Schema::hasTable('pengajar')
-            || DB::table('pengajar')->where('id_pengajar', $idPengajar)->exists()) {
-            return;
-        }
+        UserProfileSyncService::pastikanProfilPengajar($idPengajar);
+    }
 
-        $user = static::find($idPengajar);
-        if (! $user) {
-            return;
-        }
-
-        if (! DB::table('pengguna')->where('id_pengguna', $user->id)->exists()) {
-            DB::table('pengguna')->insert([
-                'id_pengguna' => $user->id,
-                'nama' => $user->name,
-                'email' => $user->email,
-                'kata_sandi' => $user->password,
-                'peran' => $user->role ?: 'pengajar',
-                'dibuat_pada' => now(),
-            ]);
-        }
-
-        DB::table('pengajar')->insert([
-            'id_pengajar' => $user->id,
-            'id_pengguna' => $user->id,
-            'nidn' => str_pad((string) (102022000000 + $user->id), 12, '0', STR_PAD_LEFT),
-            'biografi' => null,
-            'pendidikan_terakhir' => null,
-        ]);
+    protected function casts(): array
+    {
+        return ['email_verified_at' => 'datetime', 'password' => 'hashed'];
     }
 
     public function getIdPenggunaAttribute(): int
@@ -99,11 +49,7 @@ class User extends Authenticatable
 
     public function getFotoProfilAttribute(): ?string
     {
-        if (! Schema::hasTable('pengguna')) {
-            return null;
-        }
-
-        return DB::table('pengguna')->where('id_pengguna', $this->id)->value('foto_profil');
+        return UserProfileSyncService::fotoProfil((int) $this->id);
     }
 
     public function isAdmin(): bool
@@ -146,53 +92,14 @@ class User extends Authenticatable
         return $this->hasMany(Testimoni::class, 'id_pengguna', 'id');
     }
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'role',
-        'google_id',
-    ];
-
     public function attendances()
-{
-    return $this->hasMany(Attendance::class);
-}
+    {
+        return $this->hasMany(Attendance::class);
+    }
 
-    /**
-     * Relasi ke pengumuman yang dibuat oleh user ini.
-     */
     public function pengumuman()
     {
         return $this->hasMany(Pengumuman::class, 'id_pembuat', 'id');
-    }
-
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
-
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
     }
 
     public function tugasDibuat()
