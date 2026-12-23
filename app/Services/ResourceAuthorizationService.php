@@ -39,4 +39,9 @@ class ResourceAuthorizationService
     {
         return in_array($this->role(), $resource['read'], true);
     }
+
+    public function canEditField(array $field): bool
+    {
+        return ! isset($field['oleh']) || in_array($this->role(), $field['oleh'], true);
+    }
 }
