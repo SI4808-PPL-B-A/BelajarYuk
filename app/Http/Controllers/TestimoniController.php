@@ -2,99 +2,38 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Pengguna;
+use App\Http\Requests\SaveTestimoniRequest;
 use App\Models\Testimoni;
+use App\Services\TestimoniService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class TestimoniController extends Controller
 {
-    /**
-     * Memastikan pengguna yang login memiliki entri sinkron pada tabel pengguna
-     * agar foreign key testimoni.id_pengguna selalu terpenuhi.
-     */
-    private function resolvePenggunaId($user): int
+    public function __construct(private readonly TestimoniService $testimoniService)
     {
-        if ($user instanceof Pengguna) {
-            return (int) $user->id_pengguna;
-        }
-
-        $pengguna = Pengguna::firstOrCreate(
-            ['email' => $user->email],
-            [
-                'nama'        => $user->name ?? 'Pengguna',
-                'kata_sandi'  => $user->password ?? bcrypt('password'),
-                'peran'       => $user->role ?? 'siswa',
-                'dibuat_pada' => now(),
-            ]
-        );
-
-        return (int) $pengguna->id_pengguna;
     }
 
-    /**
-     * Menampilkan daftar moderasi testimoni untuk Admin (GET /admin/testimoni).
-     */
-    public function indexAdmin(Request $request)
+    public function indexAdmin(Request $request): View
     {
-        $query = Testimoni::with('pengguna')->orderByDesc('id_testimoni');
-
-        if ($request->filled('status')) {
-            $query->status((string) $request->status);
-        }
-
-        if ($request->filled('rating')) {
-            $query->rating($request->rating);
-        }
-
-        if ($request->filled('q')) {
-            $kataKunci = trim((string) $request->q);
-            $query->where(function ($q) use ($kataKunci) {
-                $q->where('ulasan', 'like', "%{$kataKunci}%")
-                    ->orWhereHas('pengguna', function ($pq) use ($kataKunci) {
-                        $pq->where('nama', 'like', "%{$kataKunci}%");
-                    });
-            });
-        }
-
-        $testimoniList = $query->paginate(10)->withQueryString();
-
-        $statistik = [
-            'total'       => Testimoni::count(),
-            'menunggu'    => Testimoni::where('status_moderasi', 'menunggu')->count(),
-            'disetujui'   => Testimoni::where('status_moderasi', 'disetujui')->count(),
-            'ditolak'     => Testimoni::where('status_moderasi', 'ditolak')->count(),
-            'rata_rating' => round((float) (Testimoni::disetujui()->avg('rating') ?? 0), 1),
-        ];
+        $testimoniList = $this->testimoniService->daftarAdmin($request);
+        $statistik = Testimoni::statistikAdmin();
 
         return view('admin.testimoni.index', compact('testimoniList', 'statistik'));
     }
 
-    /**
-     * Memoderasi status testimoni oleh Admin (PATCH /admin/testimoni/{testimoni}/moderasi).
-     */
-    public function moderate(Request $request, Testimoni $testimoni)
+    public function moderate(Request $request, Testimoni $testimoni): RedirectResponse
     {
-        $validated = $request->validate([
-            'status_moderasi' => ['required', 'in:menunggu,disetujui,ditolak'],
-        ], [
-            'status_moderasi.required' => 'Status moderasi wajib dipilih.',
-            'status_moderasi.in'       => 'Status moderasi harus menunggu, disetujui, atau ditolak.',
-        ]);
-
-        $testimoni->update([
-            'status_moderasi' => $validated['status_moderasi'],
-            'tayang_pada'     => $validated['status_moderasi'] === 'disetujui' ? now() : null,
-        ]);
+        $statusBaru = SaveTestimoniRequest::validasiModerasi($request);
+        $this->testimoniService->moderasi($testimoni, $statusBaru);
 
         return redirect()->route('admin.testimoni.index')
-            ->with('success', "Status testimoni berhasil diubah menjadi {$validated['status_moderasi']}.");
+            ->with('success', "Status testimoni berhasil diubah menjadi {$statusBaru}.");
     }
 
-    /**
-     * Menghapus testimoni oleh Admin (DELETE /admin/testimoni/{testimoni}).
-     */
-    public function destroyAdmin(Testimoni $testimoni)
+    public function destroyAdmin(Testimoni $testimoni): RedirectResponse
     {
         $testimoni->delete();
 
@@ -102,142 +41,51 @@ class TestimoniController extends Controller
             ->with('success', 'Testimoni berhasil dihapus.');
     }
 
-    /**
-     * Menampilkan halaman testimoni & form ulasan untuk Siswa (GET /siswa/testimoni).
-     */
-    public function indexSiswa(Request $request)
+    public function indexSiswa(Request $request): View
     {
-        $idPengguna = $this->resolvePenggunaId(Auth::user());
+        $testimoniSaya = $this->testimoniService->riwayatSiswa(Auth::user());
 
-        $testimoniSaya = Testimoni::where('id_pengguna', $idPengguna)
-            ->orderByDesc('id_testimoni')
-            ->get();
-
-        $queryPublik = Testimoni::with('pengguna')
-            ->disetujui()
-            ->orderByDesc('tayang_pada')
-            ->orderByDesc('id_testimoni');
-
-        if ($request->filled('rating')) {
-            $queryPublik->rating($request->rating);
-        }
-
-        $testimoniPublik = $queryPublik->paginate(9)->withQueryString();
-        $rataRating = round((float) (Testimoni::disetujui()->avg('rating') ?? 0), 1);
-        $totalDisetujui = Testimoni::disetujui()->count();
-        $role = 'siswa';
-
-        return view('testimoni.index', compact(
-            'testimoniSaya',
-            'testimoniPublik',
-            'rataRating',
-            'totalDisetujui',
-            'role'
-        ));
+        return $this->renderGaleri($request, 'siswa', $testimoniSaya);
     }
 
-    /**
-     * Menyimpan testimoni baru dari Siswa dengan status awal menunggu moderasi (POST).
-     */
-    public function storeSiswa(Request $request)
+    public function storeSiswa(SaveTestimoniRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'ulasan' => ['required', 'string', 'min:10', 'max:1000'],
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-        ], [
-            'ulasan.required' => 'Ulasan testimoni wajib diisi.',
-            'ulasan.min'      => 'Ulasan minimal terdiri dari 10 karakter.',
-            'ulasan.max'      => 'Ulasan maksimal 1000 karakter.',
-            'rating.required' => 'Rating wajib dipilih (1 sampai 5).',
-            'rating.integer'  => 'Rating harus berupa angka bulat.',
-            'rating.min'      => 'Rating minimal bernilai 1.',
-            'rating.max'      => 'Rating maksimal bernilai 5.',
-        ]);
-
-        $idPengguna = $this->resolvePenggunaId(Auth::user());
-
-        Testimoni::create([
-            'id_pengguna'     => $idPengguna,
-            'ulasan'          => $validated['ulasan'],
-            'rating'          => (int) $validated['rating'],
-            'status_moderasi' => 'menunggu',
-            'tayang_pada'     => null,
-        ]);
+        $this->testimoniService->simpanUlasan(Auth::user(), $request->validated());
 
         return redirect()->route('siswa.testimoni.index')
             ->with('success', 'Testimoni berhasil dikirim dan sedang menunggu moderasi admin.');
     }
 
-    /**
-     * Memperbarui testimoni milik siswa sendiri (PUT). Status kembali menunggu moderasi.
-     */
-    public function updateSiswa(Request $request, Testimoni $testimoni)
+    public function updateSiswa(SaveTestimoniRequest $request, Testimoni $testimoni): RedirectResponse
     {
-        $idPengguna = $this->resolvePenggunaId(Auth::user());
-        abort_if((int) $testimoni->id_pengguna !== $idPengguna, 403, 'Anda tidak berhak mengubah testimoni pengguna lain.');
-
-        $validated = $request->validate([
-            'ulasan' => ['required', 'string', 'min:10', 'max:1000'],
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-        ], [
-            'ulasan.required' => 'Ulasan testimoni wajib diisi.',
-            'ulasan.min'      => 'Ulasan minimal terdiri dari 10 karakter.',
-            'rating.required' => 'Rating wajib dipilih (1 sampai 5).',
-            'rating.min'      => 'Rating minimal bernilai 1.',
-            'rating.max'      => 'Rating maksimal bernilai 5.',
-        ]);
-
-        $testimoni->update([
-            'ulasan'          => $validated['ulasan'],
-            'rating'          => (int) $validated['rating'],
-            'status_moderasi' => 'menunggu',
-            'tayang_pada'     => null,
-        ]);
+        $this->testimoniService->perbaruiUlasan($testimoni, Auth::user(), $request->validated());
 
         return redirect()->route('siswa.testimoni.index')
             ->with('success', 'Testimoni berhasil diperbarui dan menunggu moderasi ulang.');
     }
 
-    /**
-     * Menghapus testimoni milik siswa sendiri (DELETE).
-     */
-    public function destroySiswa(Testimoni $testimoni)
+    public function destroySiswa(Testimoni $testimoni): RedirectResponse
     {
-        $idPengguna = $this->resolvePenggunaId(Auth::user());
-        abort_if((int) $testimoni->id_pengguna !== $idPengguna, 403, 'Anda tidak berhak menghapus testimoni pengguna lain.');
-
-        $testimoni->delete();
+        $this->testimoniService->hapusUlasanSiswa($testimoni, Auth::user());
 
         return redirect()->route('siswa.testimoni.index')
             ->with('success', 'Testimoni Anda berhasil dihapus.');
     }
 
-    /**
-     * Menampilkan daftar testimoni terpublikasi untuk Pengajar (GET /pengajar/testimoni).
-     */
-    public function indexPengajar(Request $request)
+    public function indexPengajar(Request $request): View
     {
-        $queryPublik = Testimoni::with('pengguna')
-            ->disetujui()
-            ->orderByDesc('tayang_pada')
-            ->orderByDesc('id_testimoni');
+        return $this->renderGaleri($request, 'pengajar', collect());
+    }
 
-        if ($request->filled('rating')) {
-            $queryPublik->rating($request->rating);
-        }
-
-        $testimoniPublik = $queryPublik->paginate(9)->withQueryString();
-        $testimoniSaya = collect();
-        $rataRating = round((float) (Testimoni::disetujui()->avg('rating') ?? 0), 1);
-        $totalDisetujui = Testimoni::disetujui()->count();
-        $role = 'pengajar';
-
-        return view('testimoni.index', compact(
-            'testimoniSaya',
-            'testimoniPublik',
-            'rataRating',
-            'totalDisetujui',
-            'role'
-        ));
+    private function renderGaleri(Request $request, string $role, $testimoniSaya): View
+    {
+        return view('testimoni.index', [
+            'testimoniSaya'    => $testimoniSaya,
+            'testimoniPublik'  => $this->testimoniService->daftarGaleri($request),
+            'rataRating'       => Testimoni::rataRatingDisetujui(),
+            'totalDisetujui'   => Testimoni::disetujui()->count(),
+            'distribusiRating' => Testimoni::distribusiRatingDisetujui(),
+            'role'             => $role,
+        ]);
     }
 }
