@@ -851,4 +851,29 @@ class ResourceController extends Controller
 
         return $data;
     }
+
+    public function updateChild(Request $request, $id, $childId)
+    {
+        [$res, $definisiAnak, $row] = $this->aksesUbahAnak($request, $id);
+
+        $anak = ($definisiAnak['model'])::where($definisiAnak['fk'], $row->getKey())->findOrFail($childId);
+        $percakapan = $res['slug'] === 'percakapan';
+        if ($percakapan) {
+            abort_unless((int) $anak->id_pengguna_pengirim === (int) auth()->id(), 403, 'Anda hanya dapat mengubah pesan milik sendiri.');
+        }
+        $fields = collect($definisiAnak['fields'] ?? [])->keyBy('name');
+        $dikirim = $request->except(['_token', '_method']);
+        $data = array_intersect_key($request->only($fields->keys()->all()), $dikirim);
+
+        $data = array_replace($data, $this->isianCheckbox($fields, $request));
+        if ($percakapan) {
+            unset($data['id_pengguna_pengirim'], $data['dibaca_pada']);
+        } elseif (array_key_exists('dibaca_pada', $data) && ! $data['dibaca_pada']) {
+            $data['dibaca_pada'] = now();
+        }
+
+        $anak->fill($data)->save();
+
+        return back()->with('sukses', $definisiAnak['label'] . ' berhasil diperbarui.');
+    }
 }
