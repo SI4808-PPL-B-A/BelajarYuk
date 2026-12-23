@@ -180,6 +180,14 @@ class Pengguna extends Authenticatable
 
             return $query->whereIn('id_siswa', $siswaKelasPengajar ?: [0]);
         }
+        if ($penyaring === 'sesi_kelas_pengajar' && $user->isPengajar()) {
+            $kelasPengajar = DB::table('kelas')
+                ->where('id_pengajar', $user->pengajar?->id_pengajar ?? 0)
+                ->pluck('id_kelas')
+                ->all();
+
+            return $query->whereIn('id_kelas', $kelasPengajar ?: [0]);
+        }
         if ($penyaring === 'tugas_saya') {
             return self::queryTugasResource($query, $user);
         }
