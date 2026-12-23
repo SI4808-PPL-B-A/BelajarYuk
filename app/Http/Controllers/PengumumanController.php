@@ -2,62 +2,45 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SavePengumumanRequest;
 use App\Models\Pengumuman;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class PengumumanController extends Controller
 {
-    /**
-     * Menampilkan daftar pengumuman untuk Admin (PBI-19).
-     */
-    public function indexAdmin(Request $request)
+    public function indexAdmin(Request $request): View
     {
-        $query = Pengumuman::with('pembuat')->latest('created_at');
+        $query = Pengumuman::with('pembuat');
+        $query->orderByDesc('id_pengumuman');
 
-        // Filter status jika ada
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            $status = $request->string('status')->toString();
+            $query->where('status', $status === 'jadwal' ? 'terjadwal' : $status);
         }
 
-        // Filter peran sasaran jika ada
         if ($request->filled('sasaran')) {
-            $query->where('peran_sasaran', $request->sasaran);
+            $query->where('peran_sasaran', $request->string('sasaran')->toString());
         }
 
-        // Pencarian judul jika ada
-        if ($request->filled('search')) {
-            $query->where('judul', 'like', '%' . $request->search . '%');
-        }
+        $query->cari($request->input('search'));
 
-        $pengumumanList = $query->paginate(10)->withQueryString();
+        $pengumumanList = $query->paginate(10);
+        $pengumumanList->withQueryString();
+        $statistik = Pengumuman::statistikAdmin();
 
-        return view('admin.pengumuman.index', compact('pengumumanList'));
+        return view('admin.pengumuman.index', compact('pengumumanList', 'statistik'));
     }
 
-    /**
-     * Menyimpan pengumuman baru oleh Admin (POST).
-     */
-    public function store(Request $request)
+    public function store(SavePengumumanRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'judul'          => ['required', 'string', 'max:150'],
-            'isi'            => ['required', 'string'],
-            'tanggal_tayang' => ['required', 'date'],
-            'peran_sasaran'  => ['required', 'in:semua,siswa,pengajar'],
-            'status'         => ['nullable', 'in:draf,jadwal,tayang,arsip'],
-        ], [
-            'judul.required'          => 'Judul pengumuman wajib diisi.',
-            'judul.max'               => 'Judul maksimal 150 karakter.',
-            'isi.required'            => 'Isi pengumuman tidak boleh kosong.',
-            'tanggal_tayang.required' => 'Tanggal publikasi wajib ditentukan.',
-            'peran_sasaran.required'  => 'Peran sasaran wajib dipilih.',
-            'peran_sasaran.in'        => 'Pilihan sasaran tidak valid.',
-        ]);
-
+        $validated = $request->validated();
         $status = $validated['status'] ?? null;
+
         if (! $status) {
-            $status = strtotime($validated['tanggal_tayang']) > time() ? 'jadwal' : 'tayang';
+            $status = strtotime($validated['tanggal_tayang']) > time() ? 'terjadwal' : 'tayang';
         }
 
         Pengumuman::create([
@@ -73,54 +56,26 @@ class PengumumanController extends Controller
             ->with('success', 'Pengumuman baru berhasil dipublikasikan!');
     }
 
-    /**
-     * Memperbarui informasi pengumuman oleh Admin (PUT).
-     */
-    public function update(Request $request, $id)
+    public function update(SavePengumumanRequest $request, $id): RedirectResponse
     {
         $pengumuman = Pengumuman::findOrFail($id);
-
-        $validated = $request->validate([
-            'judul'          => ['required', 'string', 'max:150'],
-            'isi'            => ['required', 'string'],
-            'tanggal_tayang' => ['required', 'date'],
-            'peran_sasaran'  => ['required', 'in:semua,siswa,pengajar'],
-            'status'         => ['required', 'in:draf,jadwal,tayang,arsip'],
-        ], [
-            'judul.required'          => 'Judul pengumuman wajib diisi.',
-            'isi.required'            => 'Isi pengumuman tidak boleh kosong.',
-            'tanggal_tayang.required' => 'Tanggal publikasi wajib ditentukan.',
-        ]);
-
-        $pengumuman->update($validated);
+        $pengumuman->update($request->validated());
 
         return redirect()->route('admin.pengumuman.index')
             ->with('success', 'Pengumuman berhasil diperbarui.');
     }
 
-    /**
-     * Mengubah status pengumuman (PATCH) - misal: Tarik, Tayangkan, atau Arsipkan.
-     */
-    public function updateStatus(Request $request, $id)
+    public function updateStatus(Request $request, $id): RedirectResponse
     {
         $pengumuman = Pengumuman::findOrFail($id);
-
-        $validated = $request->validate([
-            'status' => ['required', 'in:draf,jadwal,tayang,arsip'],
-        ]);
-
-        $pengumuman->update([
-            'status' => $validated['status'],
-        ]);
+        $status = SavePengumumanRequest::validasiStatus($request);
+        $pengumuman->update(['status' => $status]);
 
         return redirect()->route('admin.pengumuman.index')
-            ->with('success', "Status pengumuman diubah menjadi: {$validated['status']}.");
+            ->with('success', "Status pengumuman diubah menjadi: {$status}.");
     }
 
-    /**
-     * Menghapus pengumuman (DELETE).
-     */
-    public function destroy($id)
+    public function destroy($id): RedirectResponse
     {
         $pengumuman = Pengumuman::findOrFail($id);
         $pengumuman->delete();
@@ -129,41 +84,27 @@ class PengumumanController extends Controller
             ->with('success', 'Pengumuman berhasil dihapus.');
     }
 
-    /**
-     * Menampilkan pengumuman untuk Siswa (Hanya yang ditujukan ke siswa/semua dan sudah tayang).
-     */
-    public function indexSiswa(Request $request)
+    public function indexSiswa(Request $request): View
     {
-        $query = Pengumuman::with('pembuat')
-            ->tayang()
-            ->untukPeran('siswa')
-            ->latest('tanggal_tayang');
-
-        if ($request->filled('search')) {
-            $query->where('judul', 'like', '%' . $request->search . '%');
-        }
-
-        $pengumumanList = $query->paginate(6)->withQueryString();
-
-        return view('siswa.pengumuman.index', compact('pengumumanList'));
+        return $this->renderUntukPeran($request, 'siswa', 'siswa.pengumuman.index');
     }
 
-    /**
-     * Menampilkan pengumuman untuk Pengajar (Hanya yang ditujukan ke pengajar/semua dan sudah tayang).
-     */
-    public function indexPengajar(Request $request)
+    public function indexPengajar(Request $request): View
     {
-        $query = Pengumuman::with('pembuat')
-            ->tayang()
-            ->untukPeran('pengajar')
-            ->latest('tanggal_tayang');
+        return $this->renderUntukPeran($request, 'pengajar', 'pengajar.pengumuman.index');
+    }
 
-        if ($request->filled('search')) {
-            $query->where('judul', 'like', '%' . $request->search . '%');
-        }
+    private function renderUntukPeran(Request $request, string $peran, string $view): View
+    {
+        $query = Pengumuman::with('pembuat');
+        $query->tayang();
+        $query->untukPeran($peran);
+        $query->orderByDesc('tanggal_tayang');
+        $query->cari($request->input('search'));
 
-        $pengumumanList = $query->paginate(6)->withQueryString();
+        $pengumumanList = $query->paginate(6);
+        $pengumumanList->withQueryString();
 
-        return view('pengajar.pengumuman.index', compact('pengumumanList'));
+        return view($view, compact('pengumumanList'));
     }
 }

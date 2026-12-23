@@ -4,76 +4,112 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
 class GoogleController extends Controller
 {
-    public function redirect()
+    public function redirect(): RedirectResponse
+    {
+        return $this->googleProvider()->redirect();
+    }
+
+    public function callback(): RedirectResponse
+    {
+        $googleUser = $this->googleProvider()->user();
+        $user = $this->resolveUser($googleUser);
+
+        Auth::login($user, true);
+        session()->regenerate();
+
+        $this->ensureInitialEnrollment($user);
+
+        return redirect()->route($this->dashboardRoute($user->role));
+    }
+
+    private function googleProvider()
     {
         return Socialite::driver('google')
             ->redirectUrl(url('/auth/google/callback'))
-            ->stateless()
-            ->redirect();
+            ->stateless();
     }
 
-    public function callback()
+    private function resolveUser($googleUser): User
     {
-        $googleUser = Socialite::driver('google')
-            ->redirectUrl(url('/auth/google/callback'))
-            ->stateless()
-            ->user();
+        $googleId = $googleUser->getId();
+        $email = (string) $googleUser->getEmail();
+        $googleName = $googleUser->getName();
 
-        $user = User::where('google_id', $googleUser->getId())
-            ->orWhere('email', $googleUser->getEmail())
+        $user = User::where('google_id', $googleId)
+            ->orWhere('email', $email)
             ->first();
 
         if (! $user) {
-            // Auto-registrasi pengguna baru via Google sebagai siswa
-            $user = User::create([
-                'name'      => $googleUser->getName() ?: explode('@', (string) $googleUser->getEmail())[0],
-                'email'     => $googleUser->getEmail(),
-                'google_id' => $googleUser->getId(),
+            return User::create([
+                'name'      => $googleName ?: explode('@', $email)[0],
+                'email'     => $email,
+                'google_id' => $googleId,
                 'password'  => Hash::make(Str::random(24)),
                 'role'      => 'siswa',
             ]);
-        } else {
-            $user->update([
-                'google_id' => $googleUser->getId(),
-                'name'      => $user->name ?: $googleUser->getName(),
-            ]);
         }
 
-        Auth::login($user, true);
-        request()->session()->regenerate();
+        $user->update([
+            'google_id' => $googleId,
+            'name'      => $user->name ?: $googleName,
+        ]);
 
-        // Pastikan akun Google yang baru masuk juga langsung terhubung ke kelas contoh jika belum punya kelas
-        if ($user->role === 'siswa' && $user->siswa) {
-            $idSiswa = $user->siswa->id_siswa;
-            $sudahPunyaKelas = \Illuminate\Support\Facades\DB::table('anggota_kelas')->where('id_siswa', $idSiswa)->exists();
-            if (! $sudahPunyaKelas) {
-                $kelasContoh = \Illuminate\Support\Facades\DB::table('kelas')->limit(6)->pluck('id_kelas');
-                foreach ($kelasContoh as $idKls) {
-                    \Illuminate\Support\Facades\DB::table('anggota_kelas')->updateOrInsert(
-                        ['id_kelas' => $idKls, 'id_siswa' => $idSiswa],
-                        ['bergabung_pada' => now()]
-                    );
-                }
-                if ($kelasContoh->isNotEmpty()) {
-                    \Illuminate\Support\Facades\DB::table('absensi')->insert([
-                        'id_kelas' => $kelasContoh->first(),
-                        'id_siswa' => $idSiswa,
-                        'tanggal_pertemuan' => now()->toDateString(),
-                        'status' => 'hadir',
-                        'keterangan' => 'Kehadiran perdana siswa',
-                    ]);
-                }
-            }
+        return $user;
+    }
+
+    private function ensureInitialEnrollment(User $user): void
+    {
+        if ($user->role !== 'siswa') {
+            return;
         }
 
-        return redirect()->route($this->dashboardRoute($user->role));
+        $idSiswa = (int) ($user->siswa?->id_siswa ?? 0);
+        if ($idSiswa <= 0 || $this->hasExistingEnrollment($idSiswa)) {
+            return;
+        }
+
+        $kelasContoh = $this->enrollSampleClasses($idSiswa);
+        if ($kelasContoh !== []) {
+            $this->insertInitialAttendance($kelasContoh[0], $idSiswa);
+        }
+    }
+
+    private function hasExistingEnrollment(int $idSiswa): bool
+    {
+        return DB::table('anggota_kelas')->where('id_siswa', $idSiswa)->exists();
+    }
+
+    private function enrollSampleClasses(int $idSiswa): array
+    {
+        $kelasIds = DB::table('kelas')->limit(6)->pluck('id_kelas')->map(fn ($id) => (int) $id)->all();
+        foreach ($kelasIds as $idKelas) {
+            DB::table('anggota_kelas')->updateOrInsert(
+                ['id_kelas' => $idKelas, 'id_siswa' => $idSiswa],
+                ['bergabung_pada' => now()]
+            );
+        }
+
+        return $kelasIds;
+    }
+
+    private function insertInitialAttendance(int $idKelas, int $idSiswa): void
+    {
+        DB::table('absensi')->insert([
+            'id_kelas'          => $idKelas,
+            'id_siswa'          => $idSiswa,
+            'tanggal_pertemuan' => now()->toDateString(),
+            'status'            => 'hadir',
+            'keterangan'        => 'Kehadiran perdana siswa',
+        ]);
     }
 
     private function dashboardRoute(string $role): string
@@ -85,4 +121,3 @@ class GoogleController extends Controller
         };
     }
 }
-
