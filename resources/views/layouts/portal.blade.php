@@ -71,7 +71,9 @@
     $peranLabel = ['admin' => 'Admin', 'pengajar' => 'Pengajar', 'siswa' => 'Siswa'][$peran] ?? 'Tamu';
     $menu = $user
         ? collect(config('resources'))
-            ->filter(fn ($r) => ! ($r['hide_menu'] ?? false) && in_array($peran, $r['read'], true))
+            ->filter(fn ($r) => ! ($r['hide_menu'] ?? false)
+                && ($r['pbi'] ?? null) !== 'PBI-19'
+                && in_array($peran, $r['read'], true))
             ->groupBy('kelompok')
         : collect();
     if (in_array($peran, ['admin', 'pengajar'], true)) {
@@ -194,24 +196,6 @@
                                     <span class="menu-label"><b>Dashboard Akademik</b></span>
                                 </span>
                             </a>
-                            <a href="{{ route('admin.pengumuman.index') }}" data-menu-teks="kelola pengumuman informasi publik" class="menu-item {{ request()->routeIs('admin.pengumuman.*') ? 'aktif' : '' }}">
-                                <span class="menu-item-kiri">
-                                    <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
-                                    <span class="menu-label"><b>Kelola Pengumuman</b></span>
-                                </span>
-                            </a>
-                            <a href="{{ route('admin.beasiswa.index') }}" data-menu-teks="kelola beasiswa program pendidikan ba-15 pbi-20" class="menu-item {{ request()->routeIs('admin.beasiswa.*') ? 'aktif' : '' }}">
-                                <span class="menu-item-kiri">
-                                    <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
-                                    <span class="menu-label"><b>Kelola Beasiswa &amp; Program</b></span>
-                                </span>
-                            </a>
-                            <a href="{{ route('admin.testimoni.index') }}" data-menu-teks="moderasi testimoni umpan balik rating ba-16 pbi-21" class="menu-item {{ request()->routeIs('admin.testimoni.*') ? 'aktif' : '' }}">
-                                <span class="menu-item-kiri">
-                                    <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
-                                    <span class="menu-label"><b>Moderasi Testimoni</b></span>
-                                </span>
-                            </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-item-kiri">
                                     <i data-lucide="message-square" class="menu-ikon" aria-hidden="true"></i>
@@ -249,24 +233,6 @@
                                     <span class="menu-label"><b>Bab, Topik &amp; Materi Belajar</b></span>
                                 </span>
                             </a>
-                            <a href="{{ route('pengajar.pengumuman') }}" data-menu-teks="pengumuman pengajar" class="menu-item {{ request()->routeIs('pengajar.pengumuman') ? 'aktif' : '' }}">
-                                <span class="menu-item-kiri">
-                                    <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
-                                    <span class="menu-label"><b>Pengumuman</b></span>
-                                </span>
-                            </a>
-                            <a href="{{ route('pengajar.beasiswa.index') }}" data-menu-teks="beasiswa program pendidikan pengajar ba-15 pbi-20" class="menu-item {{ request()->routeIs('pengajar.beasiswa.*') ? 'aktif' : '' }}">
-                                <span class="menu-item-kiri">
-                                    <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
-                                    <span class="menu-label"><b>Beasiswa &amp; Program</b></span>
-                                </span>
-                            </a>
-                            <a href="{{ route('pengajar.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan pengajar ba-16 pbi-21" class="menu-item {{ request()->routeIs('pengajar.testimoni.*') ? 'aktif' : '' }}">
-                                <span class="menu-item-kiri">
-                                    <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
-                                    <span class="menu-label"><b>Testimoni &amp; Ulasan</b></span>
-                                </span>
-                            </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
                                 <span class="menu-item-kiri">
                                     <i data-lucide="message-square" class="menu-ikon" aria-hidden="true"></i>
@@ -290,24 +256,6 @@
                                 <span class="menu-item-kiri">
                                     <i data-lucide="file-check-2" class="menu-ikon" aria-hidden="true"></i>
                                     <span class="menu-label"><b>Kuis dan Ujian</b></span>
-                                </span>
-                            </a>
-                            <a href="{{ route('siswa.pengumuman') }}" data-menu-teks="pengumuman siswa" class="menu-item {{ request()->routeIs('siswa.pengumuman') ? 'aktif' : '' }}">
-                                <span class="menu-item-kiri">
-                                    <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
-                                    <span class="menu-label"><b>Pengumuman</b></span>
-                                </span>
-                            </a>
-                            <a href="{{ route('siswa.beasiswa.index') }}" data-menu-teks="beasiswa program pendidikan siswa ba-15 pbi-20" class="menu-item {{ request()->routeIs('siswa.beasiswa.*') ? 'aktif' : '' }}">
-                                <span class="menu-item-kiri">
-                                    <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
-                                    <span class="menu-label"><b>Beasiswa &amp; Program</b></span>
-                                </span>
-                            </a>
-                            <a href="{{ route('siswa.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan siswa ba-16 pbi-21" class="menu-item {{ request()->routeIs('siswa.testimoni.*') ? 'aktif' : '' }}">
-                                <span class="menu-item-kiri">
-                                    <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
-                                    <span class="menu-label"><b>Testimoni &amp; Ulasan</b></span>
                                 </span>
                             </a>
                             <a href="{{ route('forum.index') }}" data-menu-teks="forum kelas diskusi" class="menu-item {{ request()->routeIs('forum.*') ? 'aktif' : '' }}">
@@ -448,6 +396,75 @@
                         </div>
                     </details>
                 @endif
+
+                <details class="menu-grup menu-drilldown" data-grup-id="informasi-publik" open>
+                    <summary class="menu-grup-kepala">
+                        <span class="menu-grup-info">
+                            <span class="menu-grup-judul">Informasi Publik</span>
+                        </span>
+                        <span class="menu-grup-panah" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="menu-grup-isi">
+                        @if($peran === 'admin')
+                            <a href="{{ route('admin.pengumuman.index') }}" data-menu-teks="kelola pengumuman informasi publik" class="menu-item {{ request()->routeIs('admin.pengumuman.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Kelola Pengumuman</b></span>
+                                </span>
+                            </a>
+                            <a href="{{ route('admin.beasiswa.index') }}" data-menu-teks="kelola beasiswa program pendidikan informasi publik" class="menu-item {{ request()->routeIs('admin.beasiswa.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Kelola Beasiswa &amp; Program</b></span>
+                                </span>
+                            </a>
+                            <a href="{{ route('admin.testimoni.index') }}" data-menu-teks="moderasi testimoni umpan balik rating informasi publik" class="menu-item {{ request()->routeIs('admin.testimoni.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Moderasi Testimoni</b></span>
+                                </span>
+                            </a>
+                        @elseif($peran === 'pengajar')
+                            <a href="{{ route('pengajar.pengumuman') }}" data-menu-teks="pengumuman informasi publik pengajar" class="menu-item {{ request()->routeIs('pengajar.pengumuman') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Pengumuman</b></span>
+                                </span>
+                            </a>
+                            <a href="{{ route('pengajar.beasiswa.index') }}" data-menu-teks="beasiswa program pendidikan informasi publik pengajar" class="menu-item {{ request()->routeIs('pengajar.beasiswa.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Beasiswa &amp; Program</b></span>
+                                </span>
+                            </a>
+                            <a href="{{ route('pengajar.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan informasi publik pengajar" class="menu-item {{ request()->routeIs('pengajar.testimoni.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Testimoni &amp; Ulasan</b></span>
+                                </span>
+                            </a>
+                        @else
+                            <a href="{{ route('siswa.pengumuman') }}" data-menu-teks="pengumuman informasi publik siswa" class="menu-item {{ request()->routeIs('siswa.pengumuman') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="megaphone" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Pengumuman</b></span>
+                                </span>
+                            </a>
+                            <a href="{{ route('siswa.beasiswa.index') }}" data-menu-teks="beasiswa program pendidikan informasi publik siswa" class="menu-item {{ request()->routeIs('siswa.beasiswa.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="graduation-cap" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Beasiswa &amp; Program</b></span>
+                                </span>
+                            </a>
+                            <a href="{{ route('siswa.testimoni.index') }}" data-menu-teks="testimoni umpan balik ulasan informasi publik siswa" class="menu-item {{ request()->routeIs('siswa.testimoni.*') ? 'aktif' : '' }}">
+                                <span class="menu-item-kiri">
+                                    <i data-lucide="star" class="menu-ikon" aria-hidden="true"></i>
+                                    <span class="menu-label"><b>Testimoni &amp; Ulasan</b></span>
+                                </span>
+                            </a>
+                        @endif
+                    </div>
+                </details>
             @else
                 <details class="menu-grup menu-drilldown" open>
                     <summary class="menu-grup-kepala">
