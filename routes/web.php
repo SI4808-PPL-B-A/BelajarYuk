@@ -1,19 +1,27 @@
 <?php
 
+use App\Http\Controllers\Admin\KeahlianController;
+use App\Http\Controllers\AbsensiBulkController;
 use App\Http\Controllers\AkademikController;
+use App\Http\Controllers\AnggotaKelasController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DualResourceController;
 use App\Http\Controllers\ForumDiskusiController;
+use App\Http\Controllers\GradeController;
 use App\Http\Controllers\JenjangPendidikanController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\MataPelajaranController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PengumumanController;
+use App\Http\Controllers\PercakapanController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\BimbinganController;
+use App\Http\Controllers\ProgressNoteController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\TestimoniController;
 use App\Http\Controllers\TugasController;
@@ -49,7 +57,8 @@ Route::middleware('guest')->group(function () {
 
 // PBI-04, PBI-05, PBI-06: Data Induk Akademik (Bagas) + Dual-Mode JSON API / ResourceController HTML
 Route::get('/akademik', [AkademikController::class, 'index'])->name('akademik.index');
-Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus'])->whereNumber('id');
+Route::patch('kelas/{id}/status', [KelasController::class, 'toggleStatus'])
+    ->middleware(['auth', 'role:admin,pengajar'])->whereNumber('id');
 
 $dualModules = [
     'PBI-04' => ['slug' => 'jenjang', 'api' => JenjangPendidikanController::class],
@@ -60,91 +69,84 @@ $dualModules = [
 foreach ($dualModules as $pbiKey => $cfg) {
     $s = $cfg['slug'];
     $api = $cfg['api'];
+    $manageRole = $s === 'kelas' ? 'admin,pengajar' : 'admin';
+    $readRole = 'admin,pengajar,siswa';
 
-    Route::get($s, function (Request $request) use ($api) {
-        if ($request->expectsJson()) {
-            return app()->call([app($api), 'index']);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->index($request);
-    })->defaults('pbi', $pbiKey)->name("{$s}.index");
+    Route::get($s, [DualResourceController::class, 'index'])
+        ->middleware(['auth', "role:{$readRole}"])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->name("{$s}.index");
 
     Route::get("{$s}/baru", [ResourceController::class, 'create'])
-        ->middleware('auth')->defaults('pbi', $pbiKey)->name("{$s}.create");
+        ->middleware(['auth', "role:{$manageRole}"])->defaults('pbi', $pbiKey)->name("{$s}.create");
 
-    Route::post($s, function (Request $request) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->store($request);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->store($request);
-    })->defaults('pbi', $pbiKey)->name("{$s}.store");
+    Route::post($s, [DualResourceController::class, 'store'])
+        ->middleware(['auth', "role:{$manageRole}"])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->name("{$s}.store");
 
-    Route::get("{$s}/{id}", function (Request $request, $id) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->show((int) $id);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->show($request, $id);
-    })->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.show");
+    Route::get("{$s}/{id}", [DualResourceController::class, 'show'])
+        ->middleware(['auth', "role:{$readRole}"])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.show");
 
     Route::get("{$s}/{id}/ubah", [ResourceController::class, 'edit'])
-        ->middleware('auth')->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.edit");
+        ->middleware(['auth', "role:{$manageRole}"])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.edit");
 
-    Route::put("{$s}/{id}", function (Request $request, $id) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->update($request, (int) $id);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->update($request, $id);
-    })->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.update");
+    Route::put("{$s}/{id}", [DualResourceController::class, 'update'])
+        ->middleware(['auth', "role:{$manageRole}"])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.update");
 
-    Route::patch("{$s}/{id}", function (Request $request, $id) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->update($request, (int) $id);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->partialUpdate($request, $id);
-    })->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.partial");
+    Route::patch("{$s}/{id}", [DualResourceController::class, 'partial'])
+        ->middleware(['auth', "role:{$manageRole}"])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.partial");
 
-    Route::delete("{$s}/{id}", function (Request $request, $id) use ($api) {
-        if ($request->expectsJson()) {
-            return app($api)->destroy((int) $id);
-        }
-        if (! auth()->check()) {
-            return redirect('/masuk');
-        }
-        return app(ResourceController::class)->destroy($request, $id);
-    })->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.destroy");
+    Route::delete("{$s}/{id}", [DualResourceController::class, 'destroy'])
+        ->middleware(['auth', "role:{$manageRole}"])
+        ->defaults('pbi', $pbiKey)->defaults('api', $api)->whereNumber('id')->name("{$s}.destroy");
 
     Route::middleware('auth')->group(function () use ($s, $pbiKey) {
-        Route::post("{$s}/{id}/tautan", [ResourceController::class, 'attach'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.attach");
-        Route::delete("{$s}/{id}/tautan", [ResourceController::class, 'detach'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.detach");
+        $pivotController = $s === 'kelas' ? AnggotaKelasController::class : ResourceController::class;
+        Route::post("{$s}/{id}/tautan", [$pivotController, 'attach'])->middleware('role:admin,pengajar')->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.attach");
+        Route::delete("{$s}/{id}/tautan", [$pivotController, 'detach'])->middleware('role:admin,pengajar')->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.detach");
         Route::post("{$s}/{id}/anak", [ResourceController::class, 'storeChild'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.anak.store");
         Route::patch("{$s}/{id}/anak/{anak}", [ResourceController::class, 'updateChild'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.anak.ubah");
         Route::delete("{$s}/{id}/anak/{anak}", [ResourceController::class, 'destroyChild'])->defaults('pbi', $pbiKey)->whereNumber('id')->name("{$s}.anak.hapus");
     });
 }
 
-// PBI-13, PBI-14, PBI-15: Pencatatan Kehadiran, Nilai & Catatan (Attendance - Hans)
-Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
-Route::post('/attendance/store', [AttendanceController::class, 'store'])->name('attendance.store');
-Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
-
 // Authenticated
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::post('/keluar', [AuthController::class, 'keluar'])->name('keluar');
+
+    // PBI-13, PBI-14, PBI-15: Penilaian dan Pemantauan (Hans)
+    Route::middleware('role:admin,pengajar')->group(function () {
+        Route::get('/absensi/ekspor', [AbsensiBulkController::class, 'export'])->name('absensi.export');
+        Route::get('/absensi/lembar', [AbsensiBulkController::class, 'create'])->name('absensi.bulk.index');
+        Route::post('/absensi/sesi', [AbsensiBulkController::class, 'storeSession'])->name('absensi.sessions.store');
+        Route::post('/absensi/lembar', [AbsensiBulkController::class, 'store'])->name('absensi.bulk.store');
+
+        Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('/attendance/store', [AttendanceController::class, 'store'])->name('attendance.store');
+        Route::put('/attendance/{attendance}', [AttendanceController::class, 'update'])->name('attendance.update');
+        Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
+
+        Route::get('/nilai/ekspor', [GradeController::class, 'export'])->name('grades.export');
+        Route::get('/nilai/riwayat/ekspor', [GradeController::class, 'exportHistory'])->name('grades.history.export');
+        Route::get('/nilai/template-csv', [GradeController::class, 'template'])->name('grades.template');
+        Route::post('/nilai/impor-csv', [GradeController::class, 'import'])->name('grades.import');
+        Route::get('/nilai', [GradeController::class, 'index'])->name('grades.index');
+        Route::post('/nilai', [GradeController::class, 'store'])->name('grades.store');
+        Route::put('/nilai/{grade}', [GradeController::class, 'update'])->name('grades.update');
+        Route::delete('/nilai/{grade}', [GradeController::class, 'destroy'])->name('grades.destroy');
+
+        Route::get('/catatan/ekspor', [ProgressNoteController::class, 'export'])->name('progress-notes.export');
+        Route::get('/catatan/riwayat/ekspor', [ProgressNoteController::class, 'exportHistory'])->name('progress-notes.history.export');
+        Route::get('/catatan/riwayat', [ProgressNoteController::class, 'history'])->name('progress-notes.history');
+        Route::get('/catatan', [ProgressNoteController::class, 'index'])->name('progress-notes.index');
+        Route::post('/catatan', [ProgressNoteController::class, 'store'])->name('progress-notes.store');
+        Route::patch('/catatan/{progressNote}/tindak-lanjut/selesai', [ProgressNoteController::class, 'completeFollowUp'])->name('progress-notes.follow-up.complete');
+        Route::put('/catatan/{progressNote}', [ProgressNoteController::class, 'update'])->name('progress-notes.update');
+        Route::delete('/catatan/{progressNote}', [ProgressNoteController::class, 'destroy'])->name('progress-notes.destroy');
+    });
 
     // Portal 21-PBI Beranda & Profil
     Route::get('/beranda', [DashboardController::class, 'beranda'])->name('beranda');
@@ -173,10 +175,32 @@ Route::middleware('auth')->group(function () {
 
         // PBI-01, PBI-02: Kelola Pengguna (Siswa & Pengajar - Tiara)
         Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
+        Route::get('/pengguna/siswa/{id}', [PenggunaController::class, 'showSiswa'])->name('pengguna.siswa.show');
         Route::post('/pengguna/siswa', [PenggunaController::class, 'storeSiswa'])->name('pengguna.siswa.store');
+        Route::put('/pengguna/siswa/{id}', [PenggunaController::class, 'updateSiswa'])->name('pengguna.siswa.update');
+        Route::patch('/pengguna/siswa/{id}', [PenggunaController::class, 'patchSiswa'])->name('pengguna.siswa.patch');
         Route::delete('/pengguna/siswa/{id}', [PenggunaController::class, 'destroySiswa'])->name('pengguna.siswa.destroy');
         Route::post('/pengguna/pengajar', [PenggunaController::class, 'storePengajar'])->name('pengguna.pengajar.store');
         Route::delete('/pengguna/pengajar/{id}', [PenggunaController::class, 'destroyPengajar'])->name('pengguna.pengajar.destroy');
+
+        // BA-12 - PBI-03: Manajemen Bidang Keahlian Pengajar (Tiara)
+        Route::get('/keahlian', [KeahlianController::class, 'index'])
+            ->name('keahlian.index');
+
+        Route::post('/keahlian', [KeahlianController::class, 'store'])
+            ->name('keahlian.store');
+
+        Route::post('/keahlian/pengajar/{pengajar}', [KeahlianController::class, 'attach'])
+            ->name('keahlian.attach');
+
+        Route::patch('/keahlian/{keahlian}', [KeahlianController::class, 'update'])
+            ->name('keahlian.update');
+
+        Route::patch('/keahlian/pengajar/{pengajar}/{keahlian}', [KeahlianController::class, 'detach'])
+            ->name('keahlian.detach');
+
+        Route::delete('/keahlian/{keahlian}', [KeahlianController::class, 'destroy'])
+            ->name('keahlian.destroy');
     });
 
     // ---------------------------------------------------------
@@ -259,7 +283,35 @@ Route::middleware('auth')->group(function () {
     // ---------------------------------------------------------
     // Seluruh Modul PBI lainnya lewat ResourceController (PBI-01..21 + INF-03)
     // ---------------------------------------------------------
-    $skipSlugs = ['jenjang', 'mapel', 'kelas', 'tugas'];
+    // ---------------------------------------------------------
+    // PBI-18: Penjadwalan Bimbingan dan Konsultasi (BA-29)
+    // ---------------------------------------------------------
+    Route::get('/bimbingan', [BimbinganController::class, 'index'])->name('bimbingan.index');
+    Route::post('/bimbingan/slot', [BimbinganController::class, 'storeSlot'])->name('bimbingan.slot.store');
+    Route::patch('/bimbingan/slot/{slot}/tutup', [BimbinganController::class, 'toggleSlot'])->name('bimbingan.slot.toggle');
+    Route::delete('/bimbingan/slot/{slot}', [BimbinganController::class, 'destroySlot'])->name('bimbingan.slot.destroy');
+    Route::post('/bimbingan', [BimbinganController::class, 'store'])->name('bimbingan.store');
+    Route::put('/bimbingan/{bimbingan}', [BimbinganController::class, 'update'])->name('bimbingan.update');
+    Route::get('/bimbingan/{bimbingan}/percakapan', [BimbinganController::class, 'bukaPercakapan'])->name('bimbingan.percakapan');
+    Route::patch('/bimbingan/{bimbingan}/status', [BimbinganController::class, 'updateStatus'])->name('bimbingan.status');
+    Route::delete('/bimbingan/{bimbingan}', [BimbinganController::class, 'destroy'])->name('bimbingan.destroy');
+
+    // PBI-17 — Percakapan Pribadi (BA-28)
+    Route::get('percakapan', [PercakapanController::class, 'index'])->name('percakapan.index');
+    Route::get('percakapan/baru', [PercakapanController::class, 'create'])->name('percakapan.create');
+    Route::post('percakapan', [PercakapanController::class, 'store'])->name('percakapan.store');
+    Route::get('percakapan/{id}', [PercakapanController::class, 'show'])->whereNumber('id')->name('percakapan.show');
+    Route::get('percakapan/{id}/ubah', [PercakapanController::class, 'edit'])->whereNumber('id')->name('percakapan.edit');
+    Route::put('percakapan/{id}', [PercakapanController::class, 'update'])->whereNumber('id')->name('percakapan.update');
+    Route::patch('percakapan/{id}', [PercakapanController::class, 'partialUpdate'])->whereNumber('id')->name('percakapan.partial');
+    Route::delete('percakapan/{id}', [PercakapanController::class, 'destroy'])->whereNumber('id')->name('percakapan.destroy');
+    Route::get('percakapan/{id}/ekspor-csv', [PercakapanController::class, 'exportCsv'])->whereNumber('id')->name('percakapan.export');
+    Route::patch('percakapan/{id}/status-baca', [PercakapanController::class, 'ubahStatusBaca'])->whereNumber('id')->name('percakapan.status-baca');
+    Route::post('percakapan/{id}/anak', [PercakapanController::class, 'storeChild'])->whereNumber('id')->name('percakapan.anak.store');
+    Route::patch('percakapan/{id}/anak/{anak}', [PercakapanController::class, 'updateChild'])->whereNumber('id')->whereNumber('anak')->name('percakapan.anak.ubah');
+    Route::delete('percakapan/{id}/anak/{anak}', [PercakapanController::class, 'destroyChild'])->whereNumber('id')->whereNumber('anak')->name('percakapan.anak.hapus');
+
+    $skipSlugs = ['jenjang', 'mapel', 'kelas', 'tugas', 'bimbingan', 'percakapan'];
     foreach (config('resources') as $kunci => $r) {
         $s = $r['slug'];
         if (in_array($s, $skipSlugs, true)) {

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -207,5 +208,248 @@ class Tampilan
         return is_string($nilai) && str_starts_with($nilai, 'uploads/') && ! str_contains($nilai, '..')
             ? asset($nilai)
             : null;
+    }
+
+    /** Label validasi yang sesuai dengan nama kolom formulir. */
+    public static function labelFormResource(array $res): array
+    {
+        return collect($res['fields'])->mapWithKeys(fn ($f) => [$f['name'] => $f['label']])->all();
+    }
+
+    /** Definisi formulir sesuai izin yang ditentukan controller. */
+    public static function medanFormResource(array $res, callable $bolehUbah): array
+    {
+        return array_values(array_filter(
+            $res['fields'],
+            fn ($f) => $bolehUbah($f) && self::bolehLihat($res, $f['name'])
+        ));
+    }
+
+    /** Terapkan pencarian pada query yang sebelumnya telah dibatasi oleh controller. */
+    public static function saringPencarianResource($query, array $res, string $cari): void
+    {
+        if ($cari === '') {
+            return;
+        }
+
+        $kolomTeks = collect($res['fields'])->whereIn('type', ['text', 'textarea', 'choice'])->pluck('name')->all();
+        $kolomTeks = array_values(array_filter(
+            $kolomTeks,
+            fn (string $c) => self::bolehLihat($res, $c)
+        ));
+        $kolomRelasi = collect($res['columns'] ?? [])
+            ->filter(fn ($c) => str_contains($c, '.'))
+            ->values()
+            ->all();
+
+        $query->where(function ($q) use ($kolomTeks, $kolomRelasi, $cari) {
+            foreach ($kolomTeks as $c) {
+                $q->orWhere($c, 'like', "%{$cari}%");
+            }
+            foreach ($kolomRelasi as $jalur) {
+                $bagian = explode('.', $jalur);
+                $kolomAkhir = array_pop($bagian);
+                $relasi = implode('.', $bagian);
+                if ($relasi && $kolomAkhir) {
+                    $q->orWhereHas($relasi, function ($rq) use ($kolomAkhir, $cari) {
+                        $rq->where($kolomAkhir, 'like', "%{$cari}%");
+                    });
+                }
+            }
+        });
+    }
+
+    /** Jalur relasi yang dimuat untuk penyajian daftar. */
+    public static function relasiDaftarResource(array $res): array
+    {
+        return collect($res['columns'])
+            ->filter(fn ($c) => substr_count($c, '.') >= 1)
+            ->map(fn ($c) => implode('.', array_slice(explode('.', $c), 0, -1)))
+            ->merge($res['dengan'] ?? [])
+            ->unique()->values()->all();
+    }
+
+    /** Susun pilihan untuk seluruh kolom bertipe source. */
+    public static function opsiResource(array $res, callable $saringQuery): array
+    {
+        $out = [];
+        foreach ($res['fields'] as $f) {
+            if (($f['type'] ?? '') === 'source') {
+                $out[$f['name']] = self::opsiSumberResource($f, $saringQuery);
+            }
+        }
+
+        return $out;
+    }
+
+    /** Susun pilihan sumber memakai pembatas query dari controller. */
+    public static function opsiSumberResource(array $f, callable $saringQuery): array
+    {
+        $model = $f['source'];
+        $pk = (new $model)->getKeyName();
+        $query = $model::query();
+        foreach ($f['saring'] ?? [] as $kolom => $nilai) {
+            $query->where($kolom, $nilai);
+        }
+        $query = $saringQuery($query, $f);
+        $label = $f['label_col'] ?? null;
+        $tambahan = $f['label_tambahan'] ?? null;
+        $dengan = array_filter([$label, $tambahan], fn ($kolom) => $kolom && str_contains($kolom, '.'));
+        $dengan = array_values(array_unique(array_map(fn ($kolom) => explode('.', $kolom)[0], $dengan)));
+
+        if ($dengan) {
+            $query->with($dengan);
+        }
+
+        $baris = $query->limit(300)->get();
+        $petakan = fn ($objek) => [$objek->{$pk} => self::labelOpsiSumberResource($objek, $label, $tambahan)];
+
+        if (Schema::hasColumn($baris->first()?->getTable() ?? '', 'urutan')) {
+            return $baris->sortBy(fn ($objek) => (int) $objek->urutan)->mapWithKeys($petakan)->all();
+        }
+
+        return $baris->mapWithKeys($petakan)->sortBy(fn ($nilai) => Str::lower($nilai))->all();
+    }
+
+    public static function labelOpsiSumberResource($objek, ?string $label, $tambahan): string
+    {
+        $teks = self::labelObjekResource($objek, $label);
+        if ($tambahan && ($lain = data_get($objek, $tambahan))) {
+            $teks .= ' — '.(is_object($lain) ? self::labelObjekResource($lain) : $lain);
+        }
+
+        return Str::limit($teks, 90);
+    }
+
+    public static function labelObjekResource($o, ?string $kolom = null): string
+    {
+        foreach (array_values(array_filter(array_merge(
+            $kolom ? [$kolom] : [],
+            ['nama', 'nama_bidang', 'nama_program', 'judul', 'pernyataan', 'topik', 'pengguna.nama', 'kode', 'tipe']
+        ))) as $c) {
+            $nilai = data_get($o, $c);
+            if ($nilai) {
+                return Str::limit((string) $nilai, 60);
+            }
+        }
+
+        return class_basename($o).' #'.($o->{$o->getKeyName()} ?? '');
+    }
+
+    /** Peta cara pengumpulan untuk menyesuaikan tampilan formulir. */
+    public static function petaMetodeResource(array $res, callable $tugasSiswa): array
+    {
+        $m = $res['metode_dari'] ?? null;
+        if (! $m) {
+            return [];
+        }
+
+        $medan = collect($res['fields'])->firstWhere('name', $m['dari']);
+        $query = ($m['model'])::query();
+        if (($medan['penyaring'] ?? null) === 'tugas_saya') {
+            $query = $tugasSiswa($query);
+        }
+        $pk = (new ($m['model']))->getKeyName();
+
+        return $query->get()->mapWithKeys(fn ($o) => [(string) $o->{$pk} => $o->{$m['kolom']}])->all();
+    }
+
+    /** Tampilkan tautan pivot pada baris yang telah diotorisasi. */
+    public static function tautanSaatIniResource(array $res, $row)
+    {
+        $p = $res['pivot'] ?? null;
+        if (! $p) {
+            return collect();
+        }
+        $lain = $p['other_model'];
+        $pk = (new $lain)->getKeyName();
+        $label = $p['other_label_col'] ?? null;
+        $ambil = fn ($id) => $label && str_contains($label, '.')
+            ? $lain::with(explode('.', $label)[0])->find($id)
+            : $lain::find($id);
+
+        $pkResource = (new ($res['model']))->getKeyName();
+
+        return DB::table($p['table'])->where($p['self'], $row->{$pkResource})->pluck($p['other'])
+            ->map(fn ($v) => $ambil($v))->filter()
+            ->map(fn ($o) => ['objek' => $o, 'label' => self::labelObjekResource($o, $label), 'id' => $o->{$pk}]);
+    }
+
+    /** Daftar opsi tautan pivot. */
+    public static function tautanOpsiResource(array $res, callable $saringQuery): array
+    {
+        $p = $res['pivot'] ?? null;
+        if (! $p) {
+            return [];
+        }
+        return collect(self::opsiSumberResource([
+            'source' => $p['other_model'],
+            'label_col' => $p['other_label_col'] ?? null,
+            'saring' => $p['other_saring'] ?? [],
+        ], $saringQuery))->all();
+    }
+
+    /** Ambil data anak dari baris induk yang telah diotorisasi. */
+    public static function anakSaatIniResource(array $res, $row)
+    {
+        $c = $res['child'] ?? null;
+        if (! $c) {
+            return collect();
+        }
+
+        $pkResource = (new ($res['model']))->getKeyName();
+
+        return ($c['model'])::where($c['fk'], $row->{$pkResource})
+            ->orderBy((new ($c['model']))->getKeyName())->get();
+    }
+
+    public static function aturanFormResource(array $res, $row, callable $bolehUbah): array
+    {
+        $out = [];
+        foreach ($res['fields'] as $f) {
+            if (!$bolehUbah($f)) {
+                continue;
+            }
+
+            $aturan = array_values(array_filter(array_map('trim', explode('|', $f['rules'] ?? 'nullable'))));
+
+            if (($f['type'] ?? '') === 'file') {
+                $aturan = ['nullable', 'file', 'max:' . ($f['max_kb'] ?? 20480)];
+                if (! empty($f['mimes'])) {
+                    $aturan[] = 'mimes:' . $f['mimes'];
+                }
+            } elseif (self::profilOtomatis($f['auto'] ?? null) !== null) {
+                $aturan = ['nullable'];
+            } elseif ($row) {
+                $aturan = array_map(function ($r) use ($res, $row, $f) {
+                    if (! str_starts_with($r, 'unique:')) {
+                        return $r;
+                    }
+                    [$tbl, $kolom] = array_pad(explode(',', substr($r, 7), 2), 2, null);
+                    $kolom ??= $f['name'];
+
+                    $pk = (new ($res['model']))->getKeyName();
+
+                    return "unique:{$tbl},{$kolom},{$row->{$pk}},{$pk}";
+                }, $aturan);
+            }
+
+            $out[$f['name']] = $aturan;
+        }
+
+        return $out;
+    }
+
+    /** Aturan validasi untuk kolom yang benar-benar dikirim saat PATCH. */
+    public static function aturanPatchResource(array $aturan, array $dikirim): array
+    {
+        $aturan = array_intersect_key($aturan, $dikirim);
+        foreach ($aturan as $k => $v) {
+            $aturan[$k] = array_values(array_filter($v, function ($r) {
+                return ! str_starts_with($r, 'required') && $r !== 'boolean';
+            }));
+        }
+
+        return $aturan;
     }
 }

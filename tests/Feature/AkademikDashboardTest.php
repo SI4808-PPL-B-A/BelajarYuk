@@ -42,11 +42,11 @@ class AkademikDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertSee('BelajarYuk')
-            ->assertSee('PBI-04 Jenjang Pendidikan')
+            ->assertSee('Jenjang Pendidikan')
             ->assertSee('+ Tambah Jenjang')
-            ->assertSee('PBI-05 Mata Pelajaran')
+            ->assertSee('Mata Pelajaran')
             ->assertSee('+ Tambah Mapel')
-            ->assertSee('PBI-06 Kelas Pembelajaran')
+            ->assertSee('Kelas Pembelajaran')
             ->assertSee('+ Buat Kelas')
             ->assertSee('Matematika SMP 8A')
             ->assertSee('Pak Budi');

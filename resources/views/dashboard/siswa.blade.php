@@ -273,16 +273,16 @@
       <div class="pbi-card">
         <div class="card-header">
           <div>
-            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px; margin-bottom:6px;">Modul Penugasan dan Evaluasi · Sprint 1 (PBI-10) · PIC: Bayu Samudera</span>
-            <h2 class="card-title">PBI-10 Tugas Siswa</h2>
-            <p class="card-subtitle">Penanggung Jawab: <b>Bayu Samudera</b> · Daftar tugas yang harus kamu kerjakan pada Kelas 7A–12D.</p>
+            <span style="display:inline-block; padding:3px 10px; font-size:11px; font-weight:600; background:var(--surface-subtle); color:var(--primary); border:1px solid var(--garis); border-radius:9999px; margin-bottom:8px;">Penugasan dan Evaluasi</span>
+            <h2 class="card-title">Tugas Siswa</h2>
+            <p class="card-subtitle">Daftar tugas yang harus kamu kerjakan pada Kelas 7A–12D ({{ $daftarTugas->where('status', 'aktif')->count() }} tugas aktif).</p>
           </div>
         </div>
 
-        <!-- Drill-Down Filter Kelas (7A-12D) & Pencarian Tugas Siswa -->
-        <div style="margin-bottom:16px; padding:12px; border:2px solid #18181b; border-radius:10px; background:#fafafa; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
-          <input type="search" id="cariTugasSiswa" oninput="filterTabelTugasSiswa()" placeholder="Cari judul tugas atau kelas (7A–12D)…" style="max-width:340px; padding:7px 11px; font-size:13px; border:2px solid #18181b; border-radius:8px; background:#fff;">
-          <select id="filterKelasTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:210px; padding:7px 11px; font-size:13px; font-weight:700; border:2px solid #18181b; border-radius:8px; background:#fff;">
+        <!-- Drill-Down Filter Kelas (7A-12D), Status & Pencarian Tugas Siswa -->
+        <div style="margin-bottom:16px; padding:12px; border:1px solid var(--garis); border-radius:10px; background:var(--latar); display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+          <input type="search" id="cariTugasSiswa" oninput="filterTabelTugasSiswa()" placeholder="Cari judul tugas atau kelas (7A–12D)…" style="flex:1; min-width:200px; padding:8px 12px; font-size:13px; border:1px solid var(--garis); border-radius:8px; background:var(--putih); color:var(--ink);">
+          <select id="filterKelasTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:190px; padding:8px 12px; font-size:13px; font-weight:500; border:1px solid var(--garis); border-radius:8px; background:var(--putih); color:var(--ink);">
             <option value="">Semua Kelas (7A–12D)</option>
             @foreach([7, 8, 9, 10, 11, 12] as $tk)
               <optgroup label="Kelas {{ $tk }} ({{ $tk <= 9 ? 'SMP' : 'SMA' }})">
@@ -292,6 +292,11 @@
                 @endforeach
               </optgroup>
             @endforeach
+          </select>
+          <select id="filterStatusTugasSiswa" onchange="filterTabelTugasSiswa()" style="max-width:150px; padding:8px 12px; font-size:13px; font-weight:500; border:1px solid var(--garis); border-radius:8px; background:var(--putih); color:var(--ink);">
+            <option value="">Semua Status</option>
+            <option value="aktif">Aktif</option>
+            <option value="ditutup">Ditutup</option>
           </select>
         </div>
 
@@ -308,12 +313,19 @@
             </thead>
             <tbody>
               @forelse ($daftarTugas as $tugas)
-                <tr>
+                @php
+                  $labelMetode = ['berkas' => 'Unggah Berkas', 'tautan' => 'Tautan', 'ketikan' => 'Ketikan'][$tugas->metode_pengumpulan ?? 'berkas'] ?? 'Unggah Berkas';
+                  $statusSaya = isset($pengumpulanSaya) ? $pengumpulanSaya->get($tugas->id_tugas) : null;
+                @endphp
+                <tr data-status="{{ $tugas->status }}">
                   <td>
                     <strong>{{ $tugas->judul }}</strong>
                     @if($tugas->deskripsi)
-                      <div style="font-size: 12px; color: #71717a; margin-top: 3px;">{{ Str::limit($tugas->deskripsi, 50) }}</div>
+                      <div style="font-size: 12px; color: var(--muted); margin-top: 3px;">{{ Str::limit($tugas->deskripsi, 50) }}</div>
                     @endif
+                    <div style="margin-top:5px;">
+                      <span style="display:inline-block; padding:2px 7px; font-size:11px; font-weight:700; border:1px solid var(--garis-kuat); border-radius:5px; background:var(--surface-subtle); color:var(--ink);">Metode: {{ $labelMetode }}</span>
+                    </div>
                     @if($tugas->lampiran)
                       <div>
                         <a href="{{ asset('storage/' . $tugas->lampiran) }}" target="_blank" class="file-badge" title="Klik untuk mengunduh berkas tugas">
@@ -328,12 +340,21 @@
                     <span class="badge-status {{ $tugas->status === 'aktif' ? 'aktif' : 'ditutup' }}">
                       {{ $tugas->status === 'aktif' ? 'Aktif' : 'Ditutup' }}
                     </span>
+                    @if($statusSaya)
+                      <div style="margin-top:4px; font-size:11px; font-weight:700; color:var(--ink);">
+                        Status: {{ ucfirst(str_replace('_', ' ', $statusSaya->status)) }} (v{{ $statusSaya->versi }})
+                      </div>
+                    @endif
                   </td>
                   <td>
-                    @if($tugas->status === 'aktif')
-                      <span class="action-link" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd;">Tersedia</span>
+                    @if(Route::has('pengumpulan.index'))
+                      <a href="{{ route('pengumpulan.index', ['tugas' => $tugas->id_tugas]) }}" class="action-link {{ $tugas->status === 'aktif' ? 'action-primary-link' : '' }}">
+                        {{ $statusSaya ? 'Kelola Jawaban' : ($tugas->status === 'aktif' ? 'Kumpulkan Jawaban' : 'Lihat Detail') }}
+                      </a>
+                    @elseif($tugas->status === 'aktif')
+                      <span class="action-link nb-badge-draft">Tersedia</span>
                     @else
-                      <span style="color: #a1a1aa; font-size: 13px; font-weight: 600;">Selesai</span>
+                      <span style="color: var(--muted); font-size: 13px; font-weight: 600;">Selesai</span>
                     @endif
                   </td>
                 </tr>
@@ -384,13 +405,16 @@
   function filterTabelTugasSiswa() {
     const q = (document.getElementById('cariTugasSiswa')?.value || '').trim().toLowerCase();
     const kls = (document.getElementById('filterKelasTugasSiswa')?.value || '').trim().toLowerCase();
+    const status = (document.getElementById('filterStatusTugasSiswa')?.value || '').trim().toLowerCase();
     document.querySelectorAll('.pbi-table tbody tr').forEach(tr => {
       if (tr.children.length < 2) return;
       const teks = tr.textContent.toLowerCase();
       const kolomKls = (tr.children[1]?.textContent || '').trim().toLowerCase();
+      const rowStatus = (tr.dataset.status || '').toLowerCase();
       const cocokQ = !q || teks.includes(q);
       const cocokKls = !kls || kolomKls.includes(kls);
-      tr.style.display = (cocokQ && cocokKls) ? '' : 'none';
+      const cocokStatus = !status || rowStatus === status;
+      tr.style.display = (cocokQ && cocokKls && cocokStatus) ? '' : 'none';
     });
   }
 

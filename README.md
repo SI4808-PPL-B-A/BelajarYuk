@@ -1,5 +1,6 @@
 #  BelajarYuk — Platform Pembelajaran Terpadu (Integrated Learning Platform)
-
+Platform Pembelajaran Terpadu untuk Siswa, Pengajar, dan Pengelola Bimbingan Belajar —
+proyek PPL SI4808, Kelompok D (org `SI4808-PPL-B-A`).
 [![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel)](https://laravel.com)
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat&logo=php)](https://php.net)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -70,6 +71,12 @@ BelajarYuk mengadopsi arsitektur **Monolithic MVC** dengan framework Laravel yan
    - **Service Layer:** `AutoGradingService` untuk penilaian kuis otomatis, `NotificationService`, dan `SchedulerService`.
    - **Storage & Upload:** Laravel Filesystem untuk manajemen dokumen (PDF, Word, Gambar, ZIP) batas 10MB.
 4. **Data Layer:** Relational Database Engine (MySQL 8.x / SQLite) yang mengelola 32 entitas basis data terstruktur.
+
+### Alur Penilaian dan Pemantauan (PBI-13 s/d PBI-15)
+
+- **PBI-13:** Nilai dapat dicari dan disaring menurut siswa, aktivitas, serta rentang skor; rekap mengikuti filter dan menggunakan paginasi. Pengajar dapat mengimpor nilai secara massal menggunakan template CSV dengan validasi semua-baris. Perubahan dan penghapusan menyimpan riwayat audit; nilai dan riwayat audit dapat diunduh sebagai laporan CSV terpisah.
+- **PBI-14:** `/absensi` adalah sumber presensi utama berbasis kelas dan sesi pertemuan. Pengajar dapat membuat beberapa sesi bernama pada kelas dan tanggal yang sama, lalu mengisi atau memperbarui presensi seluruh kelas per sesi; data lama tanpa sesi tetap dapat dibaca sebagai arsip. Pengajar dibatasi ke kelas yang dikelola dan siswa harus terdaftar pada kelas. Rekap dapat difilter menurut kelas, sesi, tanggal, dan status lalu diunduh bersama nama sesi; arsip `/attendance` tetap tersedia hanya-baca karena tidak menyimpan relasi kelas.
+- **PBI-15:** Catatan dapat disaring menurut siswa, pengajar, kata kunci, rentang tanggal, status, dan tenggat tindak lanjut; daftar memakai paginasi. Pengajar melihat ringkasan tindak lanjut yang menunggu, terlambat, dan jatuh tempo dalam tujuh hari, serta dapat menandai tindak lanjut selesai. Pengingat dalam aplikasi dikirim otomatis tujuh hari sebelum tenggat, pada hari tenggat, dan saat tenggat telah terlewat; pengiriman yang tertunda akibat scheduler mati akan dipulihkan saat scheduler berjalan kembali. Jadwalkan `php artisan schedule:run` setiap menit di server (pengingat dijadwalkan pukul 08.00 WIB). Riwayat audit menyimpan snapshot pembuatan, perubahan, penyelesaian, dan penghapusan, dapat difilter, dan dapat diekspor. Hanya pembuat catatan yang dapat mengubah atau menghapusnya.
 
 ---
 
