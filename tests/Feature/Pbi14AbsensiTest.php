@@ -268,4 +268,87 @@ class Pbi14AbsensiTest extends TestCase
         $this->assertStringContainsString('Matematika Pagi', $csv);
         $this->assertStringNotContainsString('Sains Siang', $csv);
     }
+
+    public function test_pembaruan_absensi_mengizinkan_baris_sendiri_dan_menolak_duplikat_sesi_siswa_lain(): void
+    {
+        $pengajar = Pengguna::where('peran', 'pengajar')->firstOrFail();
+        $kelas = Kelas::where('id_pengajar', $pengajar->pengajar->id_pengajar)
+            ->with('siswa')
+            ->firstOrFail();
+        $siswa = $kelas->siswa->take(2)->values();
+        $this->assertCount(2, $siswa);
+
+        $tanggal = '2040-04-25';
+        $session = SesiAbsensi::create([
+            'id_kelas' => $kelas->id_kelas,
+            'tanggal_pertemuan' => $tanggal,
+            'nama' => 'Sesi Uji Ubah',
+            'created_by' => $pengajar->id_pengguna,
+        ]);
+
+        $absensiPertama = Absensi::create([
+            'id_kelas' => $kelas->id_kelas,
+            'id_sesi' => $session->id_sesi,
+            'id_siswa' => $siswa[0]->id_siswa,
+            'tanggal_pertemuan' => $tanggal,
+            'status' => 'hadir',
+        ]);
+        $absensiKedua = Absensi::create([
+            'id_kelas' => $kelas->id_kelas,
+            'id_sesi' => $session->id_sesi,
+            'id_siswa' => $siswa[1]->id_siswa,
+            'tanggal_pertemuan' => $tanggal,
+            'status' => 'izin',
+        ]);
+
+        $this->actingAs($pengajar)->put("/absensi/{$absensiPertama->id_absensi}", [
+            'id_kelas' => $kelas->id_kelas,
+            'id_sesi' => $session->id_sesi,
+            'id_siswa' => $siswa[0]->id_siswa,
+            'tanggal_pertemuan' => $tanggal,
+            'status' => 'sakit',
+            'keterangan' => 'Surat dokter menyusul',
+        ])->assertRedirect();
+
+        $this->assertSame('sakit', $absensiPertama->fresh()->status);
+
+        $this->actingAs($pengajar)
+            ->from("/absensi/{$absensiKedua->id_absensi}/ubah")
+            ->put("/absensi/{$absensiKedua->id_absensi}", [
+                'id_kelas' => $kelas->id_kelas,
+                'id_sesi' => $session->id_sesi,
+                'id_siswa' => $siswa[0]->id_siswa,
+                'tanggal_pertemuan' => $tanggal,
+                'status' => 'hadir',
+            ])
+            ->assertSessionHasErrors('id_sesi');
+
+        $this->assertSame((int) $siswa[1]->id_siswa, (int) $absensiKedua->fresh()->id_siswa);
+    }
+
+    public function test_formulir_absensi_pengajar_hanya_menampilkan_opsi_sesi_kelas_yang_diampu(): void
+    {
+        $pengajar = Pengguna::where('peran', 'pengajar')->firstOrFail();
+        $kelasDiajar = Kelas::where('id_pengajar', $pengajar->pengajar->id_pengajar)->firstOrFail();
+        $kelasLain = Kelas::where('id_pengajar', '<>', $pengajar->pengajar->id_pengajar)->firstOrFail();
+
+        $sesiSendiri = SesiAbsensi::create([
+            'id_kelas' => $kelasDiajar->id_kelas,
+            'tanggal_pertemuan' => '2040-04-26',
+            'nama' => 'Sesi Milik Pengajar',
+        ]);
+        $sesiLain = SesiAbsensi::create([
+            'id_kelas' => $kelasLain->id_kelas,
+            'tanggal_pertemuan' => '2040-04-26',
+            'nama' => 'Sesi Pengajar Lain',
+        ]);
+
+        $opsi = $this->actingAs($pengajar)
+            ->get('/absensi/baru')
+            ->assertOk()
+            ->viewData('opsi');
+
+        $this->assertArrayHasKey($sesiSendiri->id_sesi, $opsi['id_sesi'] ?? []);
+        $this->assertArrayNotHasKey($sesiLain->id_sesi, $opsi['id_sesi'] ?? []);
+    }
 }
