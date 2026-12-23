@@ -793,4 +793,32 @@ class ResourceController extends Controller
 
         return back()->with('sukses', 'Tautan berhasil dilepas.');
     }
+
+    // ─── Anak: balasan, pesan, kunci jawaban, jawaban kuis ─────────────────
+    protected function aksesUbahAnak(Request $request, $id): array
+    {
+        $res = $this->res($request);
+        $child = $res['child'] ?? null;
+        abort_unless($child && ! ($child['readonly'] ?? false), 403);
+        abort_unless(Pengguna::bolehKelolaResource($res, auth()->user()), 403);
+
+        return [$res, $child, $this->item($res, $id)];
+    }
+
+    protected function isiMetadataAnak(string $tabel, array $data): array
+    {
+        $kolomTabel = array_map('strtolower', Schema::getColumnListing($tabel));
+        foreach (['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'] as $kolom) {
+            if (in_array($kolom, $kolomTabel, true) && ($kolom === 'id_pengguna_pengirim' || empty($data[$kolom]))) {
+                $data[$kolom] = auth()->id();
+            }
+        }
+        foreach (['dibuat_pada' => now(), 'waktu_kirim' => now()] as $kolom => $nilai) {
+            if (in_array($kolom, $kolomTabel, true) && empty($data[$kolom])) {
+                $data[$kolom] = $nilai;
+            }
+        }
+
+        return $data;
+    }
 }
