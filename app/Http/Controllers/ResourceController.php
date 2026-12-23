@@ -876,4 +876,25 @@ class ResourceController extends Controller
 
         return back()->with('sukses', $definisiAnak['label'] . ' berhasil diperbarui.');
     }
+
+    public function destroyChild(Request $request, $id, $childId)
+    {
+        $res = $this->res($request);
+        $definisiAnak = $res['child'] ?? null;
+        abort_unless($definisiAnak, 404);
+        $row = $this->item($res, $id);
+        $anak = ($definisiAnak['model'])::where($definisiAnak['fk'], $row->getKey())->findOrFail($childId);
+
+        if (! auth()->user()->isAdmin()) {
+            $penulis = collect(['id_penulis', 'id_pengguna_pengirim', 'id_pembuat'])
+                ->first(fn ($kolom) => Schema::hasColumn($anak->getTable(), $kolom));
+            if ($penulis && (int) $anak->{$penulis} !== (int) auth()->id()) {
+                abort(403, 'Hanya penulis yang dapat menghapus kontennya.');
+            }
+        }
+
+        $anak->delete();
+
+        return back()->with('sukses', $definisiAnak['label'] . ' berhasil dihapus.');
+    }
 }
