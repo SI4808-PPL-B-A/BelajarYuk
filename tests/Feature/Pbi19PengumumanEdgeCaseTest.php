@@ -153,4 +153,29 @@ class Pbi19PengumumanEdgeCaseTest extends TestCase
             ])
             ->assertForbidden();
     }
+
+    public function test_sidebar_informasi_publik_mengarah_ke_rute_dedikasi_sesuai_peran(): void
+    {
+        $sidebarAdmin = $this->actingAs($this->admin)->get(route('admin.pengumuman.index'));
+        $sidebarAdmin->assertOk()
+            ->assertSee('data-grup-id="informasi-publik"', false)
+            ->assertSee('href="' . route('admin.pengumuman.index') . '"', false)
+            ->assertSee('href="' . route('admin.beasiswa.index') . '"', false)
+            ->assertSee('href="' . route('admin.testimoni.index') . '"', false)
+            ->assertDontSee('href="' . route('pengumuman.index') . '"', false);
+
+        $sidebarPengajar = $this->actingAs($this->pengajar)->get(route('pengajar.pengumuman'));
+        $sidebarPengajar->assertOk()
+            ->assertSee('href="' . route('pengajar.pengumuman') . '"', false)
+            ->assertSee('href="' . route('pengajar.beasiswa.index') . '"', false)
+            ->assertSee('href="' . route('pengajar.testimoni.index') . '"', false)
+            ->assertDontSee('href="' . route('pengumuman.index') . '"', false);
+
+        $sidebarSiswa = $this->actingAs($this->siswa)->get(route('siswa.pengumuman'));
+        $sidebarSiswa->assertOk()
+            ->assertSee('href="' . route('siswa.pengumuman') . '"', false)
+            ->assertSee('href="' . route('siswa.beasiswa.index') . '"', false)
+            ->assertSee('href="' . route('siswa.testimoni.index') . '"', false)
+            ->assertDontSee('href="' . route('pengumuman.index') . '"', false);
+    }
 }
