@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'PBI-19 Kelola Pengumuman - BelajarYuk')
+@section('title', 'Kelola Pengumuman - BelajarYuk')
 
 @section('content')
 <div class="space-y-6">
@@ -11,10 +11,10 @@
     <!-- Header Card sesuai Mockup Proposal -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b-2 border-black">
       <div>
-        <span class="inline-block px-2.5 py-1 text-xs font-extrabold uppercase rounded-md bg-black text-white mb-1.5">Modul Informasi Publik dan Umpan Balik · Sprint 1 (PBI-19 &amp; INF-01) · PIC: Zacky Dhaffary</span>
-        <h1 class="text-2xl font-black tracking-tight">PBI-19 Pengumuman</h1>
+        <span class="inline-block px-2.5 py-1 text-xs font-extrabold uppercase rounded-md bg-black text-white mb-1.5">Informasi Publik</span>
+        <h1 class="text-2xl font-black tracking-tight">Pengumuman</h1>
         <p class="text-sm text-gray-600 mt-1">
-          Penanggung Jawab: <b>Zacky Dhaffary</b> · Judul, isi, tanggal publikasi, dan peran sasaran. Bisa dijadwalkan ulang atau ditarik.
+          Judul, isi, tanggal publikasi, dan peran sasaran. Bisa dijadwalkan ulang atau ditarik.
         </p>
       </div>
       <div>

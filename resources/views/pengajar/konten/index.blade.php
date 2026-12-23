@@ -321,10 +321,10 @@
       <div class="pbi-card" style="padding:16px 20px;">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; padding-bottom:12px; border-bottom:2px solid #18181b;">
           <div>
-            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">Modul Konten Pembelajaran · Sprint 1 (PBI-08 &amp; PBI-07)</span>
+            <span style="display:inline-block; padding:2px 9px; font-size:11px; font-weight:800; text-transform:uppercase; background:#18181b; color:#fff; border-radius:6px;">Konten Pembelajaran</span>
             <h2 class="card-title" style="margin-top:6px;">Alur Terpadu: Bab ➔ Topik ➔ Materi Belajar</h2>
             <div style="font-size:13px; color:#52525b; margin-top:2px; font-weight:600;">
-              Penanggung Jawab: <b style="color:#18181b;">Muhammad Manhal Syariffudin</b> · Kelola Bab (PBI-08), Topik (PBI-08), dan Materi Belajar (PBI-07) dalam satu hierarki.
+              Kelola Bab, Topik, dan Materi Belajar dalam satu hierarki.
             </div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -341,7 +341,7 @@
         $materiByTopikId = $daftarMateri->groupBy('id_topik');
       @endphp
 
-      <!-- HIERARKI 3-LEVEL GABUNGAN: BAB (PBI-08) ➔ TOPIK (PBI-08) ➔ MATERI BELAJAR (PBI-07) -->
+      <!-- HIERARKI 3-LEVEL GABUNGAN: BAB ➔ TOPIK ➔ MATERI BELAJAR -->
       <div class="space-y-4">
         @forelse($daftarBab as $bab)
           @php
@@ -358,7 +358,7 @@
           <details class="drill-panel panel-konten-drill" open>
             <summary class="drill-kepala">
               <div class="drill-kepala-kiri">
-                <span class="drill-sublencana" style="background:#111; color:#fff;">BAB {{ $bab->urutan }} · PBI-08</span>
+                <span class="drill-sublencana" style="background:#111; color:#fff;">BAB {{ $bab->urutan }}</span>
                 <span>{{ $bab->judul }}</span>
                 <span class="drill-sublencana">{{ $namaMapelBab }}</span>
               </div>
@@ -390,7 +390,7 @@
                 <details class="drill-subpanel" open>
                   <summary class="drill-subkepala">
                     <div class="drill-kepala-kiri">
-                      <span class="drill-sublencana">TOPIK {{ $topik->urutan }} · PBI-08</span>
+                      <span class="drill-sublencana">TOPIK {{ $topik->urutan }}</span>
                       <span>{{ $topik->judul }}</span>
                     </div>
                     <div class="drill-kepala-kanan">
@@ -410,7 +410,7 @@
                     <table class="pbi-table">
                       <thead>
                         <tr>
-                          <th style="width: 48%;">Materi Belajar (PBI-07)</th>
+                          <th style="width: 48%;">Materi Belajar</th>
                           <th style="width: 18%;">Tipe</th>
                           <th style="width: 34%;">Aksi</th>
                         </tr>
@@ -900,5 +900,27 @@
   }
 
   renderCalendar(currentMonth, currentYear);
+
+  /* Arahkan Lihat PDF / Buka Video & tambah tombol Baca ke Pembaca Materi aplikasi */
+  document.querySelectorAll('form[action*="/materi/"]').forEach(function (f) {
+    const m = f.action.match(/\/materi\/(\d+)$/);
+    if (!m) return;
+    const bacaUrl = f.action;
+    const tr = f.closest('tr');
+    if (!tr) return;
+    tr.querySelectorAll('a.file-badge').forEach(function (a) {
+      a.href = bacaUrl;
+      a.removeAttribute('target');
+    });
+    const actions = f.closest('.actions');
+    if (actions && !actions.querySelector('[data-baca-materi]')) {
+      const btn = document.createElement('a');
+      btn.href = bacaUrl;
+      btn.className = 'action-link';
+      btn.dataset.bacaMateri = '1';
+      btn.textContent = 'Baca';
+      actions.insertBefore(btn, actions.firstChild);
+    }
+  });
 </script>
 @endsection

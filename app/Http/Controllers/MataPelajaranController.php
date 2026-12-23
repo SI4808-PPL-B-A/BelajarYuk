@@ -15,6 +15,11 @@ class MataPelajaranController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $request->validate([
+            'id_jenjang' => ['nullable', 'integer', 'exists:jenjang_pendidikan,id_jenjang'],
+            'jenjang' => ['nullable', 'integer', 'exists:jenjang_pendidikan,id_jenjang'],
+        ]);
+
         $query = MataPelajaran::with('jenjang')->orderBy('nama');
 
         if ($request->filled('id_jenjang')) {

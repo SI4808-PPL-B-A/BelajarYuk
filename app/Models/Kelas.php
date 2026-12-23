@@ -33,31 +33,9 @@ class Kelas extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (Kelas $kelas) {
-            if (! empty($kelas->id_pengajar) && \Illuminate\Support\Facades\Schema::hasTable('pengajar')) {
-                $exists = \Illuminate\Support\Facades\DB::table('pengajar')
-                    ->where('id_pengajar', $kelas->id_pengajar)
-                    ->exists();
-                if (! $exists) {
-                    $user = User::find($kelas->id_pengajar);
-                    if ($user) {
-                        if (! \Illuminate\Support\Facades\DB::table('pengguna')->where('id_pengguna', $user->id)->exists()) {
-                            \Illuminate\Support\Facades\DB::table('pengguna')->insert([
-                                'id_pengguna' => $user->id,
-                                'nama'        => $user->name,
-                                'email'       => $user->email,
-                                'kata_sandi'  => $user->password,
-                                'peran'       => $user->role ?: 'pengajar',
-                                'dibuat_pada' => now(),
-                            ]);
-                        }
-                        \Illuminate\Support\Facades\DB::table('pengajar')->insert([
-                            'id_pengajar' => $user->id,
-                            'id_pengguna' => $user->id,
-                            'nidn'        => str_pad((string) (102022000000 + $user->id), 12, '0', STR_PAD_LEFT),
-                        ]);
-                    }
-                }
+        static::creating(function (Kelas $kelas): void {
+            if (! empty($kelas->id_pengajar)) {
+                User::pastikanProfilPengajar((int) $kelas->id_pengajar);
             }
         });
     }
@@ -88,26 +66,36 @@ class Kelas extends Model
 
     public function tugas(): HasMany
     {
-        return $this->hasMany(Tugas::class, 'id_kelas');
+        return $this->hasManyDiKelas(Tugas::class);
     }
 
     public function kuis(): HasMany
     {
-        return $this->hasMany(Kuis::class, 'id_kelas');
+        return $this->hasManyDiKelas(Kuis::class);
     }
 
     public function nilai(): HasMany
     {
-        return $this->hasMany(Nilai::class, 'id_kelas');
+        return $this->hasManyDiKelas(Nilai::class);
     }
 
     public function absensi(): HasMany
     {
-        return $this->hasMany(Absensi::class, 'id_kelas');
+        return $this->hasManyDiKelas(Absensi::class);
+    }
+
+    public function sesiAbsensi(): HasMany
+    {
+        return $this->hasMany(SesiAbsensi::class, 'id_kelas', 'id_kelas');
     }
 
     public function topikDiskusi(): HasMany
     {
-        return $this->hasMany(TopikDiskusi::class, 'id_kelas');
+        return $this->hasManyDiKelas(TopikDiskusi::class);
+    }
+
+    protected function hasManyDiKelas(string $model): HasMany
+    {
+        return $this->hasMany($model, 'id_kelas', 'id_kelas');
     }
 }

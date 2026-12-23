@@ -35,16 +35,19 @@
                 <span class="inline-block px-2.5 py-0.5 text-xs font-bold uppercase rounded-md border border-black bg-gray-100">{{ $m->tipe }}</span>
               </td>
               <td class="py-3 pr-4">
-                @if($m->tipe === 'pdf')
-                  <a href="{{ asset('storage/'.$m->path_berkas) }}" target="_blank" class="underline font-bold">Buka PDF</a>
-                @elseif($m->tipe === 'video')
-                  <a href="{{ $m->tautan }}" target="_blank" rel="noopener" class="underline font-bold">Buka video</a>
-                @else
-                  {{ \Illuminate\Support\Str::limit($m->isi_teks, 80) }}
-                @endif
+                <a href="{{ route('pengajar.konten.materi.show', $m) }}" class="underline font-bold">
+                  @if($m->tipe === 'pdf')
+                    Baca PDF
+                  @elseif($m->tipe === 'video')
+                    Putar Video
+                  @else
+                    Baca Modul ({{ \Illuminate\Support\Str::limit($m->isi_teks, 45) }})
+                  @endif
+                </a>
               </td>
               <td class="py-3">
                 <div class="flex gap-2">
+                  <a href="{{ route('pengajar.konten.materi.show', $m) }}" class="px-3 py-1 bg-black text-white btn-brutal text-xs">Baca</a>
                   <a href="{{ route('pengajar.konten.materi.edit', $m) }}" class="px-3 py-1 bg-white btn-brutal text-xs">Ubah</a>
                   <form method="POST" action="{{ route('pengajar.konten.materi.destroy', $m) }}" onsubmit="return confirm('Hapus materi ini?')">
                     @csrf @method('DELETE')
