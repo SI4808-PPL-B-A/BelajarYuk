@@ -11,9 +11,9 @@
     <div class="bg-white border-2 border-black rounded-2xl p-4 lg:p-5 shadow-brutal space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-black">
             <div>
-                <span class="px-2.5 py-1 text-xs font-extrabold uppercase rounded-md bg-black text-white">Modul Data Induk Akademik · Sprint 1</span>
-                <h1 class="text-2xl font-black text-black mt-1.5">Data Induk Akademik (PBI-04 s/d PBI-06)</h1>
-                <p class="text-xs sm:text-sm font-semibold text-gray-600">Penanggung Jawab: <b class="text-black">Ramdani Cahyo Bagaskara</b> · Cakupan: PBI-04 Jenjang Pendidikan, PBI-05 Mata Pelajaran, PBI-06 Kelas Pembelajaran</p>
+                <span class="px-2.5 py-1 text-xs font-extrabold uppercase rounded-md bg-black text-white">Data Induk Akademik</span>
+                <h1 class="text-2xl font-black text-black mt-1.5">Data Induk Akademik</h1>
+                <p class="text-xs sm:text-sm font-semibold text-gray-600">Kelola Jenjang Pendidikan, Mata Pelajaran, dan Kelas Pembelajaran.</p>
             </div>
         </div>
         <div class="flex items-center gap-2">
@@ -24,13 +24,13 @@
     </div>
 
                 <!-- ========================================== -->
-                <!-- PBI-04 Card: Jenjang Pendidikan            -->
+                <!-- Card: Jenjang Pendidikan                   -->
                 <!-- ========================================== -->
                 <details class="drill-panel panel-akademik-drill" open>
                     <summary class="drill-kepala">
                         <div class="drill-kepala-kiri">
-                            <span>PBI-04 Jenjang Pendidikan</span>
-                            <span class="drill-sublencana">PIC: Ramdani Cahyo Bagaskara (PBI-04 s/d PBI-06)</span>
+                            <span>Jenjang Pendidikan</span>
+                            <span class="drill-sublencana">Tingkat SMP &amp; SMA</span>
                         </div>
                         <div class="drill-kepala-kanan">
                             <span class="drill-panah">▾</span>
@@ -39,7 +39,7 @@
                 <section class="bg-white p-6 lg:p-8">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-200">
                         <div>
-                            <h2 class="text-xl font-bold text-black">PBI-04 Jenjang Pendidikan</h2>
+                            <h2 class="text-xl font-bold text-black">Jenjang Pendidikan</h2>
                             <p class="text-xs sm:text-sm text-gray-500 mt-1">
                                 Nama dan deskripsi, harus unik. Hapus hanya bila tidak punya data terkait.
                             </p>
@@ -93,13 +93,13 @@
                 </details>
 
                 <!-- ========================================== -->
-                <!-- PBI-05 Card: Mata Pelajaran               -->
+                <!-- Card: Mata Pelajaran                       -->
                 <!-- ========================================== -->
                 <details class="drill-panel panel-akademik-drill" open>
                     <summary class="drill-kepala">
                         <div class="drill-kepala-kiri">
-                            <span>PBI-05 Mata Pelajaran</span>
-                            <span class="drill-sublencana">PIC: Ramdani Cahyo Bagaskara (PBI-04 s/d PBI-06)</span>
+                            <span>Mata Pelajaran</span>
+                            <span class="drill-sublencana">Kurikulum &amp; Kode Mapel</span>
                         </div>
                         <div class="drill-kepala-kanan">
                             <span class="drill-panah">▾</span>
@@ -108,7 +108,7 @@
                 <section class="bg-white p-6 lg:p-8">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-200">
                         <div>
-                            <h2 class="text-xl font-bold text-black">PBI-05 Mata Pelajaran</h2>
+                            <h2 class="text-xl font-bold text-black">Mata Pelajaran</h2>
                             <p class="text-xs sm:text-sm text-gray-500 mt-1">
                                 Nama, kode, dan jenjang. Bisa difilter per jenjang. Hapus bila tidak punya kelas atau soal.
                             </p>
@@ -176,13 +176,13 @@
                 </details>
 
                 <!-- ========================================== -->
-                <!-- PBI-06 Card: Kelas Pembelajaran           -->
+                <!-- Card: Kelas Pembelajaran                   -->
                 <!-- ========================================== -->
                 <details class="drill-panel panel-akademik-drill" open>
                     <summary class="drill-kepala">
                         <div class="drill-kepala-kiri">
-                            <span>PBI-06 Kelas Pembelajaran</span>
-                            <span class="drill-sublencana">PIC: Ramdani Cahyo Bagaskara · Kelas 7, 8, 9, 10, 11, 12 (A–D)</span>
+                            <span>Kelas Pembelajaran</span>
+                            <span class="drill-sublencana">Kelas 7–12 (A–D)</span>
                         </div>
                         <div class="drill-kepala-kanan">
                             <span class="drill-panah">▾</span>
@@ -191,7 +191,7 @@
                 <section class="bg-white p-6 lg:p-8">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-200">
                         <div>
-                            <h2 class="text-xl font-bold text-black">PBI-06 Kelas Pembelajaran</h2>
+                            <h2 class="text-xl font-bold text-black">Kelas Pembelajaran</h2>
                             <p class="text-xs sm:text-sm text-gray-500 mt-1">
                                 Kelas 7, 8, 9, 10, 11, 12 (masing-masing rombel A, B, C, D), mapel, tahun ajaran, dan anggota siswa.
                             </p>
@@ -933,7 +933,7 @@
         }
 
         function infoTambahSiswa(namaKelas) {
-            alert(`PBI-08 Keanggotaan Siswa (${namaKelas}):\nFitur alokasi pendaftaran siswa ke rombel kelas dijadwalkan pada modul lanjutan keanggotaan kelas.`);
+            alert(`Keanggotaan Siswa (${namaKelas}):\nFitur alokasi pendaftaran siswa ke rombel kelas dijadwalkan pada modul lanjutan keanggotaan kelas.`);
         }
     </script>
 @endsection

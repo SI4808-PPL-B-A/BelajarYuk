@@ -36,15 +36,8 @@ class User extends Authenticatable
                 ]);
             }
 
-            if ($role === 'pengajar' && Schema::hasTable('pengajar')
-                && ! DB::table('pengajar')->where('id_pengguna', $user->id)->exists()) {
-                DB::table('pengajar')->insert([
-                    'id_pengajar'         => $user->id,
-                    'id_pengguna'         => $user->id,
-                    'nidn'                => str_pad((string) (102022000000 + $user->id), 12, '0', STR_PAD_LEFT),
-                    'biografi'            => null,
-                    'pendidikan_terakhir' => null,
-                ]);
+            if ($role === 'pengajar') {
+                static::pastikanProfilPengajar($user->id);
             }
 
             if ($role === 'siswa' && Schema::hasTable('siswa')
@@ -55,6 +48,38 @@ class User extends Authenticatable
                 ]);
             }
         });
+    }
+
+    public static function pastikanProfilPengajar(int $idPengajar): void
+    {
+        if (! Schema::hasTable('pengajar')
+            || DB::table('pengajar')->where('id_pengajar', $idPengajar)->exists()) {
+            return;
+        }
+
+        $user = static::find($idPengajar);
+        if (! $user) {
+            return;
+        }
+
+        if (! DB::table('pengguna')->where('id_pengguna', $user->id)->exists()) {
+            DB::table('pengguna')->insert([
+                'id_pengguna' => $user->id,
+                'nama' => $user->name,
+                'email' => $user->email,
+                'kata_sandi' => $user->password,
+                'peran' => $user->role ?: 'pengajar',
+                'dibuat_pada' => now(),
+            ]);
+        }
+
+        DB::table('pengajar')->insert([
+            'id_pengajar' => $user->id,
+            'id_pengguna' => $user->id,
+            'nidn' => str_pad((string) (102022000000 + $user->id), 12, '0', STR_PAD_LEFT),
+            'biografi' => null,
+            'pendidikan_terakhir' => null,
+        ]);
     }
 
     public function getIdPenggunaAttribute(): int

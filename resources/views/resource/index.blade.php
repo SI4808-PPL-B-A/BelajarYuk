@@ -134,14 +134,8 @@
     }
 @endphp
 
-@php
-    $subHeaderPbi = trim(($res['pbi'] ?? '') . ' · ' . $res['kelompok']
-        . (!empty($res['cakupan_modul']) ? ' (' . $res['cakupan_modul'] . ')' : '')
-        . (!empty($res['pic']) ? ' · Penanggung Jawab: ' . $res['pic'] . ' (Sprint 1)' : ''));
-@endphp
-
-@section('judul', (!empty($res['pbi']) ? $res['pbi'].' — ' : '').$res['label'])
-@section('sub', $subHeaderPbi)
+@section('judul', $res['label'])
+@section('sub', $res['kelompok'])
 @section('kelas-body', 'hal-daftar')
 
 @section('aksi')
@@ -151,9 +145,9 @@
     </form>
     @if($canManage)
         @if($slugModul === 'materi')
-            <a class="tombol tombol-halus" href="{{ route('bab.create') }}">+ 1. Bab (PBI-08)</a>
-            <a class="tombol tombol-halus" href="{{ route('topik.create') }}">+ 2. Topik (PBI-08)</a>
-            <a class="tombol tombol-utama" href="{{ route('materi.create') }}">+ 3. Materi Belajar (PBI-07)</a>
+            <a class="tombol tombol-halus" href="{{ route('bab.create') }}">+ 1. Bab</a>
+            <a class="tombol tombol-halus" href="{{ route('topik.create') }}">+ 2. Topik</a>
+            <a class="tombol tombol-utama" href="{{ route('materi.create') }}">+ 3. Materi Belajar</a>
         @else
             <a class="tombol tombol-utama" href="{{ route($s.'.create') }}">+ Tambah {{ $res['satu'] }}</a>
         @endif
@@ -162,9 +156,7 @@
 
 @section('isi')
 <div class="baris-aksi">
-    @if(!empty($res['pic']))
-        <span class="chip chip-sorot">Modul: <b>{{ $res['kelompok'] }} ({{ $res['cakupan_modul'] ?? $res['pbi'] }})</b> · PIC: <b>{{ $res['pic'] }}</b></span>
-    @endif
+    <span class="chip chip-sorot">{{ $res['kelompok'] }}</span>
     <span class="chip">Menampilkan <b>{{ $rows->total() }}</b> baris</span>
     @if($cari !== '')<span class="chip chip-sorot">Kata kunci: “{{ $cari }}” · <a href="{{ route($s.'.index') }}">bersihkan</a></span>@endif
     @if($canManage)
@@ -173,6 +165,74 @@
         <span class="chip chip-abu">Peran Anda hanya dapat melihat</span>
     @endif
 </div>
+
+@if($slugModul === 'absensi')
+    <div class="panel mb-4 p-3" role="note">
+        Riwayat dari alur absensi lama tetap tersimpan dan hanya-baca di
+        <a href="{{ route('attendance.index') }}" style="text-decoration:underline;">Arsip Presensi Lama</a>.
+        <a class="tombol tombol-utama ml-3" href="{{ route('absensi.bulk.index') }}">Isi Presensi Satu Kelas</a>
+    </div>
+    <section class="panel panel-tabel mb-4 p-4">
+        <form method="get" action="{{ route($s.'.index') }}" class="grid grid-cols-1 gap-3 md:grid-cols-6">
+            <input type="hidden" name="q" value="{{ $cari }}">
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Kelas</span>
+                <select name="id_kelas" class="rounded border p-2">
+                    <option value="">Semua kelas yang dapat diakses</option>
+                    @foreach($classOptions as $kelas)
+                        <option value="{{ $kelas->id_kelas }}" @selected((string) ($filters['id_kelas'] ?? '') === (string) $kelas->id_kelas)>
+                            {{ $kelas->nama }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Sesi</span>
+                <select name="id_sesi" class="rounded border p-2">
+                    <option value="">Semua sesi</option>
+                    @foreach($sessionOptions as $sesi)
+                        <option value="{{ $sesi->id_sesi }}" @selected((string) ($filters['id_sesi'] ?? '') === (string) $sesi->id_sesi)>
+                            {{ $sesi->nama }} · {{ $sesi->tanggal_pertemuan->format('d M Y') }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Dari tanggal</span>
+                <input type="date" name="tanggal_dari" value="{{ $filters['tanggal_dari'] ?? '' }}" class="rounded border p-2">
+            </label>
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Sampai tanggal</span>
+                <input type="date" name="tanggal_sampai" value="{{ $filters['tanggal_sampai'] ?? '' }}" class="rounded border p-2">
+            </label>
+            <label class="grid gap-1">
+                <span class="kecil font-semibold">Status</span>
+                <select name="status" class="rounded border p-2">
+                    <option value="">Semua status</option>
+                    @foreach(['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpa' => 'Alpa'] as $nilaiStatus => $labelStatus)
+                        <option value="{{ $nilaiStatus }}" @selected(($filters['status'] ?? '') === $nilaiStatus)>{{ $labelStatus }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <div class="flex items-end gap-2">
+                <button class="tombol tombol-utama" type="submit">Terapkan</button>
+                <a class="tombol tombol-halus" href="{{ route($s.'.index') }}">Reset</a>
+                @if($canManage || auth()->user()->isAdmin())
+                    <a class="tombol tombol-halus" href="{{ route('absensi.export', request()->query()) }}">Ekspor CSV</a>
+                @endif
+            </div>
+        </form>
+    </section>
+
+    <section class="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Rekapitulasi presensi">
+        <div class="panel p-3"><div class="kecil">Total catatan</div><strong>{{ $rekapPresensi->total }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Hadir</div><strong>{{ $rekapPresensi->hadir }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Izin</div><strong>{{ $rekapPresensi->izin }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Sakit</div><strong>{{ $rekapPresensi->sakit }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Alpa</div><strong>{{ $rekapPresensi->alpa }}</strong></div>
+        <div class="panel p-3"><div class="kecil">Persentase hadir</div><strong>{{ number_format($rekapPresensi->persentase_hadir, 1, ',', '.') }}%</strong></div>
+    </section>
+@endif
 
 @if(in_array($slugModul, ['kelas', 'tugas'], true))
     <div class="kelas-filter-bar" aria-label="Filter Drill-Down Kelas 7A sampai 12D">
@@ -197,13 +257,12 @@
     <div class="alur-konten-bar">
         <div class="alur-langkah">
             <span>Alur Konten Pembelajaran:</span>
-            <span class="alur-tahap"><b>1</b> Bab (PBI-08)</span>
+            <span class="alur-tahap"><b>1</b> Bab</span>
             <span class="alur-panah">➔</span>
-            <span class="alur-tahap"><b>2</b> Topik (PBI-08)</span>
+            <span class="alur-tahap"><b>2</b> Topik</span>
             <span class="alur-panah">➔</span>
-            <span class="alur-tahap"><b>3</b> Materi Belajar (PBI-07)</span>
+            <span class="alur-tahap"><b>3</b> Materi Belajar</span>
         </div>
-        <span class="chip">PIC: <b>Muhammad Manhal Syariffudin</b></span>
     </div>
 @endif
 
@@ -223,7 +282,7 @@
         </p>
     </div>
 @elseif($slugModul === 'materi')
-    {{-- TAMPILAN GABUNGAN 3-LEVEL: BAB (PBI-08) ➔ TOPIK (PBI-08) ➔ MATERI BELAJAR (PBI-07) --}}
+    {{-- TAMPILAN GABUNGAN 3-LEVEL: BAB ➔ TOPIK ➔ MATERI BELAJAR --}}
     <div class="drill-daftar" id="wadah-drill-modul">
         @foreach($pohonBabKonten as $idBabKey => $itemBab)
             @php
@@ -234,7 +293,7 @@
             <details class="drill-panel" open data-drill-grup="{{ strtolower($namaBab.' '.$namaMapelBab) }}">
                 <summary class="drill-kepala">
                     <div class="drill-kepala-kiri">
-                        <span class="drill-sublencana" style="background:#111; color:#fff;">BAB · PBI-08</span>
+                        <span class="drill-sublencana" style="background:#111; color:#fff;">BAB</span>
                         <span>{{ $namaBab }}</span>
                         <span class="drill-sublencana">{{ $namaMapelBab }}</span>
                     </div>
@@ -258,7 +317,7 @@
                         <details class="drill-subpanel" open data-drill-topik="{{ strtolower($namaTopik) }}">
                             <summary class="drill-subkepala">
                                 <div class="drill-kepala-kiri">
-                                    <span class="drill-sublencana">TOPIK · PBI-08</span>
+                                    <span class="drill-sublencana">TOPIK</span>
                                     <span>{{ $namaTopik }}</span>
                                 </div>
                                 <div class="drill-kepala-kanan">
@@ -284,7 +343,7 @@
                                 <table>
                                     <thead>
                                         <tr>
-                                            <th>Materi Belajar (PBI-07)</th>
+                                            <th>Materi Belajar</th>
                                             <th>Tipe</th>
                                             <th>Unggah Pada</th>
                                             <th class="kanan">Aksi</th>
@@ -309,7 +368,7 @@
                                                 <td>{{ App\Support\Tampilan::nilai($baris, 'unggah_pada') }}</td>
                                                 <td class="kanan aksi-baris">
                                                     <a class="tautan-aksi" href="{{ route($s.'.show', $id) }}">Lihat</a>
-                                                    @if($canManage)
+                                                    @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
                                                         <form method="post" action="{{ route($s.'.destroy', $id) }}"
                                                               data-konfirmasi="Hapus {{ $res['satu'] }} ini?">
@@ -363,7 +422,7 @@
                         <thead>
                             <tr>
                                 @foreach($kolom as $c)
-                                    <th>{{ App\Support\Tampilan::label($c) }}</th>
+                                    <th>{{ $res['column_labels'][$c] ?? App\Support\Tampilan::label($c) }}</th>
                                 @endforeach
                                 <th class="kanan">Aksi</th>
                             </tr>
@@ -386,7 +445,7 @@
                                 @endforeach
                                 <td class="kanan aksi-baris">
                                     <a class="tautan-aksi" href="{{ route($s.'.show', $id) }}">Lihat</a>
-                                    @if($canManage)
+                                    @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
                                         <form method="post" action="{{ route($s.'.destroy', $id) }}"
                                               data-konfirmasi="Hapus {{ $res['satu'] }} ini?">
