@@ -3,6 +3,72 @@
 @section('title', $topik->judul . ' · Forum Diskusi BelajarYuk')
 
 @section('content')
+<style>
+  .fm-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.55);
+  }
+  .fm-modal-backdrop.show {
+    display: flex;
+  }
+  .fm-modal {
+    width: 100%;
+    max-width: 500px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #0f172a;
+    border-radius: 18px;
+    padding: 24px 26px;
+    box-shadow: 4px 6px 0 #0f172a;
+  }
+  .fm-modal-title {
+    margin: 0 0 10px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .fm-modal-desc {
+    margin: 0 0 22px;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: #475569;
+  }
+  .fm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .fm-btn {
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  .fm-btn:hover {
+    background: #f8fafc;
+  }
+  .fm-btn-danger {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1.5px solid #0f172a;
+    font-weight: 700;
+  }
+  .fm-btn-danger:hover {
+    background: #b91c1c;
+  }
+</style>
+
 <div class="max-w-4xl mx-auto">
         <a href="{{ route('forum.index') }}" class="kembali mb-4">&larr; Kembali ke Daftar Topik</a>
 
@@ -32,13 +98,16 @@
                                 {{ $topik->status === 'terbuka' ? 'Tutup Diskusi' : 'Buka Kembali' }}
                             </button>
                         </form>
-                        <form method="POST" action="{{ route('forum.destroy', $topik->id_topik_diskusi) }}">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100">
-                                Hapus Topik
-                            </button>
-                        </form>
+                        <button
+                            type="button"
+                            class="text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
+                            data-delete-action="{{ route('forum.destroy', $topik->id_topik_diskusi) }}"
+                            data-delete-title="Hapus topik diskusi secara permanen?"
+                            data-delete-desc="Topik &quot;{{ $topik->judul }}&quot; beserta seluruh balasannya akan dihapus permanen dan tidak dapat dikembalikan."
+                            onclick="fmOpenDeleteModal(this)"
+                        >
+                            Hapus Topik
+                        </button>
                     </div>
                 @endif
             </div>
@@ -68,11 +137,16 @@
                                 </form>
                             @endif
                             @if(auth()->id() === $balasan->id_penulis || in_array(auth()->user()->role ?? '', ['pengajar', 'admin']))
-                                <form method="POST" action="{{ route('forum.balasan.destroy', [$topik->id_topik_diskusi, $balasan->id_balasan]) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-xs text-red-600 hover:underline">Hapus</button>
-                                </form>
+                                <button
+                                    type="button"
+                                    class="text-xs text-red-600 hover:underline"
+                                    data-delete-action="{{ route('forum.balasan.destroy', [$topik->id_topik_diskusi, $balasan->id_balasan]) }}"
+                                    data-delete-title="Hapus balasan secara permanen?"
+                                    data-delete-desc="Balasan ini akan dihapus permanen dan tidak dapat dikembalikan."
+                                    onclick="fmOpenDeleteModal(this)"
+                                >
+                                    Hapus
+                                </button>
                             @endif
                         </div>
                     </div>
@@ -97,4 +171,42 @@
             </div>
         @endif
 </div>
+
+<div class="fm-modal-backdrop" id="fmDeleteModal" onclick="if (event.target === this) fmCloseDeleteModal()">
+    <div class="fm-modal" role="dialog" aria-modal="true" aria-labelledby="fmDeleteModalTitle">
+        <h3 class="fm-modal-title" id="fmDeleteModalTitle">Hapus topik diskusi secara permanen?</h3>
+        <p class="fm-modal-desc" id="fmDeleteModalDesc">Topik diskusi beserta seluruh balasannya akan dihapus permanen dan tidak dapat dikembalikan.</p>
+        <div class="fm-modal-actions">
+            <button type="button" class="fm-btn" onclick="fmCloseDeleteModal()">Batal</button>
+            <form method="POST" id="fmDeleteForm" action="" style="margin:0;">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="fm-btn fm-btn-danger">Ya, Hapus Permanen</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function fmOpenDeleteModal(btn) {
+        const modal = document.getElementById('fmDeleteModal');
+        const form = document.getElementById('fmDeleteForm');
+        const title = document.getElementById('fmDeleteModalTitle');
+        const desc = document.getElementById('fmDeleteModalDesc');
+        if (!modal || !form) return;
+        form.action = btn.getAttribute('data-delete-action') || '';
+        if (title) title.textContent = btn.getAttribute('data-delete-title') || 'Hapus data secara permanen?';
+        if (desc) desc.textContent = btn.getAttribute('data-delete-desc') || 'Data ini akan dihapus permanen dan tidak dapat dikembalikan.';
+        modal.classList.add('show');
+    }
+
+    function fmCloseDeleteModal() {
+        const modal = document.getElementById('fmDeleteModal');
+        if (modal) modal.classList.remove('show');
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') fmCloseDeleteModal();
+    });
+</script>
 @endsection

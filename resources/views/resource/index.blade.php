@@ -305,7 +305,7 @@
                                 <a class="tautan-aksi" href="{{ route('bab.edit', $babObj->id_bab) }}">Ubah Bab</a>
                             </span>
                         @endif
-                        <span class="drill-panah" aria-hidden="true">▾</span>
+                        @if(request()->is('forum*'))<span class="drill-panah fm-chevron-btn" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>@else<span class="drill-panah" aria-hidden="true">▾</span>@endif
                     </div>
                 </summary>
                 <div class="drill-topik-wadah">
@@ -328,7 +328,7 @@
                                             <a class="tautan-aksi" href="{{ route('topik.edit', $topikObj->id_topik) }}">Ubah Topik</a>
                                         </span>
                                     @endif
-                                    <span class="drill-panah" aria-hidden="true">▾</span>
+                                    @if(request()->is('forum*'))<span class="drill-panah fm-chevron-btn" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>@else<span class="drill-panah" aria-hidden="true">▾</span>@endif
                                 </div>
                             </summary>
                             <div class="drill-isi panel-tabel">
@@ -370,9 +370,9 @@
                                                     <a class="tautan-aksi" href="{{ route($s.'.show', $id) }}">Lihat</a>
                                                     @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
-                                                        <form method="post" action="{{ route($s.'.destroy', $id) }}"
-                                                              data-konfirmasi="Hapus {{ $res['satu'] }} ini?">
-                                                            @csrf @method('DELETE')
+                                                        <form method="post" action="{{ request()->is('forum*') ? route('forum.destroy', $id) : route($s.'.destroy', $id) }}"
+                                                              @if(request()->is('forum*')) data-forum-judul="{{ $baris->judul ?? $res['satu'] }}" onsubmit="return fmResourceOpenDeleteModal(this)" @else data-konfirmasi="Hapus {{ $res['satu'] }} ini?" @endif>
+                                                            @csrf @method('DELETE')@if(request()->is('forum*'))<input type="hidden" name="_asal" value="resource">@endif
                                                             <button class="tautan-aksi tautan-bahaya" type="submit">Hapus</button>
                                                         </form>
                                                     @endif
@@ -414,7 +414,7 @@
                         @endif
                     </div>
                     <div class="drill-kepala-kanan">
-                        <span class="drill-panah" aria-hidden="true">▾</span>
+                        @if(request()->is('forum*'))<span class="drill-panah fm-chevron-btn" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>@else<span class="drill-panah" aria-hidden="true">▾</span>@endif
                     </div>
                 </summary>
                 <div class="drill-isi panel-tabel">
@@ -447,9 +447,9 @@
                                     <a class="tautan-aksi" href="{{ route($s.'.show', $id) }}">Lihat</a>
                                     @if(($canModerate ?? $canManage) || ($canManage && isset($baris->id_pembuat) && (int) $baris->id_pembuat === (int) auth()->id()))
                                         <a class="tautan-aksi" href="{{ route($s.'.edit', $id) }}">Ubah</a>
-                                        <form method="post" action="{{ route($s.'.destroy', $id) }}"
-                                              data-konfirmasi="Hapus {{ $res['satu'] }} ini?">
-                                            @csrf @method('DELETE')
+                                        <form method="post" action="{{ request()->is('forum*') ? route('forum.destroy', $id) : route($s.'.destroy', $id) }}"
+                                              @if(request()->is('forum*')) data-forum-judul="{{ $baris->judul ?? $res['satu'] }}" onsubmit="return fmResourceOpenDeleteModal(this)" @else data-konfirmasi="Hapus {{ $res['satu'] }} ini?" @endif>
+                                            @csrf @method('DELETE')@if(request()->is('forum*'))<input type="hidden" name="_asal" value="resource">@endif
                                             <button class="tautan-aksi tautan-bahaya" type="submit">Hapus</button>
                                         </form>
                                     @endif
@@ -585,4 +585,132 @@
     })();
 </script>
 @endpush
+@if(request()->is('forum*'))
+<style>
+  .fm-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.55);
+  }
+  .fm-modal-backdrop.show {
+    display: flex;
+  }
+  .fm-modal {
+    width: 100%;
+    max-width: 500px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #0f172a;
+    border-radius: 18px;
+    padding: 24px 26px;
+    box-shadow: 4px 6px 0 #0f172a;
+  }
+  .fm-modal-title {
+    margin: 0 0 10px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .fm-modal-desc {
+    margin: 0 0 22px;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: #475569;
+  }
+  .fm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .fm-btn {
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  .fm-btn:hover {
+    background: #f8fafc;
+  }
+  .fm-btn-danger {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1.5px solid #0f172a;
+    font-weight: 700;
+  }
+  .fm-btn-danger:hover {
+    background: #b91c1c;
+  }
+</style>
+
+<div class="fm-modal-backdrop" id="fmResourceDeleteModal" onclick="if (event.target === this) fmResourceCloseDeleteModal()">
+  <div class="fm-modal" role="dialog" aria-modal="true" aria-labelledby="fmResourceDeleteTitle">
+    <h3 class="fm-modal-title" id="fmResourceDeleteTitle">Hapus topik diskusi secara permanen?</h3>
+    <p class="fm-modal-desc" id="fmResourceDeleteDesc">Topik diskusi beserta seluruh balasannya akan dihapus permanen dan tidak dapat dikembalikan.</p>
+    <div class="fm-modal-actions">
+      <button type="button" class="fm-btn" onclick="fmResourceCloseDeleteModal()">Batal</button>
+      <button type="button" class="fm-btn fm-btn-danger" id="fmResourceConfirmDeleteBtn">Ya, Hapus Permanen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let fmPendingDeleteForm = null;
+
+  function fmResourceOpenDeleteModal(form) {
+    if (form.dataset.fmConfirmed === '1') {
+      return true;
+    }
+    fmPendingDeleteForm = form;
+    const judul = form.getAttribute('data-forum-judul') || 'topik diskusi ini';
+    const desc = document.getElementById('fmResourceDeleteDesc');
+    if (desc) {
+      desc.textContent = 'Topik "' + judul + '" beserta seluruh balasannya akan dihapus permanen dan tidak dapat dikembalikan.';
+    }
+    const modal = document.getElementById('fmResourceDeleteModal');
+    if (modal) modal.classList.add('show');
+    return false;
+  }
+
+  function fmResourceCloseDeleteModal() {
+    const modal = document.getElementById('fmResourceDeleteModal');
+    if (modal) modal.classList.remove('show');
+    fmPendingDeleteForm = null;
+  }
+
+  document.getElementById('fmResourceConfirmDeleteBtn')?.addEventListener('click', function () {
+    if (!fmPendingDeleteForm) return;
+    fmPendingDeleteForm.dataset.fmConfirmed = '1';
+    fmPendingDeleteForm.submit();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') fmResourceCloseDeleteModal();
+  });
+</script>
+@endif
+
+@if(request()->is('forum*'))
+<style>
+    .fm-chevron-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1.5px solid #18181b; border-radius: 8px; background: #fff; color: #18181b; transition: transform 0.18s ease, background 0.15s ease; }
+    .fm-chevron-btn:hover { background: #f4f4f5; }
+    .drill-grup.terlipat .fm-chevron-btn svg,
+    .terlipat .fm-chevron-btn svg { transform: rotate(-90deg); }
+    main table { table-layout: fixed !important; width: 100% !important; }
+    main table th:nth-child(1), main table td:nth-child(1) { width: 39%; white-space: normal; overflow-wrap: break-word; }
+    main table th:nth-child(2), main table td:nth-child(2) { width: 18%; }
+    main table th:nth-child(3), main table td:nth-child(3) { width: 10%; }
+    main table th:nth-child(4), main table td:nth-child(4) { width: 17%; white-space: nowrap; }
+    main table th:nth-child(5), main table td:nth-child(5) { width: 16%; white-space: nowrap; }
+</style>
+@endif
 @endsection

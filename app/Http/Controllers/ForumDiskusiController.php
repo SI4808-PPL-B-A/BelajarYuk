@@ -122,21 +122,26 @@ class ForumDiskusiController extends Controller
     /**
      * Menghapus topik diskusi beserta seluruh balasannya (cascade).
      */
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $topik = TopikDiskusi::findOrFail($id);
         $user = Auth::user();
+        $peran = strtolower((string) ($user->peran ?? $user->role ?? ''));
 
-        if ($topik->id_pembuat !== $user->id && !in_array($user->role ?? '', ['pengajar', 'admin'])) {
+        if ((int) $topik->id_pembuat !== (int) Auth::id() && !in_array($peran, ['pengajar', 'admin'], true)) {
             abort(403, 'Anda tidak memiliki akses untuk menghapus topik ini.');
         }
 
+        BalasanDiskusi::where('id_topik_diskusi', $topik->id_topik_diskusi)->delete();
         $topik->delete();
+
+        if ($request->input('_asal') === 'resource') {
+            return redirect('/forum')->with('success', 'Topik diskusi berhasil dihapus.');
+        }
 
         return redirect()->route('forum.index')
             ->with('success', 'Topik diskusi berhasil dihapus.');
     }
-
     /**
      * Mengirimkan balasan pada topik diskusi yang masih terbuka.
      */
@@ -144,7 +149,7 @@ class ForumDiskusiController extends Controller
     {
         $topik = TopikDiskusi::findOrFail($idTopik);
 
-        if ($topik->status !== 'terbuka') {
+        if (!in_array(strtolower((string) $topik->status), ['terbuka', 'buka'], true)) {
             return redirect()->back()
                 ->withErrors(['isi' => 'Topik diskusi ini sudah ditutup dan tidak menerima balasan baru.']);
         }
@@ -161,47 +166,70 @@ class ForumDiskusiController extends Controller
             'dibuat_pada' => now(),
         ]);
 
+        if ($request->input('_asal') === 'resource') {
+            return redirect()->back()->with('success', 'Balasan berhasil dikirim.');
+        }
+
         return redirect()->route('forum.show', $topik->id_topik_diskusi)
             ->with('success', 'Balasan berhasil dikirim.');
     }
 
     /**
-     * Menandai satu balasan sebagai Jawaban Utama (hanya 1 jawaban utama per topik).
+     * Menandai atau membatalkan satu balasan sebagai Jawaban Utama (hanya 1 jawaban utama per topik).
      */
-    public function terimaJawabanUtama($idTopik, $idBalasan)
+    public function terimaJawabanUtama(Request $request, $idTopik, $idBalasan)
     {
         $topik = TopikDiskusi::findOrFail($idTopik);
         $balasan = BalasanDiskusi::where('id_topik_diskusi', $topik->id_topik_diskusi)
             ->findOrFail($idBalasan);
 
         $user = Auth::user();
-        if ($topik->id_pembuat !== $user->id && !in_array($user->role ?? '', ['pengajar', 'admin'])) {
+        $peran = strtolower((string) ($user->peran ?? $user->role ?? ''));
+        if ((int) $topik->id_pembuat !== (int) Auth::id() && !in_array($peran, ['pengajar', 'admin'], true)) {
             abort(403, 'Hanya pengajar atau pembuat topik yang dapat menandai jawaban utama.');
         }
 
-        BalasanDiskusi::where('id_topik_diskusi', $topik->id_topik_diskusi)
-            ->update(['diterima_sebagai_jawaban_utama' => false]);
+        $jadikanUtama = $request->has('diterima_sebagai_jawaban_utama')
+            ? $request->boolean('diterima_sebagai_jawaban_utama')
+            : true;
 
-        $balasan->update(['diterima_sebagai_jawaban_utama' => true]);
+        if ($jadikanUtama) {
+            BalasanDiskusi::where('id_topik_diskusi', $topik->id_topik_diskusi)
+                ->update(['diterima_sebagai_jawaban_utama' => false]);
+            $balasan->update(['diterima_sebagai_jawaban_utama' => true]);
+            $pesan = 'Balasan berhasil ditandai sebagai jawaban utama.';
+        } else {
+            $balasan->update(['diterima_sebagai_jawaban_utama' => false]);
+            $pesan = 'Status jawaban utama berhasil dibatalkan.';
+        }
+
+        if ($request->input('_asal') === 'resource') {
+            return redirect()->back()->with('success', $pesan);
+        }
 
         return redirect()->route('forum.show', $topik->id_topik_diskusi)
-            ->with('success', 'Balasan berhasil ditandai sebagai jawaban utama.');
+            ->with('success', $pesan);
     }
 
     /**
      * Menghapus balasan diskusi.
      */
-    public function destroyBalasan($idTopik, $idBalasan)
+    public function destroyBalasan(Request $request, $idTopik, $idBalasan)
     {
         $balasan = BalasanDiskusi::where('id_topik_diskusi', $idTopik)
             ->findOrFail($idBalasan);
 
         $user = Auth::user();
-        if ($balasan->id_penulis !== $user->id && !in_array($user->role ?? '', ['pengajar', 'admin'])) {
+        $peran = strtolower((string) ($user->peran ?? $user->role ?? ''));
+        if ((int) $balasan->id_penulis !== (int) Auth::id() && !in_array($peran, ['pengajar', 'admin'], true)) {
             abort(403, 'Anda tidak memiliki akses untuk menghapus balasan ini.');
         }
 
         $balasan->delete();
+
+        if ($request->input('_asal') === 'resource') {
+            return redirect()->back()->with('success', 'Balasan diskusi berhasil dihapus.');
+        }
 
         return redirect()->route('forum.show', $idTopik)
             ->with('success', 'Balasan diskusi berhasil dihapus.');
