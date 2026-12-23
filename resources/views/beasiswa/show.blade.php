@@ -15,9 +15,15 @@
     <section class="stitch-hero" style="margin-bottom:0;">
         <div>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px;">
-                <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:9999px; font-size:12px; font-weight:600; background:rgba(22,163,74,0.14); color:#16a34a; border:1px solid rgba(22,163,74,0.35);">
-                    Status: Dibuka
-                </span>
+                @if($program->isLewatTenggat())
+                    <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:9999px; font-size:12px; font-weight:600; background:rgba(220,38,38,0.14); color:#dc2626; border:1px solid rgba(220,38,38,0.35);">
+                        Status: Tenggat Lewat
+                    </span>
+                @else
+                    <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:9999px; font-size:12px; font-weight:600; background:rgba(22,163,74,0.14); color:#16a34a; border:1px solid rgba(22,163,74,0.35);">
+                        Status: Dibuka
+                    </span>
+                @endif
                 <span class="stitch-pil">
                     {{ $program->labelTenggat() }}
                 </span>
@@ -31,14 +37,21 @@
 
         @if($program->tautan_pendaftaran)
             <div class="stitch-hero-aksi">
-                <button type="button" id="btn-salin-tautan" data-url="{{ $program->tautan_pendaftaran }}" onclick="salinTautanBeasiswa(this.dataset.url)" class="tombol tombol-halus">
-                    <i data-lucide="copy" style="width:15px;height:15px;" aria-hidden="true"></i>
-                    <span id="label-salin-tautan">Salin Tautan</span>
-                </button>
-                <a href="{{ $program->tautan_pendaftaran }}" target="_blank" rel="noopener noreferrer" class="tombol tombol-utama">
-                    <span>Daftar Sekarang</span>
-                    <i data-lucide="external-link" style="width:15px;height:15px;" aria-hidden="true"></i>
-                </a>
+                @if($program->isLewatTenggat())
+                    <button type="button" disabled class="tombol tombol-halus" style="opacity:0.6; cursor:not-allowed;">
+                        <i data-lucide="clock-alert" style="width:15px;height:15px;" aria-hidden="true"></i>
+                        <span>Pendaftaran Berakhir</span>
+                    </button>
+                @else
+                    <button type="button" id="btn-salin-tautan" data-url="{{ $program->tautan_pendaftaran }}" onclick="salinTautanBeasiswa(this.dataset.url)" class="tombol tombol-halus">
+                        <i data-lucide="copy" style="width:15px;height:15px;" aria-hidden="true"></i>
+                        <span id="label-salin-tautan">Salin Tautan</span>
+                    </button>
+                    <a href="{{ $program->tautan_pendaftaran }}" target="_blank" rel="noopener noreferrer" class="tombol tombol-utama">
+                        <span>Daftar Sekarang</span>
+                        <i data-lucide="external-link" style="width:15px;height:15px;" aria-hidden="true"></i>
+                    </a>
+                @endif
             </div>
         @endif
     </section>
