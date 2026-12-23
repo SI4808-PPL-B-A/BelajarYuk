@@ -9,6 +9,7 @@ use App\Models\Pengajar;
 use App\Models\Pengguna;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Services\PengajarProfilService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -395,7 +396,7 @@ class PenggunaController extends Controller
         [$pengguna, $user] = $this->ambilAkunProfilPengajar($row);
 
         $data = $request->validate(
-            Pengajar::aturanProfil($row, $user, $pengguna, $sebagian)
+            PengajarProfilService::aturanProfil(['row' => $row, 'user' => $user, 'pengguna' => $pengguna], $sebagian)
         );
 
         // BA-11: PATCH harus mengandung minimal satu field yang valid.
@@ -411,10 +412,10 @@ class PenggunaController extends Controller
             if ($baru) {
                 $row = $this->buatAkunProfilPengajar($data, $res);
             } else {
-                Pengajar::sinkronkanIdentitasProfil($data, $user, $pengguna);
+                PengajarProfilService::sinkronkanIdentitasProfil($data, $user, $pengguna);
             }
 
-            Pengajar::simpanKolomProfil($row, $data, $sebagian);
+            PengajarProfilService::simpanKolomProfil($row, $data, $sebagian);
             LogAudit::catatResource($row, $baru ? 'buat' : ($sebagian ? 'ubah_sebagian' : 'ubah'));
 
             return $row;
@@ -425,9 +426,9 @@ class PenggunaController extends Controller
 
     protected function ambilAkunProfilPengajar($row): array
     {
-        [$pengguna, $user] = Pengajar::akunProfil($row);
+        [$pengguna, $user] = PengajarProfilService::akunProfil($row);
         if ($row) {
-            abort_unless(Pengajar::identitasProfilSinkron($pengguna, $user), 409, 'Akun pengajar tidak sinkron.');
+            abort_unless(PengajarProfilService::identitasProfilSinkron($pengguna, $user), 409, 'Akun pengajar tidak sinkron.');
         }
 
         return [$pengguna, $user];
@@ -442,7 +443,7 @@ class PenggunaController extends Controller
 
     protected function buatAkunProfilPengajar(array $data, array $res)
     {
-        $user = Pengajar::buatAkunProfil($data);
+        $user = PengajarProfilService::buatAkunProfil($data);
 
         $pengguna = Pengguna::findOrFail($user->id);
 
@@ -459,7 +460,7 @@ class PenggunaController extends Controller
 
             LogAudit::catatResource($row, 'hapus');
             $row->delete();
-            Pengajar::hapusAkunProfil($pengguna);
+            PengajarProfilService::hapusAkunProfil($pengguna);
         });
 
         return redirect()
